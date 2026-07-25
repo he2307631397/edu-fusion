@@ -295,7 +295,7 @@ pub fn write_detection_overlay(
         .map_err(|error| FusionError::image_decode(format!("overlay rectangle failed: {error}")))?;
     }
 
-    imgcodecs::imwrite(
+    let written = imgcodecs::imwrite(
         overlay_path
             .to_str()
             .ok_or_else(|| FusionError::invalid_input("overlay path must be valid UTF-8"))?,
@@ -305,6 +305,12 @@ pub fn write_detection_overlay(
     .map_err(|error| {
         FusionError::invalid_input(format!("overlay PNG could not be written: {error}"))
     })?;
+    if !written {
+        return Err(FusionError::invalid_input(format!(
+            "overlay PNG {} was not written by OpenCV",
+            overlay_path.display()
+        )));
+    }
     Ok(())
 }
 

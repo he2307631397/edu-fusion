@@ -2,6 +2,7 @@ use fusion_core::{ImageSize, Point, Region};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct AnswerSheetTemplate {
     pub template_id: String,
     pub version: String,
@@ -12,6 +13,7 @@ pub struct AnswerSheetTemplate {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TemplateDefaults {
     pub bubble_width: f32,
     pub bubble_height: f32,
@@ -19,6 +21,7 @@ pub struct TemplateDefaults {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FieldBlock {
     pub block_id: String,
     pub field_type: FieldType,
@@ -32,12 +35,14 @@ pub struct FieldBlock {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Gap {
     pub x: f32,
     pub y: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BubbleSize {
     pub width: f32,
     pub height: f32,

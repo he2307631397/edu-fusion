@@ -32,6 +32,7 @@ impl Confidence {
 
 /// Pixel dimensions for an image or rendered answer-sheet page.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ImageSize {
     pub width: u32,
     pub height: u32,

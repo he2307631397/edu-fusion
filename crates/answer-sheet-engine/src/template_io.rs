@@ -96,6 +96,32 @@ mod tests {
     }
 
     #[test]
+    fn rejects_template_with_unknown_top_level_field() {
+        let invalid = valid_template_json().replace(
+            "\"output_columns\": [\"q1\"]",
+            "\"output_columns\": [\"q1\"], \"text_regions\": []",
+        );
+
+        let error = load_template_json_str(&invalid).expect_err("unknown top-level field fails");
+
+        assert!(error.message().contains("unknown field"));
+        assert!(error.message().contains("text_regions"));
+    }
+
+    #[test]
+    fn rejects_template_with_unknown_nested_field() {
+        let invalid = valid_template_json().replace(
+            "\"page\": { \"width\": 40, \"height\": 20 }",
+            "\"page\": { \"width\": 40, \"height\": 20, \"dpi\": 300 }",
+        );
+
+        let error = load_template_json_str(&invalid).expect_err("unknown nested field fails");
+
+        assert!(error.message().contains("unknown field"));
+        assert!(error.message().contains("dpi"));
+    }
+
+    #[test]
     fn rejects_template_with_out_of_bounds_roi() {
         let invalid = valid_template_json().replace(
             "\"origin\": { \"x\": 5.0, \"y\": 5.0 }",

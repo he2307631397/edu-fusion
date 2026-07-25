@@ -9,5 +9,6 @@ repository.workspace = true
 fusion-core = { path = "../fusion-core" }
 omr-engine = { path = "../omr-engine" }
 serde = { workspace = true }
+serde_json = { workspace = true }
 [lints]
 workspace = true

@@ -15,6 +15,7 @@ dependencies = [
  "fusion-core",
  "omr-engine",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

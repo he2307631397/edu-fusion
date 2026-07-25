@@ -4,6 +4,7 @@ pub mod aggregate;
 pub mod field_range;
 pub mod layout;
 pub mod template;
+pub mod template_io;
 
 pub use template::AnswerSheetTemplate;
 

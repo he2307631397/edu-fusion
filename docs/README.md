@@ -1,0 +1,69 @@
+# EduFusion 文档索引
+
+本文档是 EduFusion 的文档导航和归档规则。新增文档应优先放到唯一归属位置，再通过链接引用，避免同一设计在多个文件中重复维护。
+
+## 目录结构
+
+```text
+docs/
+├── 00-overview/        # 项目级定位、路线图、总体架构、模块边界
+├── 10-references/      # 外部项目分析、技术调研、参考资料
+├── 20-modules/         # 与 crates 一一对应的长期模块设计
+├── 30-phases/          # 按阶段组织的交付设计、计划和验收材料
+├── 90-archive/         # 过期、废弃或历史版本文档
+└── superpowers/        # 研发过程计划和技能工作流产物
+```
+
+## 当前核心文档
+
+### 项目总览
+
+- [项目路线图](00-overview/roadmap.md)
+- [架构与设计方案](00-overview/architecture-design.md)
+- [模块边界](00-overview/module-boundaries.md)
+
+### 参考资料
+
+- [OMRChecker 项目分析](10-references/omrchecker-analysis.md)
+- [franken_ocr 接入分析](10-references/franken-ocr-integration.md)
+
+### 阶段设计
+
+- [Phase 1 答题卡识别开发设计方案](30-phases/phase1-answer-sheet-recognition/design.md)
+- [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
+
+## 模块文档归属规则
+
+`20-modules/` 与 `crates/` 保持同名映射：
+
+| 代码模块 | 文档目录 | 放置内容 |
+| --- | --- | --- |
+| `crates/fusion-core` | `20-modules/fusion-core/` | 公共类型、错误模型、证据模型、坐标模型 |
+| `crates/omr-engine` | `20-modules/omr-engine/` | OMR 图像处理、定位、阈值、气泡识别 |
+| `crates/answer-sheet-engine` | `20-modules/answer-sheet-engine/` | 模板系统、题块展开、答题卡结果聚合 |
+| `crates/exam-runtime` | `20-modules/exam-runtime/` | 考试任务编排、批处理、复核状态 |
+| `crates/fusion-api` | `20-modules/fusion-api/` | HTTP/gRPC/API schema、错误码、任务状态 |
+| `crates/fusion-sdk` | `20-modules/fusion-sdk/` | SDK 调用方式、客户端封装 |
+
+## 阶段文档归属规则
+
+`30-phases/` 保存阶段性交付材料。阶段文档可以引用模块文档，但不要复制模块设计正文。
+
+推荐结构：
+
+```text
+30-phases/<phase-name>/
+├── design.md              # 阶段设计方案
+├── implementation-plan.md # 实施计划
+├── acceptance.md          # 验收标准和测试报告
+└── changelog.md           # 阶段内重要设计变更
+```
+
+## 避免重复的规则
+
+1. 项目定位、长期路线、开源策略只放 `00-overview/`。
+2. 外部项目分析只放 `10-references/`。
+3. 长期模块边界和接口设计只放 `20-modules/<module>/`。
+4. 某个阶段如何组合多个模块交付，只放 `30-phases/<phase>/`。
+5. 如果一个文档需要引用另一个主题，使用相对链接，不复制全文。
+6. 废弃文档移动到 `90-archive/`，并在文件开头说明废弃原因和替代文档。

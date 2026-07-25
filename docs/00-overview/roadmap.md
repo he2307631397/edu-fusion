@@ -101,9 +101,9 @@ EduFusion 的路线图遵循以下原则：
 
 阶段产出：
 
-- `docs/roadmap.md`
-- `docs/architecture-design.md`
-- 后续可补充 `CONTRIBUTING.md`、`docs/module-boundaries.md`、`docs/api-design.md`
+- `docs/00-overview/roadmap.md`
+- `docs/00-overview/architecture-design.md`
+- 后续可补充 `CONTRIBUTING.md`、`docs/00-overview/module-boundaries.md`、`docs/api-design.md`
 
 验收标准：
 

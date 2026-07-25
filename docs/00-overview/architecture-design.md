@@ -751,7 +751,7 @@ EduFusion API Gateway
 
 当前文档是总体设计。后续建议继续拆分以下专题文档：
 
-1. `docs/module-boundaries.md`：Rust Workspace 模块边界。
+1. `docs/00-overview/module-boundaries.md`：Rust Workspace 模块边界。
 2. `docs/omr-engine-design.md`：OMR 引擎详细设计。
 3. `docs/answer-sheet-template-design.md`：答题卡模板系统设计。
 4. `docs/ocr-runtime-design.md`：OCR Runtime 接口设计。

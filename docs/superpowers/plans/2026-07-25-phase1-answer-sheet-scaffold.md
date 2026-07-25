@@ -19,7 +19,7 @@
 - Create `crates/exam-runtime`: orchestration crate depending on OMR and answer-sheet crates.
 - Create `crates/fusion-api`: API boundary models.
 - Create `crates/fusion-sdk`: SDK entrypoint crate.
-- Create `docs/module-boundaries.md`: explains current scaffold boundaries and next-step extension points.
+- Create `docs/00-overview/module-boundaries.md`: explains current scaffold boundaries and next-step extension points.
 
 ### Task 1: Workspace Manifest
 
@@ -113,7 +113,7 @@ Expected: all tests pass.
 - Create: `crates/fusion-api/src/lib.rs`
 - Create: `crates/fusion-sdk/Cargo.toml`
 - Create: `crates/fusion-sdk/src/lib.rs`
-- Create: `docs/module-boundaries.md`
+- Create: `docs/00-overview/module-boundaries.md`
 
 - [ ] **Step 1: Add minimal API and SDK boundary crates**
 
@@ -121,7 +121,7 @@ Expose `ApiVersion` and `EduFusionClient` as compile-ready entrypoints.
 
 - [ ] **Step 2: Document scaffold boundaries**
 
-Write `docs/module-boundaries.md` explaining each crate and why OMR implementation is intentionally deferred.
+Write `docs/00-overview/module-boundaries.md` explaining each crate and why OMR implementation is intentionally deferred.
 
 - [ ] **Step 3: Verify full workspace**
 

@@ -6,11 +6,11 @@
 
 设计输入来自：
 
-- `docs/roadmap.md`
-- `docs/architecture-design.md`
-- `docs/module-boundaries.md`
-- `docs/edu-fusion-omrchecker-analysis.md`
-- `docs/edu-fusion-ocr-integration.md`
+- `docs/00-overview/roadmap.md`
+- `docs/00-overview/architecture-design.md`
+- `docs/00-overview/module-boundaries.md`
+- `docs/10-references/omrchecker-analysis.md`
+- `docs/10-references/franken-ocr-integration.md`
 
 第一阶段的核心目标是：
 
@@ -584,7 +584,7 @@ confidence = clamp(weighted_score, 0.0, 1.0)
 
 ## 10. OCR 接入边界
 
-`docs/edu-fusion-ocr-integration.md` 建议使用 `franken_ocr` 作为后续 OCR 本地引擎。Phase 1 只保留接口边界，不进入 OMR 主链路。
+`docs/10-references/franken-ocr-integration.md` 建议使用 `franken_ocr` 作为后续 OCR 本地引擎。Phase 1 只保留接口边界，不进入 OMR 主链路。
 
 后续 Phase 2 可新增：
 

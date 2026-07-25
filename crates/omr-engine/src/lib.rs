@@ -1,5 +1,6 @@
 //! OMR recognition engine boundary for answer-sheet recognition.
 
+pub mod classify;
 pub mod config;
 pub mod image_buffer;
 pub mod sampling;

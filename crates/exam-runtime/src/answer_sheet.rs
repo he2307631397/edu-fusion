@@ -7,6 +7,8 @@ use omr_engine::answer_sheet_engine_types;
 use omr_engine::image_buffer::GrayImageBuffer;
 use omr_engine::image_io::decode_gray_image_file;
 use omr_engine::normalize::resize_nearest_gray;
+#[cfg(feature = "pdf")]
+use omr_engine::pdf_render::{render_pdf_page_file, PdfRenderMetadata, PdfRenderOptions};
 use omr_engine::{OmrEngine, OmrInput, OmrOptions, OmrStatus};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -24,6 +26,34 @@ pub struct RecognizeAnswerSheetFilesRequest {
     pub template_path: PathBuf,
     pub image_path: PathBuf,
     pub options: OmrOptions,
+}
+
+#[cfg(feature = "pdf")]
+#[derive(Debug, Clone)]
+pub struct RecognizeAnswerSheetPdfRequest {
+    pub template_path: PathBuf,
+    pub pdf_path: PathBuf,
+    pub page_number: u16,
+    pub dpi: u16,
+    pub options: OmrOptions,
+}
+
+#[cfg(feature = "pdf")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnswerSheetPdfRecognitionResult {
+    pub recognition: AnswerSheetRecognitionResult,
+    pub render: PdfRenderMetadata,
+    pub diagnostics: AnswerSheetPdfDiagnostics,
+}
+
+#[cfg(feature = "pdf")]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AnswerSheetPdfDiagnostics {
+    pub rendered_size: fusion_core::ImageSize,
+    pub template_size: fusion_core::ImageSize,
+    pub scale_x: f32,
+    pub scale_y: f32,
+    pub warnings: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -63,6 +93,57 @@ pub fn recognize_answer_sheet_files(
             artifact_type: fusion_core::ImageArtifactType::Source,
         }),
         options: request.options,
+    })
+}
+
+#[cfg(feature = "pdf")]
+pub fn recognize_answer_sheet_pdf(
+    request: RecognizeAnswerSheetPdfRequest,
+) -> FusionResult<AnswerSheetPdfRecognitionResult> {
+    let render_options = PdfRenderOptions {
+        page_number: request.page_number,
+        dpi: request.dpi,
+    }
+    .validate()?;
+
+    let template = load_template_json_file(&request.template_path)?;
+    let template_size = template.page;
+    let rendered = render_pdf_page_file(&request.pdf_path, render_options)?;
+    let rendered_size = rendered.image.size();
+    let normalized_image = resize_nearest_gray(&rendered.image, template_size)?;
+    let mut diagnostics = AnswerSheetPdfDiagnostics {
+        rendered_size,
+        template_size,
+        scale_x: template_size.width as f32 / rendered_size.width as f32,
+        scale_y: template_size.height as f32 / rendered_size.height as f32,
+        warnings: Vec::new(),
+    };
+    if rendered_size != template_size {
+        diagnostics.warnings.push(format!(
+            "rendered PDF page {}x{} was normalized to template page {}x{}",
+            rendered_size.width, rendered_size.height, template_size.width, template_size.height
+        ));
+    }
+
+    let recognition = recognize_answer_sheet(RecognizeAnswerSheetRequest {
+        template,
+        normalized_image,
+        source_image: Some(ImageArtifact {
+            artifact_ref: format!(
+                "{}#page={}&dpi={}",
+                request.pdf_path.display(),
+                request.page_number,
+                request.dpi
+            ),
+            artifact_type: fusion_core::ImageArtifactType::Source,
+        }),
+        options: request.options,
+    })?;
+
+    Ok(AnswerSheetPdfRecognitionResult {
+        recognition,
+        render: rendered.metadata,
+        diagnostics,
     })
 }
 
@@ -281,6 +362,22 @@ mod tests {
         assert_eq!(result.status, AnswerSheetRecognitionStatus::Recognized);
         assert_eq!(result.answers[0].field_label, "q1");
         assert_eq!(result.answers[0].selected, vec!["A"]);
+    }
+
+    #[cfg(feature = "pdf")]
+    #[test]
+    fn recognize_answer_sheet_pdf_rejects_zero_page_number() {
+        let error = recognize_answer_sheet_pdf(RecognizeAnswerSheetPdfRequest {
+            template_path: PathBuf::from("missing-template.json"),
+            pdf_path: PathBuf::from("missing.pdf"),
+            page_number: 0,
+            dpi: 200,
+            options: OmrOptions::default(),
+        })
+        .expect_err("zero page number is invalid");
+
+        assert_eq!(error.kind(), &fusion_core::FusionErrorKind::InvalidInput);
+        assert!(error.message().contains("page_number"));
     }
 
     #[test]

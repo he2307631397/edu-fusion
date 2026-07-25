@@ -26,6 +26,7 @@ docs/
 
 - [OMRChecker 项目分析](10-references/omrchecker-analysis.md)
 - [franken_ocr 接入分析](10-references/franken-ocr-integration.md)
+- [Answer Sheet PDF Samples](answersheet/README.md)
 
 ### 阶段设计
 
@@ -34,6 +35,7 @@ docs/
 - [Phase 1.6 Real Answer-Sheet Adaptation Design](superpowers/specs/2026-07-25-phase1-6-real-answer-sheet-adaptation-design.md)
 - [Phase 1.6 Real Answer-Sheet Adaptation Demo](30-phases/phase1-6-real-answer-sheet-adaptation/demo.md)
 - [Phase 1.7 Real Fixture and OpenCV Validation Design](superpowers/specs/2026-07-25-phase1-7-real-fixture-opencv-validation-design.md)
+- [Phase 1.7 Real Fixture and OpenCV Validation Demo](30-phases/phase1-7-real-fixture-opencv-validation/demo.md)
 - [Phase 1.7 Real Fixture and OpenCV Validation Implementation Plan](superpowers/plans/2026-07-25-phase1-7-real-fixture-opencv-validation.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 

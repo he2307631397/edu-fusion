@@ -27,6 +27,10 @@ impl GrayImageBuffer {
         self.size
     }
 
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
+    }
+
     pub fn get(&self, x: u32, y: u32) -> Option<u8> {
         if x >= self.size.width || y >= self.size.height {
             return None;

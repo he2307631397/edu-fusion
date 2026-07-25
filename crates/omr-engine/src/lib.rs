@@ -3,6 +3,7 @@
 pub mod classify;
 pub mod config;
 pub mod image_buffer;
+pub mod image_io;
 pub mod sampling;
 pub mod threshold;
 

@@ -1,5 +1,7 @@
 //! Exam scenario orchestration boundary.
 
+pub mod answer_sheet;
+
 /// Exam runtime facade for composing recognition pipelines.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ExamRuntime;

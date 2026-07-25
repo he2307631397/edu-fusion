@@ -51,6 +51,7 @@ impl ImageSize {
 
 /// Floating-point coordinate used for template and transformed image geometry.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Point {
     pub x: f32,
     pub y: f32,

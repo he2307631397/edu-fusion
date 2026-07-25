@@ -122,6 +122,19 @@ mod tests {
     }
 
     #[test]
+    fn rejects_template_with_unknown_origin_field() {
+        let invalid = valid_template_json().replace(
+            "\"origin\": { \"x\": 5.0, \"y\": 5.0 }",
+            "\"origin\": { \"x\": 5.0, \"y\": 5.0, \"z\": 0.0 }",
+        );
+
+        let error = load_template_json_str(&invalid).expect_err("unknown origin field fails");
+
+        assert!(error.message().contains("unknown field"));
+        assert!(error.message().contains("z"));
+    }
+
+    #[test]
     fn rejects_template_with_out_of_bounds_roi() {
         let invalid = valid_template_json().replace(
             "\"origin\": { \"x\": 5.0, \"y\": 5.0 }",

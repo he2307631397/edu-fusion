@@ -8,6 +8,8 @@ pub mod normalize;
 #[cfg(feature = "pdf")]
 pub mod pdf_render;
 pub mod sampling;
+#[cfg(feature = "opencv")]
+pub mod template_detect;
 pub mod threshold;
 
 use crate::classify::{classify_bubble, BubbleMeasurement, BubbleResult};

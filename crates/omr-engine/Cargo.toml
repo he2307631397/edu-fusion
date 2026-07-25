@@ -8,6 +8,7 @@ repository.workspace = true
 [features]
 default = []
 pdf = ["dep:pdfium-bundled"]
+opencv = ["dep:opencv", "dep:serde_json"]
 
 [[example]]
 name = "render_pdf_page"
@@ -16,7 +17,9 @@ required-features = ["pdf"]
 [dependencies]
 fusion-core = { path = "../fusion-core" }
 image = { workspace = true }
+opencv = { workspace = true, optional = true }
 pdfium-bundled = { workspace = true, optional = true }
 serde = { workspace = true }
+serde_json = { workspace = true, optional = true }
 [lints]
 workspace = true

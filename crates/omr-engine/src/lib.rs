@@ -1,5 +1,8 @@
 //! OMR recognition engine boundary for answer-sheet recognition.
 
+pub mod image_buffer;
+pub mod sampling;
+
 /// Phase 1 OMR engine facade.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct OmrEngine;

@@ -1,5 +1,7 @@
 //! Answer-sheet template and aggregation boundary.
 
+pub mod field_range;
+
 use fusion_core::{FusionError, FusionResult};
 
 /// Versioned answer-sheet template identity.

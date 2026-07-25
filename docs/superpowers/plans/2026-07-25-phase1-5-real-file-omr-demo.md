@@ -954,10 +954,10 @@ The template has one single-choice field `q1` with values `A` and `B`. The image
 
 Modify `docs/README.md` under `### 阶段设计` so it includes the Phase 1.5 demo link:
 
-```markdown
-- [Phase 1 答题卡识别开发设计方案](30-phases/phase1-answer-sheet-recognition/design.md)
-- [Phase 1.5 Real-File OMR Demo](30-phases/phase1-5-real-file-omr-demo/demo.md)
-- [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
+```text
+- Phase 1 答题卡识别开发设计方案: 30-phases/phase1-answer-sheet-recognition/design.md
+- Phase 1.5 Real-File OMR Demo: 30-phases/phase1-5-real-file-omr-demo/demo.md
+- Phase 1 Rust Workspace Scaffold Plan: superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md
 ```
 
 - [ ] **Step 3: Run formatting**

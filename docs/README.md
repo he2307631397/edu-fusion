@@ -30,6 +30,7 @@ docs/
 ### 阶段设计
 
 - [Phase 1 答题卡识别开发设计方案](30-phases/phase1-answer-sheet-recognition/design.md)
+- [Phase 1.5 Real-File OMR Demo](30-phases/phase1-5-real-file-omr-demo/demo.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
 ### 模块设计

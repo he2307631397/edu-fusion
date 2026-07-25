@@ -208,4 +208,14 @@ mod tests {
         let error = validate_detection_hints(hints).expect_err("out of bounds region");
         assert!(error.message().contains("within page bounds"));
     }
+
+    #[test]
+    fn committed_real_sample_hints_are_valid() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../../fixtures/answer-sheets/real-samples/hints/real-answer-sheet-layout-hints.json",
+        );
+        let hints = load_detection_hints(path).expect("real sample hints load");
+        assert_eq!(hints.template_id, "real-answer-sheet-v1");
+        assert!(!hints.groups.is_empty());
+    }
 }

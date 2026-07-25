@@ -1,5 +1,10 @@
 use fusion_core::{FusionError, FusionResult, ImageSize, Region};
+use opencv::core::{Point as CvPoint, Rect, Scalar, Size, Vector};
+use opencv::imgcodecs;
+use opencv::imgproc;
+use opencv::prelude::*;
 use serde::{Deserialize, Serialize};
+use std::cmp::Ordering;
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -140,12 +145,189 @@ pub fn validate_detection_hints(
 }
 
 pub fn detect_template_candidates(
-    _image_path: impl AsRef<Path>,
-    _hints: &TemplateDetectionHints,
+    image_path: impl AsRef<Path>,
+    hints: &TemplateDetectionHints,
 ) -> FusionResult<TemplateDetectionReport> {
-    Err(FusionError::unsupported(
-        "OpenCV candidate extraction is not implemented until Task 7",
-    ))
+    let image_path = image_path.as_ref();
+    let image = imgcodecs::imread(
+        image_path
+            .to_str()
+            .ok_or_else(|| FusionError::invalid_input("image path must be valid UTF-8"))?,
+        imgcodecs::IMREAD_GRAYSCALE,
+    )
+    .map_err(|error| {
+        FusionError::image_decode(format!("image could not be loaded by OpenCV: {error}"))
+    })?;
+    if image.empty() {
+        return Err(FusionError::image_decode(format!(
+            "image {} could not be loaded by OpenCV",
+            image_path.display()
+        )));
+    }
+
+    let image_width = image.cols() as u32;
+    let image_height = image.rows() as u32;
+    if image_width != hints.page_width || image_height != hints.page_height {
+        return Err(FusionError::template_mismatch(format!(
+            "image dimensions {}x{} do not match hints {}x{}",
+            image_width, image_height, hints.page_width, hints.page_height
+        )));
+    }
+
+    let mut thresholded = Mat::default();
+    imgproc::threshold(
+        &image,
+        &mut thresholded,
+        0.0,
+        255.0,
+        imgproc::THRESH_BINARY_INV | imgproc::THRESH_OTSU,
+    )
+    .map_err(|error| FusionError::image_decode(format!("threshold failed: {error}")))?;
+
+    let kernel = imgproc::get_structuring_element(
+        imgproc::MORPH_ELLIPSE,
+        Size::new(3, 3),
+        CvPoint::new(-1, -1),
+    )
+    .map_err(|error| FusionError::image_decode(format!("morphology kernel failed: {error}")))?;
+    let mut cleaned = Mat::default();
+    imgproc::morphology_ex(
+        &thresholded,
+        &mut cleaned,
+        imgproc::MORPH_OPEN,
+        &kernel,
+        CvPoint::new(-1, -1),
+        1,
+        opencv::core::BORDER_CONSTANT,
+        Scalar::all(0.0),
+    )
+    .map_err(|error| FusionError::image_decode(format!("morphology failed: {error}")))?;
+
+    let mut contours: Vector<Vector<CvPoint>> = Vector::new();
+    imgproc::find_contours(
+        &cleaned,
+        &mut contours,
+        imgproc::RETR_EXTERNAL,
+        imgproc::CHAIN_APPROX_SIMPLE,
+        CvPoint::new(0, 0),
+    )
+    .map_err(|error| FusionError::image_decode(format!("find contours failed: {error}")))?;
+
+    let mut accepted = Vec::new();
+    let mut rejected_count = 0usize;
+    for index in 0..contours.len() {
+        let contour = contours
+            .get(index)
+            .map_err(|error| FusionError::image_decode(format!("contour read failed: {error}")))?;
+        let rect = imgproc::bounding_rect(&contour)
+            .map_err(|error| FusionError::image_decode(format!("bounding rect failed: {error}")))?;
+        let region = rect_to_region(rect)?;
+
+        if let Some(group_id) = best_matching_group_id(region, &hints.groups) {
+            accepted.push(DetectedBubbleCandidate { region, group_id });
+        } else {
+            rejected_count += 1;
+        }
+    }
+
+    sort_candidates(&mut accepted);
+    for group in &hints.groups {
+        let group_count = accepted
+            .iter()
+            .filter(|candidate| candidate.group_id == group.block_id)
+            .count();
+        let expected = group.expected_rows * group.expected_columns;
+        if group_count != expected {
+            return Err(FusionError::template_invalid(format!(
+                "group {} detected {} candidates but expected {}",
+                group.block_id, group_count, expected
+            )));
+        }
+    }
+
+    Ok(TemplateDetectionReport {
+        image_width,
+        image_height,
+        accepted_count: accepted.len(),
+        rejected_count,
+        candidates: accepted,
+    })
+}
+
+fn rect_to_region(rect: Rect) -> FusionResult<Region> {
+    Region::new(
+        rect.x as f32,
+        rect.y as f32,
+        rect.width as f32,
+        rect.height as f32,
+    )
+    .map_err(|error| FusionError::image_decode(format!("detected region is invalid: {error}")))
+}
+
+fn region_is_candidate_for_group(region: Region, group: &DetectionGroupHint) -> bool {
+    region.width >= group.min_bubble_width
+        && region.width <= group.max_bubble_width
+        && region.height >= group.min_bubble_height
+        && region.height <= group.max_bubble_height
+        && region.x >= group.search_region.x
+        && region.y >= group.search_region.y
+        && region.right() <= group.search_region.right()
+        && region.bottom() <= group.search_region.bottom()
+}
+
+fn best_matching_group_id(region: Region, groups: &[DetectionGroupHint]) -> Option<String> {
+    groups
+        .iter()
+        .filter(|group| region_is_candidate_for_group(region, group))
+        .min_by(|left, right| compare_candidate_groups(region, left, right))
+        .map(|group| group.block_id.clone())
+}
+
+fn compare_candidate_groups(
+    region: Region,
+    left: &DetectionGroupHint,
+    right: &DetectionGroupHint,
+) -> Ordering {
+    search_region_area(left)
+        .partial_cmp(&search_region_area(right))
+        .unwrap_or(Ordering::Equal)
+        .then_with(|| {
+            center_distance_squared(region, left)
+                .partial_cmp(&center_distance_squared(region, right))
+                .unwrap_or(Ordering::Equal)
+        })
+        .then_with(|| left.block_id.cmp(&right.block_id))
+}
+
+fn search_region_area(group: &DetectionGroupHint) -> f32 {
+    group.search_region.width * group.search_region.height
+}
+
+fn center_distance_squared(region: Region, group: &DetectionGroupHint) -> f32 {
+    let region_center_x = region.x + region.width / 2.0;
+    let region_center_y = region.y + region.height / 2.0;
+    let search_center_x = group.search_region.x + group.search_region.width / 2.0;
+    let search_center_y = group.search_region.y + group.search_region.height / 2.0;
+    let dx = region_center_x - search_center_x;
+    let dy = region_center_y - search_center_y;
+    dx * dx + dy * dy
+}
+
+fn sort_candidates(candidates: &mut [DetectedBubbleCandidate]) {
+    candidates.sort_by(|left, right| {
+        left.group_id.cmp(&right.group_id).then_with(|| {
+            left.region
+                .y
+                .partial_cmp(&right.region.y)
+                .unwrap_or(Ordering::Equal)
+                .then(
+                    left.region
+                        .x
+                        .partial_cmp(&right.region.x)
+                        .unwrap_or(Ordering::Equal),
+                )
+        })
+    });
 }
 
 #[cfg(test)]
@@ -217,5 +399,173 @@ mod tests {
         let hints = load_detection_hints(path).expect("real sample hints load");
         assert_eq!(hints.template_id, "real-answer-sheet-v1");
         assert!(!hints.groups.is_empty());
+    }
+
+    #[test]
+    fn candidate_filter_accepts_regions_inside_group_bounds() {
+        let hints = valid_hints();
+        let group = &hints.groups[0];
+        let region = Region {
+            x: 120.0,
+            y: 130.0,
+            width: 12.0,
+            height: 14.0,
+        };
+
+        assert!(region_is_candidate_for_group(region, group));
+    }
+
+    #[test]
+    fn candidate_filter_rejects_regions_outside_group_bounds() {
+        let hints = valid_hints();
+        let group = &hints.groups[0];
+        let region = Region {
+            x: 499.0,
+            y: 130.0,
+            width: 12.0,
+            height: 14.0,
+        };
+
+        assert!(!region_is_candidate_for_group(region, group));
+    }
+
+    #[test]
+    fn candidate_filter_rejects_regions_outside_bubble_size_bounds() {
+        let hints = valid_hints();
+        let group = &hints.groups[0];
+        let region = Region {
+            x: 120.0,
+            y: 130.0,
+            width: 41.0,
+            height: 14.0,
+        };
+
+        assert!(!region_is_candidate_for_group(region, group));
+    }
+
+    #[test]
+    fn sorts_candidates_by_group_then_row_then_column() {
+        let mut candidates = vec![
+            DetectedBubbleCandidate {
+                group_id: "b".to_string(),
+                region: Region {
+                    x: 50.0,
+                    y: 10.0,
+                    width: 10.0,
+                    height: 10.0,
+                },
+            },
+            DetectedBubbleCandidate {
+                group_id: "a".to_string(),
+                region: Region {
+                    x: 40.0,
+                    y: 20.0,
+                    width: 10.0,
+                    height: 10.0,
+                },
+            },
+            DetectedBubbleCandidate {
+                group_id: "a".to_string(),
+                region: Region {
+                    x: 30.0,
+                    y: 10.0,
+                    width: 10.0,
+                    height: 10.0,
+                },
+            },
+        ];
+
+        sort_candidates(&mut candidates);
+
+        assert_eq!(candidates[0].group_id, "a");
+        assert_eq!(candidates[0].region.x, 30.0);
+        assert_eq!(candidates[1].group_id, "a");
+        assert_eq!(candidates[1].region.x, 40.0);
+        assert_eq!(candidates[2].group_id, "b");
+    }
+
+    #[test]
+    fn overlapping_candidate_group_assignment_prefers_smallest_region_then_block_id() {
+        let mut hints = valid_hints();
+        hints.groups = vec![
+            DetectionGroupHint {
+                block_id: "z_larger".to_string(),
+                search_region: Region {
+                    x: 100.0,
+                    y: 100.0,
+                    width: 400.0,
+                    height: 300.0,
+                },
+                ..hints.groups[0].clone()
+            },
+            DetectionGroupHint {
+                block_id: "a_smaller".to_string(),
+                search_region: Region {
+                    x: 110.0,
+                    y: 110.0,
+                    width: 100.0,
+                    height: 100.0,
+                },
+                ..hints.groups[0].clone()
+            },
+        ];
+        let region = Region {
+            x: 120.0,
+            y: 130.0,
+            width: 12.0,
+            height: 14.0,
+        };
+
+        assert_eq!(
+            best_matching_group_id(region, &hints.groups).as_deref(),
+            Some("a_smaller")
+        );
+    }
+
+    #[test]
+    fn overlapping_equal_group_assignment_uses_block_id_tiebreaker() {
+        let mut hints = valid_hints();
+        hints.groups = vec![
+            DetectionGroupHint {
+                block_id: "z_group".to_string(),
+                ..hints.groups[0].clone()
+            },
+            DetectionGroupHint {
+                block_id: "a_group".to_string(),
+                ..hints.groups[0].clone()
+            },
+        ];
+        let region = Region {
+            x: 120.0,
+            y: 130.0,
+            width: 12.0,
+            height: 14.0,
+        };
+
+        assert_eq!(
+            best_matching_group_id(region, &hints.groups).as_deref(),
+            Some("a_group")
+        );
+    }
+
+    #[test]
+    fn committed_real_sample_image_produces_expected_candidate_report() {
+        let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/answer-sheets/real-samples");
+        let image_path = fixture_dir.join("rendered/answer-sheet-template-page1-200dpi.png");
+        let hints_path = fixture_dir.join("hints/real-answer-sheet-layout-hints.json");
+        let hints = load_detection_hints(&hints_path).expect("valid committed hints");
+
+        let report = detect_template_candidates(&image_path, &hints).expect("candidate report");
+
+        let expected: usize = hints
+            .groups
+            .iter()
+            .map(|group| group.expected_rows * group.expected_columns)
+            .sum();
+        assert_eq!(report.image_width, hints.page_width);
+        assert_eq!(report.image_height, hints.page_height);
+        assert_eq!(report.accepted_count, expected);
+        assert_eq!(report.candidates.len(), expected);
     }
 }

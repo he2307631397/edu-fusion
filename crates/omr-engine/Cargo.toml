@@ -14,6 +14,10 @@ opencv = ["dep:opencv", "dep:serde_json"]
 name = "render_pdf_page"
 required-features = ["pdf"]
 
+[[example]]
+name = "detect_answer_sheet_template"
+required-features = ["opencv"]
+
 [dependencies]
 fusion-core = { path = "../fusion-core" }
 image = { workspace = true }

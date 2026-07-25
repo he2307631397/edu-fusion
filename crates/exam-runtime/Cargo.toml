@@ -13,6 +13,7 @@ pdf = ["omr-engine/pdf"]
 answer-sheet-engine = { path = "../answer-sheet-engine" }
 fusion-core = { path = "../fusion-core" }
 omr-engine = { path = "../omr-engine" }
+ocr-runtime = { path = "../ocr-runtime" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

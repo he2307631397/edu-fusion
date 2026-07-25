@@ -32,6 +32,10 @@ docs/
 - [Phase 1 答题卡识别开发设计方案](30-phases/phase1-answer-sheet-recognition/design.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
+### 模块设计
+
+- [OCR runtime boundary](20-modules/exam-runtime/ocr-boundary.md)
+
 ## 模块文档归属规则
 
 `20-modules/` 与 `crates/` 保持同名映射：

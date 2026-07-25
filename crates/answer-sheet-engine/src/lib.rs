@@ -5,6 +5,7 @@ pub mod field_range;
 pub mod layout;
 pub mod template;
 pub mod template_io;
+pub mod template_lint;
 
 pub use template::AnswerSheetTemplate;
 

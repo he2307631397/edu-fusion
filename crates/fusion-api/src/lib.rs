@@ -1,5 +1,7 @@
 //! API model boundary for EduFusion services.
 
+pub mod answer_sheet;
+
 /// Stable public API versions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ApiVersion {

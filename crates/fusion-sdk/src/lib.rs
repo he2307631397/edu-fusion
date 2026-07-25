@@ -1,5 +1,7 @@
 //! SDK entrypoint for EduFusion clients.
 
+pub mod answer_sheet;
+
 /// Minimal SDK client configuration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EduFusionClient {

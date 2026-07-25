@@ -5,6 +5,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+default = []
+pdf = ["omr-engine/pdf"]
+
 [dependencies]
 answer-sheet-engine = { path = "../answer-sheet-engine" }
 fusion-core = { path = "../fusion-core" }

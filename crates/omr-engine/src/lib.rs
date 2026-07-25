@@ -5,6 +5,8 @@ pub mod config;
 pub mod image_buffer;
 pub mod image_io;
 pub mod normalize;
+#[cfg(feature = "pdf")]
+pub mod pdf_render;
 pub mod sampling;
 pub mod threshold;
 

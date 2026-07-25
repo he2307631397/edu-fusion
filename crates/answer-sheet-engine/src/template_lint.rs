@@ -428,11 +428,19 @@ fn lint_output_columns(
     let output_columns = template
         .output_columns
         .iter()
-        .map(|column| column.as_str())
+        .flat_map(|column| {
+            expand_field_labels(std::slice::from_ref(column))
+                .unwrap_or_else(|_| vec![column.to_string()])
+        })
         .collect::<HashSet<_>>();
 
     for (index, column) in template.output_columns.iter().enumerate() {
-        if !expanded_labels.contains(column) {
+        let column_labels = expand_field_labels(std::slice::from_ref(column))
+            .unwrap_or_else(|_| vec![column.to_string()]);
+        if column_labels
+            .iter()
+            .any(|column_label| !expanded_labels.contains(column_label))
+        {
             diagnostics.push(TemplateLintDiagnostic::warning(
                 TemplateLintCode::UnusedOutputColumn,
                 format!("/output_columns/{index}"),

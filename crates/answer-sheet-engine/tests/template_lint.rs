@@ -119,6 +119,17 @@ fn invalid_ranges_are_reported() {
 }
 
 #[test]
+fn output_column_ranges_match_expanded_field_labels() {
+    let mut template = valid_template();
+    template.field_blocks[0].field_labels = vec!["q1..2".to_string()];
+    template.output_columns = vec!["q1..2".to_string()];
+
+    let diagnostics = lint_template(&template);
+
+    assert!(diagnostics.is_empty(), "diagnostics: {diagnostics:?}");
+}
+
+#[test]
 fn output_column_mismatches_are_warnings() {
     let mut template = valid_template();
     template.output_columns = vec!["q1".to_string(), "ghost".to_string()];

@@ -4,6 +4,7 @@ members = [
     "crates/fusion-core",
     "crates/omr-engine",
     "crates/answer-sheet-engine",
+    "crates/ocr-runtime",
     "crates/exam-runtime",
     "crates/fusion-api",
     "crates/fusion-sdk",

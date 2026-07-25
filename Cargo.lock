@@ -488,6 +488,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ocr-runtime"
+version = "0.1.0"
+dependencies = [
+ "fusion-core",
+ "serde",
+]
+
+[[package]]
 name = "omr-engine"
 version = "0.1.0"
 dependencies = [

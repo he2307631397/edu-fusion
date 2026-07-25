@@ -1,0 +1,52 @@
+{
+  "fixture_id": "real-answer-sheet-regions-v1",
+  "version": "1.0.0",
+  "source_image": "../rendered/answer-sheet-template-page1-200dpi.png",
+  "page": { "width": 1654, "height": 2339 },
+  "coordinate_space": "rendered PNG pixels at 200 DPI",
+  "business_contract": "Application provides confirmed annotated regions before runtime recognition.",
+  "regions": [
+    {
+      "region_id": "student_identity_region",
+      "kind": "student_identity",
+      "label": "姓名/班级信息区域",
+      "rect": { "x": 90, "y": 165, "width": 760, "height": 120 },
+      "runtime_template_mapping": "not represented in AnswerSheetTemplate v1; OCR/business extraction is out of Phase 1 runtime scope"
+    },
+    {
+      "region_id": "admission_number_region",
+      "kind": "digit_bubbles",
+      "label": "准考证号区域",
+      "rect": { "x": 1000, "y": 520, "width": 505, "height": 405 },
+      "runtime_template_mapping": "field block admission_number_digits"
+    },
+    {
+      "region_id": "single_choice_region",
+      "kind": "single_choice",
+      "label": "单选题区域",
+      "rect": { "x": 95, "y": 1040, "width": 1015, "height": 170 },
+      "runtime_template_mapping": "field blocks single_choice_1_5_left, single_choice_6_10_middle, single_choice_11_15_right"
+    },
+    {
+      "region_id": "multiple_choice_region",
+      "kind": "multiple_choice",
+      "label": "多选题区域",
+      "rect": { "x": 90, "y": 1580, "width": 1035, "height": 230 },
+      "runtime_template_mapping": "field blocks multiple_choice_1_3_left, multiple_choice_4_6_middle, multiple_choice_7_9_right"
+    },
+    {
+      "region_id": "fill_in_region",
+      "kind": "written_response",
+      "label": "填空题区域",
+      "rect": { "x": 85, "y": 1850, "width": 400, "height": 130 },
+      "runtime_template_mapping": "not represented in AnswerSheetTemplate v1; manual/OCR extraction is out of Phase 1 runtime scope"
+    },
+    {
+      "region_id": "free_response_region",
+      "kind": "written_response",
+      "label": "解答题区域",
+      "rect": { "x": 80, "y": 380, "width": 1475, "height": 1575 },
+      "runtime_template_mapping": "not represented in AnswerSheetTemplate v1; manual/OCR extraction is out of Phase 1 runtime scope"
+    }
+  ]
+}

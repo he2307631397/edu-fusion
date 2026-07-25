@@ -1,0 +1,4954 @@
+{
+  "answers": [
+    {
+      "confidence": 0.23101520538330078,
+      "evidence": [
+        {
+          "confidence": 0.4178171157836914,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 219.56410217285156
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.42536926269531
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.3058551847934723,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 210.60714721679688
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 24.468414306640625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.3886619508266449,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 217.231689453125
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 31.09295654296875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.23101520538330078,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 167.6575164794922
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 18.481216430664062
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.375990092754364,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 216.2179412841797
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 30.079208374023438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.24368706345558167,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 205.63369750976562
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 19.494964599609375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.2310153990983963,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 204.61996459960938
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 18.481231689453125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.2536802291870117,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 206.4331512451172
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 20.294418334960938
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.3139938414096832,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 211.25823974609375
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 25.1195068359375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.293801486492157,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 209.64285278320312
+            },
+            {
+              "name": "threshold",
+              "value": 186.13873291015625
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 23.504119873046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1004.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_1",
+      "selected": [
+        "3"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.23968620598316193,
+      "evidence": [
+        {
+          "confidence": 0.519448459148407,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 225.84799194335938
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 41.555877685546875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.23968620598316193,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 165.11721801757812
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 19.174896240234375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.44499778747558594,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 219.89193725585938
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 35.599822998046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.42812520265579224,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 218.54212951660156
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 34.25001525878906
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.4150985777378082,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 217.5
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.2078857421875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.275870144367218,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 206.36172485351562
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.069610595703125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.23968639969825745,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 203.46702575683594
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 19.174911499023438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.254189670085907,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 204.62728881835938
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 20.335174560546875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.27187520265579224,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 206.04212951660156
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.750015258789062
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.2643659710884094,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 205.44139099121094
+            },
+            {
+              "name": "threshold",
+              "value": 184.2921142578125
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.149276733398438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1058.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_2",
+      "selected": [
+        "1"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.1578010618686676,
+      "evidence": [
+        {
+          "confidence": 0.28367099165916443,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.1904754638672
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.693679809570312
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.26311245560646057,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 219.54579162597656
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.048995971679688
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.34008121490478516,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 225.7032928466797
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.206497192382812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.1578010618686676,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 185.87271118164062
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 12.62408447265625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.3127117156982422,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 223.51373291015625
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 25.016937255859375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.18831844627857208,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 213.56227111816406
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 15.065475463867188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.1717205047607422,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 212.23443603515625
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 13.737640380859375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.1578010618686676,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 211.12088012695312
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 12.62408447265625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.19848327338695526,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 214.37545776367188
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 15.878662109375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.1848844587802887,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 213.2875518798828
+            },
+            {
+              "name": "threshold",
+              "value": 198.49679565429688
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 14.790756225585938
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1112.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_3",
+      "selected": [
+        "3"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.03922843933105469,
+      "evidence": [
+        {
+          "confidence": 0.11338138580322266,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 209.0705108642578
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 9.070510864257812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.2637706696987152,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.10165405273438
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.101654052734375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.33606910705566406,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 226.88552856445312
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 26.885528564453125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.303972065448761,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 224.31776428222656
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 24.317764282226562
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.3264537751674652,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 226.11630249023438
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 26.116302490234375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.2308952361345291,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 218.47161865234375
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 18.47161865234375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.22790756821632385,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 218.23260498046875
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 18.23260498046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.03922843933105469,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 196.86172485351562
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 3.138275146484375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.23636683821678162,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 218.9093475341797
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 18.909347534179688
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.21538467705249786,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 217.23077392578125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 17.23077392578125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1166.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_4",
+      "selected": [
+        "7"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.18351078033447266,
+      "evidence": [
+        {
+          "confidence": 0.18351078033447266,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 207.49542236328125
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 14.680862426757812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.18351078033447266,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 178.13369750976562
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 14.680862426757812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.43665868043899536,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.74725341796875
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 34.93269348144531
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.40318793058395386,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 225.06959533691406
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.255035400390625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.4259328842163086,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 226.88919067382812
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 34.07463073730469
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.3821256756782532,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 223.38461303710938
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 30.570053100585938
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.35885411500930786,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.52288818359375
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 28.708328247070312
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.3187328279018402,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 218.3131866455078
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 25.498626708984375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.3759099841117859,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 222.88735961914062
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 30.072799682617188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.35748061537742615,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.4130096435547
+            },
+            {
+              "name": "threshold",
+              "value": 192.81455993652344
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 28.59844970703125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1220.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_5",
+      "selected": [
+        "1"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.028960609808564186,
+      "evidence": [
+        {
+          "confidence": 0.16618594527244568,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 213.2948760986328
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 13.294876098632812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.2692422866821289,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.5393829345703
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.539382934570312
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.28758010268211365,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 223.00640869140625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 23.00640869140625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.29331493377685547,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 223.46519470214844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 23.465194702148438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.028960609808564186,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 197.6831512451172
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 2.3168487548828125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.2966117858886719,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 223.72894287109375
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 23.72894287109375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.3086881637573242,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 224.69505310058594
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 24.695053100585938
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.24690933525562286,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 219.75274658203125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 19.75274658203125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.26986026763916016,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.5888214111328
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.588821411132812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.2778617739677429,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 222.22894287109375
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.22894287109375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1274.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_6",
+      "selected": [
+        "4"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.019906044006347656,
+      "evidence": [
+        {
+          "confidence": 0.34375,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.5
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.5
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.2863439619541168,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 222.9075164794922
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.907516479492188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.019906044006347656,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 198.4075164794922
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 1.5924835205078125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.34363555908203125,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.4908447265625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.4908447265625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.31399956345558167,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 225.11996459960938
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 25.119964599609375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.35517406463623047,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 228.41392517089844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 28.413925170898438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.33907967805862427,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.12637329101562
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.126373291015625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.25798988342285156,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 220.63919067382812
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 20.639190673828125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.28709927201271057,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 222.9679412841797
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.967941284179688
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.2631296217441559,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.0503692626953
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.050369262695312
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1328.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_7",
+      "selected": [
+        "2"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.13920554518699646,
+      "evidence": [
+        {
+          "confidence": 0.3460164964199066,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.6813201904297
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.681320190429688
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.3522321581840515,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 228.17857360839844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 28.178573608398438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.23587456345558167,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 218.86996459960938
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 18.869964599609375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.38893088698387146,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 231.11447143554688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 31.114471435546875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.38990384340286255,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 231.1923065185547
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 31.192306518554688
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.40924912691116333,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.73992919921875
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.73992919921875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.4012477993965149,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.09982299804688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.099822998046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.31636905670166016,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 225.3095245361328
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 25.309524536132812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.13920554518699646,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 211.13644409179688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 11.136444091796875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.30136221647262573,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 224.10897827148438
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 24.108978271484375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1382.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_8",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.1691276580095291,
+      "evidence": [
+        {
+          "confidence": 0.27694588899612427,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 222.15567016601562
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.155670166015625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 557.0
+          }
+        },
+        {
+          "confidence": 0.3383813798427582,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.0705108642578
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.070510864257812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 594.5
+          }
+        },
+        {
+          "confidence": 0.35578060150146484,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 228.4624481201172
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 28.462448120117188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 632.0
+          }
+        },
+        {
+          "confidence": 0.3739698529243469,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 229.91758728027344
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 29.917587280273438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 669.5
+          }
+        },
+        {
+          "confidence": 0.3789033889770508,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 230.31227111816406
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 30.312271118164062
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 707.0
+          }
+        },
+        {
+          "confidence": 0.3286973834037781,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 226.29579162597656
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 26.295791625976562
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 744.5
+          }
+        },
+        {
+          "confidence": 0.39506644010543823,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 231.60531616210938
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 31.605316162109375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 782.0
+          }
+        },
+        {
+          "confidence": 0.32281360030174255,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 225.82508850097656
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 25.825088500976562
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 819.5
+          }
+        },
+        {
+          "confidence": 0.1691276580095291,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 213.53021240234375
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 13.53021240234375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 857.0
+          }
+        },
+        {
+          "confidence": 0.2911745011806488,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 223.29396057128906
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 23.293960571289062
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 26.0,
+            "width": 42.0,
+            "x": 1436.0,
+            "y": 894.5
+          }
+        }
+      ],
+      "field_label": "admission_digit_9",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6831207275390625,
+      "evidence": [
+        {
+          "confidence": 0.6831207275390625,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.649658203125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.649658203125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.687329888343811,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.98638916015625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.98638916015625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6866071820259094,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.92857360839844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.92857360839844
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.685969352722168,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.87754821777344
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.87754821777344
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1608.0
+          }
+        }
+      ],
+      "field_label": "mq1",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.683205783367157,
+      "evidence": [
+        {
+          "confidence": 0.683205783367157,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.65646362304688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.656463623046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1694.0
+          }
+        }
+      ],
+      "field_label": "mq2",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6837159991264343,
+      "evidence": [
+        {
+          "confidence": 0.6837159991264343,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.69728088378906
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.69728088378906
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1780.0
+          }
+        }
+      ],
+      "field_label": "mq3",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6849914789199829,
+      "evidence": [
+        {
+          "confidence": 0.6849914789199829,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.79931640625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.79931640625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6860119104385376,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.88095092773438
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.880950927734375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6859267950057983,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.8741455078125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.8741455078125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6853317022323608,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.8265380859375
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.8265380859375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1608.0
+          }
+        }
+      ],
+      "field_label": "mq4",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6875,
+      "evidence": [
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1694.0
+          }
+        }
+      ],
+      "field_label": "mq5",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.5954931378364563,
+      "evidence": [
+        {
+          "confidence": 0.6066751480102539,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 248.5340118408203
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 48.53401184082031
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.5954931378364563,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 247.6394500732422
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 47.63945007324219
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6840986013412476,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.72789001464844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.72789001464844
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1780.0
+          }
+        }
+      ],
+      "field_label": "mq6",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.4207483232021332,
+      "evidence": [
+        {
+          "confidence": 0.4376276135444641,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 235.0102081298828
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 35.01020812988281
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.426530659198761,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 234.12245178222656
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 34.12245178222656
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.4221513867378235,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 233.77210998535156
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.77210998535156
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.4207483232021332,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 233.6598663330078
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.65986633300781
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1608.0
+          }
+        }
+      ],
+      "field_label": "mq7",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6875,
+      "evidence": [
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1694.0
+          }
+        }
+      ],
+      "field_label": "mq8",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6875,
+      "evidence": [
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1780.0
+          }
+        }
+      ],
+      "field_label": "mq9",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.18556538224220276,
+      "evidence": [
+        {
+          "confidence": 0.18556556105613708,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.43878173828125
+            },
+            {
+              "name": "threshold",
+              "value": 239.59353637695312
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 14.845245361328125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.19258078932762146,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 239.59353637695312
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 15.406463623046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.18556538224220276,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 224.74830627441406
+            },
+            {
+              "name": "threshold",
+              "value": 239.59353637695312
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 14.845230102539062
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.18862667679786682,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.6836700439453
+            },
+            {
+              "name": "threshold",
+              "value": 239.59353637695312
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 15.090133666992188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1055.0
+          }
+        }
+      ],
+      "field_label": "q1",
+      "selected": [
+        "C"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.2390306442975998,
+      "evidence": [
+        {
+          "confidence": 0.4223213195800781,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.1394500732422
+            },
+            {
+              "name": "threshold",
+              "value": 198.35374450683594
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.78570556640625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.2390306442975998,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 179.23129272460938
+            },
+            {
+              "name": "threshold",
+              "value": 198.35374450683594
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 19.122451782226562
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.2798894941806793,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 175.96258544921875
+            },
+            {
+              "name": "threshold",
+              "value": 198.35374450683594
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.391159057617188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.2390306442975998,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 217.4761962890625
+            },
+            {
+              "name": "threshold",
+              "value": 198.35374450683594
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 19.122451782226562
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1285.0
+          }
+        }
+      ],
+      "field_label": "q10",
+      "selected": [
+        "B",
+        "C"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.29825687408447266,
+      "evidence": [
+        {
+          "confidence": 0.3781038224697113,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 230.24830627441406
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 30.248306274414062
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.34783172607421875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.8265380859375
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.8265380859375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.29825687408447266,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 223.8605499267578
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 23.860549926757812
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.4702381193637848,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 237.61904907226562
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 37.619049072265625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1055.0
+          }
+        }
+      ],
+      "field_label": "q11",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.23715992271900177,
+      "evidence": [
+        {
+          "confidence": 0.3468961715698242,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 227.75169372558594
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 27.751693725585938
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.2642856538295746,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 221.14285278320312
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.142852783203125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.23715992271900177,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 218.97279357910156
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 18.972793579101562
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.40977898240089417,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.78231811523438
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.782318115234375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1112.5
+          }
+        }
+      ],
+      "field_label": "q12",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.3965986371040344,
+      "evidence": [
+        {
+          "confidence": 0.3965986371040344,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 231.72789001464844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 31.727890014648438
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.40297621488571167,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.23809814453125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.23809814453125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.3979591429233551,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 231.83673095703125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 31.83673095703125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.41207486391067505,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.9659881591797
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.96598815917969
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1170.0
+          }
+        }
+      ],
+      "field_label": "q13",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6870748400688171,
+      "evidence": [
+        {
+          "confidence": 0.6872450113296509,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.97959899902344
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.97959899902344
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.6872024536132812,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.9761962890625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.9761962890625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.6870748400688171,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.9659881591797
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.96598815917969
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.6871173977851868,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.96939086914062
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.969390869140625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1227.5
+          }
+        }
+      ],
+      "field_label": "q14",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.16985531151294708,
+      "evidence": [
+        {
+          "confidence": 0.1698555052280426,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 205.43878173828125
+            },
+            {
+              "name": "threshold",
+              "value": 219.0272216796875
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 13.58843994140625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.42091846466064453,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 185.35374450683594
+            },
+            {
+              "name": "threshold",
+              "value": 219.0272216796875
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.67347717285156
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.5286991000175476,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 176.73129272460938
+            },
+            {
+              "name": "threshold",
+              "value": 219.0272216796875
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 42.295928955078125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.16985531151294708,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.6156463623047
+            },
+            {
+              "name": "threshold",
+              "value": 219.0272216796875
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 13.588424682617188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1285.0
+          }
+        }
+      ],
+      "field_label": "q15",
+      "selected": [
+        "A",
+        "B",
+        "C"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.2729591429233551,
+      "evidence": [
+        {
+          "confidence": 0.28358858823776245,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.47959899902344
+            },
+            {
+              "name": "threshold",
+              "value": 231.79251098632812
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 22.687088012695312
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.28958338499069214,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.9591827392578
+            },
+            {
+              "name": "threshold",
+              "value": 231.79251098632812
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 23.166671752929688
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.2729591429233551,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 209.95578002929688
+            },
+            {
+              "name": "threshold",
+              "value": 231.79251098632812
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.83673095703125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.27295932173728943,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 253.62925720214844
+            },
+            {
+              "name": "threshold",
+              "value": 231.79251098632812
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 21.836746215820312
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1112.5
+          }
+        }
+      ],
+      "field_label": "q2",
+      "selected": [
+        "C"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.4036138653755188,
+      "evidence": [
+        {
+          "confidence": 0.4129251539707184,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 233.0340118408203
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.03401184082031
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.40909862518310547,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.72789001464844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.72789001464844
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.4036138653755188,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.2891082763672
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.28910827636719
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.40795058012008667,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.63604736328125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.63604736328125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1170.0
+          }
+        }
+      ],
+      "field_label": "q3",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.005187034606933594,
+      "evidence": [
+        {
+          "confidence": 0.054166603833436966,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 204.3333282470703
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 4.3333282470703125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.1489795744419098,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 211.91836547851562
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 11.918365478515625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.03715991973876953,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 202.97279357910156
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 2.9727935791015625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.005187034606933594,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 199.5850372314453
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 0.4149627685546875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1227.5
+          }
+        }
+      ],
+      "field_label": "q4",
+      "selected": [
+        "D"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.25569725036621094,
+      "evidence": [
+        {
+          "confidence": 0.6789541244506836,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.3163299560547
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.31632995605469
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.6806547045707703,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.45237731933594
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.45237731933594
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.25569725036621094,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 220.45578002929688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 20.455780029296875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1285.0
+          }
+        },
+        {
+          "confidence": 0.41415825486183167,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 233.13265991210938
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.132659912109375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1285.0
+          }
+        }
+      ],
+      "field_label": "q5",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.2155824601650238,
+      "evidence": [
+        {
+          "confidence": 0.21558265388011932,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 233.20748901367188
+            },
+            {
+              "name": "threshold",
+              "value": 215.96087646484375
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 17.246612548828125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.5510841608047485,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 171.8741455078125
+            },
+            {
+              "name": "threshold",
+              "value": 215.96087646484375
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 44.08673095703125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.6399871706962585,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 164.76190185546875
+            },
+            {
+              "name": "threshold",
+              "value": 215.96087646484375
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 51.198974609375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1055.0
+          }
+        },
+        {
+          "confidence": 0.2155824601650238,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 198.7142791748047
+            },
+            {
+              "name": "threshold",
+              "value": 215.96087646484375
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 17.246597290039062
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1055.0
+          }
+        }
+      ],
+      "field_label": "q6",
+      "selected": [
+        "B",
+        "C",
+        "D"
+      ],
+      "status": "ambiguous"
+    },
+    {
+      "confidence": 0.13983841240406036,
+      "evidence": [
+        {
+          "confidence": 0.3800594210624695,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 230.40475463867188
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 30.404754638671875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.13983841240406036,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 211.18707275390625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 11.18707275390625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.18078231811523438,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 214.46258544921875
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 14.46258544921875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1112.5
+          }
+        },
+        {
+          "confidence": 0.2519558072090149,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 220.15646362304688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 20.156463623046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1112.5
+          }
+        }
+      ],
+      "field_label": "q7",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.39927729964256287,
+      "evidence": [
+        {
+          "confidence": 0.4024234712123871,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.19387817382812
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.193878173828125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.39927729964256287,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 231.9421844482422
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 31.942184448242188
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.40573978424072266,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.4591827392578
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.45918273925781
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1170.0
+          }
+        },
+        {
+          "confidence": 0.4088010787963867,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 232.70408630371094
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 32.70408630371094
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1170.0
+          }
+        }
+      ],
+      "field_label": "q8",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6468961834907532,
+      "evidence": [
+        {
+          "confidence": 0.6468961834907532,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 251.75169372558594
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 51.75169372558594
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.6573980450630188,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 252.5918426513672
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 52.59184265136719
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.664455771446228,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 253.15646362304688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 53.156463623046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1227.5
+          }
+        },
+        {
+          "confidence": 0.6688350439071655,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 253.50680541992188
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 53.506805419921875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1227.5
+          }
+        }
+      ],
+      "field_label": "q9",
+      "selected": [],
+      "status": "needs_review"
+    }
+  ],
+  "status": "needs_review",
+  "template_id": "real-answer-sheet-v1",
+  "warnings": [
+    "LowConfidenceBubbles { count: 186 }"
+  ]
+}

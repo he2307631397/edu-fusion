@@ -23,5 +23,8 @@ image = { workspace = true }
 name = "recognize_answer_sheet_pdf"
 required-features = ["pdf"]
 
+[[example]]
+name = "write_answer_sheet_expected"
+
 [lints]
 workspace = true

@@ -8,6 +8,7 @@ members = [
     "crates/exam-runtime",
     "crates/fusion-api",
     "crates/fusion-sdk",
+    "crates/template-tools",
 ]
 
 [workspace.package]

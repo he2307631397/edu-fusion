@@ -254,6 +254,60 @@ pub fn detect_template_candidates(
     })
 }
 
+pub fn write_detection_overlay(
+    image_path: impl AsRef<Path>,
+    candidates: &[DetectedBubbleCandidate],
+    overlay_path: impl AsRef<Path>,
+) -> FusionResult<()> {
+    let image_path = image_path.as_ref();
+    let overlay_path = overlay_path.as_ref();
+    let mut image = imgcodecs::imread(
+        image_path
+            .to_str()
+            .ok_or_else(|| FusionError::invalid_input("image path must be valid UTF-8"))?,
+        imgcodecs::IMREAD_COLOR,
+    )
+    .map_err(|error| {
+        FusionError::image_decode(format!("image could not be loaded by OpenCV: {error}"))
+    })?;
+    if image.empty() {
+        return Err(FusionError::image_decode(format!(
+            "image {} could not be loaded by OpenCV",
+            image_path.display()
+        )));
+    }
+
+    for candidate in candidates {
+        let rect = Rect::new(
+            candidate.region.x.round() as i32,
+            candidate.region.y.round() as i32,
+            candidate.region.width.round() as i32,
+            candidate.region.height.round() as i32,
+        );
+        imgproc::rectangle(
+            &mut image,
+            rect,
+            Scalar::new(0.0, 255.0, 0.0, 0.0),
+            2,
+            imgproc::LINE_8,
+            0,
+        )
+        .map_err(|error| FusionError::image_decode(format!("overlay rectangle failed: {error}")))?;
+    }
+
+    imgcodecs::imwrite(
+        overlay_path
+            .to_str()
+            .ok_or_else(|| FusionError::invalid_input("overlay path must be valid UTF-8"))?,
+        &image,
+        &Vector::new(),
+    )
+    .map_err(|error| {
+        FusionError::invalid_input(format!("overlay PNG could not be written: {error}"))
+    })?;
+    Ok(())
+}
+
 fn rect_to_region(rect: Rect) -> FusionResult<Region> {
     Region::new(
         rect.x as f32,
@@ -546,6 +600,41 @@ mod tests {
             best_matching_group_id(region, &hints.groups).as_deref(),
             Some("a_group")
         );
+    }
+
+    #[test]
+    fn writes_detection_overlay_png() {
+        let mut input_path = std::env::temp_dir();
+        input_path.push(format!(
+            "edufusion-overlay-input-{}.png",
+            std::process::id()
+        ));
+        let mut output_path = std::env::temp_dir();
+        output_path.push(format!(
+            "edufusion-overlay-output-{}.png",
+            std::process::id()
+        ));
+
+        let image =
+            image::ImageBuffer::<image::Luma<u8>, Vec<u8>>::from_pixel(60, 40, image::Luma([240]));
+        image.save(&input_path).expect("write synthetic input");
+        let candidates = vec![DetectedBubbleCandidate {
+            group_id: "choice_block_1".to_string(),
+            region: Region {
+                x: 10.0,
+                y: 8.0,
+                width: 20.0,
+                height: 12.0,
+            },
+        }];
+
+        write_detection_overlay(&input_path, &candidates, &output_path).expect("write overlay");
+
+        let metadata = std::fs::metadata(&output_path).expect("overlay metadata");
+        assert!(metadata.len() > 0);
+
+        std::fs::remove_file(input_path).expect("remove input");
+        std::fs::remove_file(output_path).expect("remove output");
     }
 
     #[test]

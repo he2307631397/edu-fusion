@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/fusion-core",
+    "crates/omr-engine",
+    "crates/answer-sheet-engine",
+    "crates/exam-runtime",
+    "crates/fusion-api",
+    "crates/fusion-sdk",
+]
+
+[workspace.package]
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/1jehuang/edu-fusion"
+readme = "README.md"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

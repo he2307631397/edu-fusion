@@ -1,5 +1,6 @@
 use crate::image_buffer::GrayImageBuffer;
 use fusion_core::{FusionError, FusionResult, ImageSize};
+use pdfium_bundled::pdfium_render::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -65,13 +66,93 @@ pub fn render_pdf_page_file(
 }
 
 pub fn render_pdf_page_bytes(
-    _bytes: &[u8],
+    bytes: &[u8],
     options: PdfRenderOptions,
 ) -> FusionResult<PdfRenderedPage> {
-    options.validate()?;
-    Err(FusionError::unsupported(
-        "PDF rendering is not implemented yet",
-    ))
+    let options = options.validate()?;
+    if !bytes.starts_with(b"%PDF-") {
+        return Err(FusionError::image_decode(
+            "PDF bytes could not be loaded: missing PDF header",
+        ));
+    }
+
+    let pdfium = pdfium_bundled::bind_pdfium_silent().map_err(|error| {
+        FusionError::unsupported(format!("PDFium backend could not be initialized: {error}"))
+    })?;
+
+    let document = pdfium
+        .load_pdf_from_byte_slice(bytes, None)
+        .map_err(|error| {
+            FusionError::image_decode(format!("PDF bytes could not be loaded: {error}"))
+        })?;
+    let page_count = document.pages().len();
+    let page_count_metadata = u16::try_from(page_count).map_err(|_| {
+        FusionError::image_decode(format!(
+            "PDF page count {page_count} exceeds supported metadata range"
+        ))
+    })?;
+    let page_index = i32::from(options.page_number) - 1;
+    if page_index >= page_count {
+        return Err(FusionError::invalid_input(format!(
+            "PDF page_number {} is out of range for document with {} pages",
+            options.page_number, page_count
+        )));
+    }
+
+    let page = document.pages().get(page_index).map_err(|error| {
+        FusionError::image_decode(format!(
+            "PDF page {} could not be loaded: {error}",
+            options.page_number
+        ))
+    })?;
+    let target_width = points_to_pixels(page.width().value, options.dpi)?;
+    let target_height = points_to_pixels(page.height().value, options.dpi)?;
+    let render_config = PdfRenderConfig::new()
+        .set_target_width(target_width)
+        .set_target_height(target_height);
+    let dynamic = page
+        .render_with_config(&render_config)
+        .map_err(|error| {
+            FusionError::image_decode(format!(
+                "PDF page {} could not be rendered: {error}",
+                options.page_number
+            ))
+        })?
+        .as_image()
+        .map_err(|error| {
+            FusionError::image_decode(format!(
+                "PDF page {} bitmap could not be converted to image: {error}",
+                options.page_number
+            ))
+        })?;
+    let gray = dynamic.to_luma8();
+    let size = ImageSize::new(gray.width(), gray.height())?;
+    let image = GrayImageBuffer::new(size, gray.into_raw())?;
+
+    Ok(PdfRenderedPage {
+        image,
+        metadata: PdfRenderMetadata {
+            page_number: options.page_number,
+            page_count: page_count_metadata,
+            dpi: options.dpi,
+            rendered_size: size,
+        },
+    })
+}
+
+fn points_to_pixels(points: f32, dpi: u16) -> FusionResult<i32> {
+    if !points.is_finite() || points <= 0.0 {
+        return Err(FusionError::image_decode(
+            "PDF page dimensions must be finite and greater than zero",
+        ));
+    }
+    let pixels = (points * dpi as f32 / 72.0).round();
+    if pixels < 1.0 || pixels > i32::MAX as f32 {
+        return Err(FusionError::image_decode(
+            "PDF page dimensions produced an invalid pixel size",
+        ));
+    }
+    Ok(pixels as i32)
 }
 
 #[cfg(test)]
@@ -119,5 +200,37 @@ mod tests {
 
         assert_eq!(error.kind(), &FusionErrorKind::InvalidInput);
         assert!(error.message().contains("could not be read"));
+    }
+
+    #[test]
+    fn render_pdf_page_bytes_rejects_invalid_pdf_bytes() {
+        let error = render_pdf_page_bytes(b"not a pdf", PdfRenderOptions::default())
+            .expect_err("invalid PDF bytes must fail");
+
+        assert_eq!(error.kind(), &FusionErrorKind::ImageDecode);
+        assert!(error.message().contains("PDF bytes could not be loaded"));
+    }
+
+    #[test]
+    fn render_pdf_page_bytes_rejects_empty_pdf_bytes() {
+        let error = render_pdf_page_bytes(b"", PdfRenderOptions::default())
+            .expect_err("empty PDF bytes must fail");
+
+        assert_eq!(error.kind(), &FusionErrorKind::ImageDecode);
+        assert!(error.message().contains("PDF bytes could not be loaded"));
+    }
+
+    #[test]
+    fn points_to_pixels_converts_pdf_points_to_dpi_pixels() {
+        assert_eq!(points_to_pixels(72.0, 200).expect("pixels"), 200);
+        assert_eq!(points_to_pixels(36.0, 200).expect("pixels"), 100);
+    }
+
+    #[test]
+    fn points_to_pixels_rejects_non_positive_dimensions() {
+        let error = points_to_pixels(0.0, 200).expect_err("zero points invalid");
+
+        assert_eq!(error.kind(), &FusionErrorKind::ImageDecode);
+        assert!(error.message().contains("dimensions"));
     }
 }

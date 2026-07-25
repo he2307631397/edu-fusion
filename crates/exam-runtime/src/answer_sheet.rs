@@ -1,17 +1,28 @@
 use answer_sheet_engine::aggregate::{aggregate_answers, AggregationBubble, FieldAnswer};
 use answer_sheet_engine::layout::expand_template_bubbles;
 use answer_sheet_engine::template::AnswerSheetTemplate;
+use answer_sheet_engine::template_io::load_template_json_file;
 use fusion_core::{FusionResult, ImageArtifact};
 use omr_engine::answer_sheet_engine_types;
 use omr_engine::image_buffer::GrayImageBuffer;
+use omr_engine::image_io::decode_gray_image_file;
+use omr_engine::normalize::resize_nearest_gray;
 use omr_engine::{OmrEngine, OmrInput, OmrOptions, OmrStatus};
 use serde::{Deserialize, Serialize};
+use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
 pub struct RecognizeAnswerSheetRequest {
     pub template: AnswerSheetTemplate,
     pub normalized_image: GrayImageBuffer,
     pub source_image: Option<ImageArtifact>,
+    pub options: OmrOptions,
+}
+
+#[derive(Debug, Clone)]
+pub struct RecognizeAnswerSheetFilesRequest {
+    pub template_path: PathBuf,
+    pub image_path: PathBuf,
     pub options: OmrOptions,
 }
 
@@ -35,6 +46,24 @@ pub enum AnswerSheetRecognitionStatus {
     TemplateMismatch,
     MarkerNotFound,
     Failed,
+}
+
+pub fn recognize_answer_sheet_files(
+    request: RecognizeAnswerSheetFilesRequest,
+) -> FusionResult<AnswerSheetRecognitionResult> {
+    let template = load_template_json_file(&request.template_path)?;
+    let raw_image = decode_gray_image_file(&request.image_path)?;
+    let normalized_image = resize_nearest_gray(&raw_image, template.page)?;
+
+    recognize_answer_sheet(RecognizeAnswerSheetRequest {
+        template,
+        normalized_image,
+        source_image: Some(ImageArtifact {
+            artifact_ref: request.image_path.display().to_string(),
+            artifact_type: fusion_core::ImageArtifactType::Source,
+        }),
+        options: request.options,
+    })
 }
 
 pub fn recognize_answer_sheet(
@@ -153,6 +182,80 @@ mod tests {
             }],
             output_columns: vec!["q1".to_string()],
         }
+    }
+
+    fn write_temp_template_file() -> std::path::PathBuf {
+        let template_json = r#"{
+          "template_id": "simple-choice-v1",
+          "version": "1.0.0",
+          "page": { "width": 40, "height": 20 },
+          "defaults": {
+            "bubble_width": 10.0,
+            "bubble_height": 10.0,
+            "empty_value": ""
+          },
+          "field_blocks": [{
+            "block_id": "choice_block_1",
+            "field_type": "single_choice",
+            "field_labels": ["q1"],
+            "bubble_values": ["A", "B"],
+            "origin": { "x": 5.0, "y": 5.0 },
+            "bubble_gap": { "x": 15.0, "y": 0.0 },
+            "label_gap": { "x": 0.0, "y": 20.0 },
+            "direction": "horizontal",
+            "bubble_size": null
+          }],
+          "output_columns": ["q1"]
+        }"#;
+        let mut path = std::env::temp_dir();
+        path.push(format!(
+            "edufusion-runtime-template-{}.json",
+            std::process::id()
+        ));
+        std::fs::write(&path, template_json).expect("write template file");
+        path
+    }
+
+    fn write_temp_png_file() -> std::path::PathBuf {
+        let image = image::ImageBuffer::<image::Luma<u8>, Vec<u8>>::from_fn(40, 20, |x, y| {
+            if (5..15).contains(&x) && (5..15).contains(&y) {
+                image::Luma([60])
+            } else {
+                image::Luma([220])
+            }
+        });
+        let mut path = std::env::temp_dir();
+        path.push(format!(
+            "edufusion-runtime-sheet-{}.png",
+            std::process::id()
+        ));
+        image.save(&path).expect("write png file");
+        path
+    }
+
+    #[test]
+    fn recognizes_answer_sheet_from_template_and_image_files() {
+        let template_path = write_temp_template_file();
+        let image_path = write_temp_png_file();
+
+        let result = recognize_answer_sheet_files(RecognizeAnswerSheetFilesRequest {
+            template_path: template_path.clone(),
+            image_path: image_path.clone(),
+            options: OmrOptions {
+                review_confidence_threshold: 0.5,
+                ..Default::default()
+            },
+        })
+        .expect("recognize files");
+
+        std::fs::remove_file(template_path).expect("remove template file");
+        std::fs::remove_file(image_path).expect("remove image file");
+
+        assert_eq!(result.status, AnswerSheetRecognitionStatus::Recognized);
+        assert_eq!(result.template_id, "simple-choice-v1");
+        assert_eq!(result.answers[0].field_label, "q1");
+        assert_eq!(result.answers[0].selected, vec!["A"]);
+        assert!(result.source_image.is_some());
     }
 
     #[test]

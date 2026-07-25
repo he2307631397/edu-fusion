@@ -1,5 +1,6 @@
 //! Answer-sheet template and aggregation boundary.
 
+pub mod aggregate;
 pub mod field_range;
 pub mod layout;
 pub mod template;

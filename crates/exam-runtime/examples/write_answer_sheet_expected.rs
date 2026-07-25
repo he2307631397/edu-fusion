@@ -1,7 +1,9 @@
-use exam_runtime::answer_sheet::{recognize_answer_sheet_files, RecognizeAnswerSheetFilesRequest};
+use exam_runtime::answer_sheet::{
+    recognize_answer_sheet_files, stable_answer_sheet_recognition_json,
+    RecognizeAnswerSheetFilesRequest,
+};
 use fusion_core::{FusionError, FusionResult};
 use omr_engine::OmrOptions;
-use serde_json::{json, Value};
 use std::path::PathBuf;
 
 fn main() {
@@ -30,14 +32,8 @@ fn run() -> FusionResult<()> {
         image_path,
         options: OmrOptions::default(),
     })?;
-    let stable = json!({
-        "status": result.status,
-        "template_id": result.template_id,
-        "answers": result.answers,
-        "warnings": result.warnings,
-    });
-    let normalized = sort_json(stable);
-    let json = serde_json::to_string_pretty(&normalized).map_err(|error| {
+    let stable = stable_answer_sheet_recognition_json(result);
+    let json = serde_json::to_string_pretty(&stable).map_err(|error| {
         FusionError::recognition_failed(format!("expected JSON could not be serialized: {error}"))
     })?;
     std::fs::write(&output_path, format!("{json}\n")).map_err(|error| {
@@ -48,18 +44,6 @@ fn run() -> FusionResult<()> {
     })?;
     eprintln!("wrote {}", output_path.display());
     Ok(())
-}
-
-fn sort_json(value: Value) -> Value {
-    match value {
-        Value::Array(values) => Value::Array(values.into_iter().map(sort_json).collect()),
-        Value::Object(map) => Value::Object(
-            map.into_iter()
-                .map(|(key, value)| (key, sort_json(value)))
-                .collect(),
-        ),
-        other => other,
-    }
 }
 
 fn print_help(program: &str) {

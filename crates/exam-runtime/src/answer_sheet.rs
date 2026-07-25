@@ -11,6 +11,7 @@ use omr_engine::normalize::resize_nearest_gray;
 use omr_engine::pdf_render::{render_pdf_page_file, PdfRenderMetadata, PdfRenderOptions};
 use omr_engine::{OmrEngine, OmrInput, OmrOptions, OmrStatus};
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::path::PathBuf;
 
 #[derive(Debug, Clone)]
@@ -65,6 +66,27 @@ pub struct AnswerSheetRecognitionResult {
     pub normalized_image: Option<ImageArtifact>,
     pub marked_image: Option<ImageArtifact>,
     pub warnings: Vec<String>,
+}
+
+pub fn stable_answer_sheet_recognition_json(result: AnswerSheetRecognitionResult) -> Value {
+    sort_json(json!({
+        "status": result.status,
+        "template_id": result.template_id,
+        "answers": result.answers,
+        "warnings": result.warnings,
+    }))
+}
+
+fn sort_json(value: Value) -> Value {
+    match value {
+        Value::Array(values) => Value::Array(values.into_iter().map(sort_json).collect()),
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(key, value)| (key, sort_json(value)))
+                .collect(),
+        ),
+        other => other,
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

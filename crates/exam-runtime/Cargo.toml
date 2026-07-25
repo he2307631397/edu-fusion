@@ -19,5 +19,9 @@ serde_json = { workspace = true }
 [dev-dependencies]
 image = { workspace = true }
 
+[[example]]
+name = "recognize_answer_sheet_pdf"
+required-features = ["pdf"]
+
 [lints]
 workspace = true

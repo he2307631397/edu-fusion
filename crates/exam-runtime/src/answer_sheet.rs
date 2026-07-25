@@ -99,9 +99,19 @@ pub fn recognize_answer_sheet(
 
 fn map_status(status: OmrStatus, needs_review: bool) -> AnswerSheetRecognitionStatus {
     match status {
-        OmrStatus::Recognized if !needs_review => AnswerSheetRecognitionStatus::Recognized,
-        OmrStatus::Recognized | OmrStatus::RecognizedWithWarnings => {
-            AnswerSheetRecognitionStatus::NeedsReview
+        OmrStatus::Recognized => {
+            if needs_review {
+                AnswerSheetRecognitionStatus::NeedsReview
+            } else {
+                AnswerSheetRecognitionStatus::Recognized
+            }
+        }
+        OmrStatus::RecognizedWithWarnings => {
+            if needs_review {
+                AnswerSheetRecognitionStatus::NeedsReview
+            } else {
+                AnswerSheetRecognitionStatus::RecognizedWithWarnings
+            }
         }
         OmrStatus::MarkerNotFound => AnswerSheetRecognitionStatus::MarkerNotFound,
         OmrStatus::TemplateMismatch => AnswerSheetRecognitionStatus::TemplateMismatch,
@@ -168,5 +178,21 @@ mod tests {
         assert_eq!(result.status, AnswerSheetRecognitionStatus::Recognized);
         assert_eq!(result.answers[0].field_label, "q1");
         assert_eq!(result.answers[0].selected, vec!["A"]);
+    }
+
+    #[test]
+    fn preserves_recognized_with_warnings_when_answers_do_not_need_review() {
+        assert_eq!(
+            map_status(OmrStatus::RecognizedWithWarnings, false),
+            AnswerSheetRecognitionStatus::RecognizedWithWarnings
+        );
+    }
+
+    #[test]
+    fn escalates_omr_warnings_to_needs_review_when_answers_need_review() {
+        assert_eq!(
+            map_status(OmrStatus::RecognizedWithWarnings, true),
+            AnswerSheetRecognitionStatus::NeedsReview
+        );
     }
 }

@@ -34,7 +34,7 @@ Observed result on 2026-07-25:
 
 ```text
 cargo fmt --check exited 0
-cargo test --workspace exited 0, 29 tests passed across 12 suites
+cargo test --workspace exited 0, 33 tests passed across 12 suites
 cargo metadata --no-deps exited 0
 ```
 

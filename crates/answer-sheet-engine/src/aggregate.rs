@@ -69,7 +69,9 @@ fn aggregate_one(
         .map(|bubble| bubble.field_type.allows_multiple())
         .unwrap_or(false);
 
-    let status = if min_confidence < review_threshold {
+    let status = if min_confidence < review_threshold && !selected.is_empty() {
+        FieldAnswerStatus::Ambiguous
+    } else if min_confidence < review_threshold {
         FieldAnswerStatus::NeedsReview
     } else if selected.is_empty() {
         FieldAnswerStatus::Blank
@@ -94,7 +96,16 @@ mod tests {
     use fusion_core::{EvidenceType, Region};
 
     fn bubble(value: &str, marked: bool, field_type: FieldType) -> AggregationBubble {
-        let confidence = Confidence::new(0.95).expect("confidence");
+        bubble_with_confidence(value, marked, field_type, 0.95)
+    }
+
+    fn bubble_with_confidence(
+        value: &str,
+        marked: bool,
+        field_type: FieldType,
+        confidence_value: f32,
+    ) -> AggregationBubble {
+        let confidence = Confidence::new(confidence_value).expect("confidence");
         AggregationBubble {
             field_label: "q1".to_string(),
             field_type,
@@ -134,5 +145,31 @@ mod tests {
             0.8,
         );
         assert_eq!(answers[0].status, FieldAnswerStatus::MultipleMarked);
+    }
+
+    #[test]
+    fn flags_low_confidence_marked_answer_as_ambiguous() {
+        let answers = aggregate_answers(
+            vec![
+                bubble_with_confidence("A", true, FieldType::SingleChoice, 0.45),
+                bubble("B", false, FieldType::SingleChoice),
+            ],
+            0.8,
+        );
+        assert_eq!(answers[0].selected, vec!["A"]);
+        assert_eq!(answers[0].status, FieldAnswerStatus::Ambiguous);
+    }
+
+    #[test]
+    fn flags_low_confidence_blank_field_as_needs_review() {
+        let answers = aggregate_answers(
+            vec![
+                bubble_with_confidence("A", false, FieldType::SingleChoice, 0.45),
+                bubble("B", false, FieldType::SingleChoice),
+            ],
+            0.8,
+        );
+        assert_eq!(answers[0].selected, Vec::<String>::new());
+        assert_eq!(answers[0].status, FieldAnswerStatus::NeedsReview);
     }
 }

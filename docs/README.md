@@ -46,6 +46,7 @@ docs/
 ### 模块设计
 
 - [OCR runtime boundary](20-modules/exam-runtime/ocr-boundary.md)
+- [Answer Sheet Engine](20-modules/answer-sheet-engine/README.md)
 
 ## 模块文档归属规则
 

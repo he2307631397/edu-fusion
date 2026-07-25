@@ -1,6 +1,6 @@
 use crate::image_buffer::GrayImageBuffer;
 use fusion_core::{FusionError, FusionResult, ImageSize};
-use image::ImageReader;
+use image::{ImageBuffer, ImageFormat, ImageReader, Luma};
 use std::fs;
 use std::io::Cursor;
 use std::path::Path;
@@ -28,6 +28,27 @@ pub fn decode_gray_image_file(path: impl AsRef<Path>) -> FusionResult<GrayImageB
         ))
     })?;
     decode_gray_image_bytes(&bytes)
+}
+
+pub fn encode_gray_png_file(image: &GrayImageBuffer, path: impl AsRef<Path>) -> FusionResult<()> {
+    let path = path.as_ref();
+    let size = image.size();
+    let buffer = ImageBuffer::<Luma<u8>, Vec<u8>>::from_raw(
+        size.width,
+        size.height,
+        image.pixels().to_vec(),
+    )
+    .ok_or_else(|| {
+        FusionError::image_decode("gray image buffer dimensions did not match pixels")
+    })?;
+    buffer
+        .save_with_format(path, ImageFormat::Png)
+        .map_err(|error| {
+            FusionError::invalid_input(format!(
+                "PNG file {} could not be written: {error}",
+                path.display()
+            ))
+        })
 }
 
 #[cfg(test)]
@@ -93,5 +114,36 @@ mod tests {
     fn rejects_non_image_bytes() {
         let error = decode_gray_image_bytes(b"not an image").expect_err("decode fails");
         assert!(error.message().contains("image"));
+    }
+
+    #[test]
+    fn encodes_gray_image_buffer_to_png_file() {
+        let image = GrayImageBuffer::new(
+            ImageSize {
+                width: 2,
+                height: 2,
+            },
+            vec![10, 20, 30, 40],
+        )
+        .expect("image");
+        let mut path = std::env::temp_dir();
+        path.push(format!(
+            "edufusion-gray-png-{}-{}.png",
+            std::process::id(),
+            "phase17"
+        ));
+
+        encode_gray_png_file(&image, &path).expect("write png");
+        let decoded = decode_gray_image_file(&path).expect("decode written png");
+        std::fs::remove_file(&path).expect("remove png");
+
+        assert_eq!(
+            decoded.size(),
+            ImageSize {
+                width: 2,
+                height: 2
+            }
+        );
+        assert_eq!(decoded.pixels(), &[10, 20, 30, 40]);
     }
 }

@@ -8,6 +8,6 @@ repository.workspace = true
 [dependencies]
 fusion-core = { path = "../fusion-core" }
 omr-engine = { path = "../omr-engine" }
-
+serde = { workspace = true }
 [lints]
 workspace = true

@@ -7,6 +7,7 @@ repository.workspace = true
 
 [dependencies]
 fusion-core = { path = "../fusion-core" }
-
+image = { workspace = true }
+serde = { workspace = true }
 [lints]
 workspace = true

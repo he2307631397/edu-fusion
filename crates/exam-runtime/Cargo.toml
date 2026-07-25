@@ -9,6 +9,6 @@ repository.workspace = true
 answer-sheet-engine = { path = "../answer-sheet-engine" }
 fusion-core = { path = "../fusion-core" }
 omr-engine = { path = "../omr-engine" }
-
+serde = { workspace = true }
 [lints]
 workspace = true

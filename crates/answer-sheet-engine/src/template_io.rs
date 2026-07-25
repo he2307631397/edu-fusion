@@ -1,5 +1,6 @@
 use crate::layout::expand_template_bubbles;
 use crate::template::AnswerSheetTemplate;
+use crate::template_lint::{lint_errors, lint_template, TemplateLintCode, TemplateLintDiagnostic};
 use fusion_core::{FusionError, FusionResult};
 use std::fs;
 use std::path::Path;
@@ -23,8 +24,30 @@ pub fn load_template_json_file(path: impl AsRef<Path>) -> FusionResult<AnswerShe
 }
 
 fn validate_loaded_template(template: AnswerSheetTemplate) -> FusionResult<AnswerSheetTemplate> {
+    let diagnostics = lint_template(&template);
+    let errors = lint_errors(&diagnostics);
+    if let Some(error) = errors.first() {
+        return Err(FusionError::template_invalid(format_lint_error(error)));
+    }
+
     expand_template_bubbles(&template)?;
     Ok(template)
+}
+
+fn format_lint_error(diagnostic: &TemplateLintDiagnostic) -> String {
+    format!(
+        "template lint error [{}] at {}: {}",
+        lint_code_name(&diagnostic.code),
+        diagnostic.path,
+        diagnostic.message
+    )
+}
+
+fn lint_code_name(code: &TemplateLintCode) -> String {
+    serde_json::to_string(code)
+        .expect("template lint code serializes")
+        .trim_matches('"')
+        .to_string()
 }
 
 #[cfg(test)]
@@ -80,6 +103,33 @@ mod tests {
         );
         let error = load_template_json_str(&invalid).expect_err("invalid ROI fails");
         assert!(error.message().contains("outside template page"));
+    }
+
+    #[test]
+    fn loads_template_with_warning_only_lint_diagnostics() {
+        let warning_only = valid_template_json().replace(
+            "\"output_columns\": [\"q1\"]",
+            "\"output_columns\": [\"q1\", \"ghost\"]",
+        );
+
+        let template = load_template_json_str(&warning_only)
+            .expect("warning-only lint diagnostics should not fail loading");
+
+        assert_eq!(template.output_columns, vec!["q1", "ghost"]);
+    }
+
+    #[test]
+    fn rejects_template_with_lint_error_code() {
+        let invalid = valid_template_json().replace(
+            "\"field_labels\": [\"q1\"]",
+            "\"field_labels\": [\"q1\", \"q1\"]",
+        );
+
+        let error =
+            load_template_json_str(&invalid).expect_err("duplicate field labels fail loading");
+
+        assert!(error.message().contains("duplicate_field_label"));
+        assert!(error.message().contains("/field_blocks/0/field_labels/1"));
     }
 
     #[test]

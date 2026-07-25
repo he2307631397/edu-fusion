@@ -9,6 +9,10 @@ repository.workspace = true
 default = []
 pdf = ["dep:pdfium-bundled"]
 
+[[example]]
+name = "render_pdf_page"
+required-features = ["pdf"]
+
 [dependencies]
 fusion-core = { path = "../fusion-core" }
 image = { workspace = true }

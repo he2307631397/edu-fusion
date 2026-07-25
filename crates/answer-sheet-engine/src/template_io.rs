@@ -97,4 +97,27 @@ mod tests {
         fs::remove_file(&path).expect("remove template fixture");
         assert_eq!(template.template_id, "simple-choice-v1");
     }
+
+    #[test]
+    fn loads_real_answer_sheet_template_fixture() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+            "../../fixtures/answer-sheets/real-samples/templates/real-answer-sheet-template.json",
+        );
+        let template = load_template_json_file(path).expect("load real answer sheet template");
+        let bubbles = crate::layout::expand_template_bubbles(&template).expect("expand template");
+
+        assert_eq!(template.template_id, "real-answer-sheet-v1");
+        assert_eq!(template.page.width, 1654);
+        assert_eq!(template.page.height, 2339);
+        assert_eq!(bubbles.len(), 186);
+        assert!(bubbles
+            .iter()
+            .any(|bubble| bubble.field_label == "admission_digit_1" && bubble.value == "0"));
+        assert!(bubbles
+            .iter()
+            .any(|bubble| bubble.field_label == "q15" && bubble.value == "D"));
+        assert!(bubbles
+            .iter()
+            .any(|bubble| bubble.field_label == "mq9" && bubble.value == "D"));
+    }
 }

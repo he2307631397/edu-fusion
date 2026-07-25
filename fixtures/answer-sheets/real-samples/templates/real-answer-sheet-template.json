@@ -1,0 +1,236 @@
+{
+  "template_id": "real-answer-sheet-v1",
+  "version": "1.0.0",
+  "page": {
+    "width": 1654,
+    "height": 2339
+  },
+  "defaults": {
+    "bubble_width": 42.0,
+    "bubble_height": 26.0,
+    "empty_value": ""
+  },
+  "field_blocks": [
+    {
+      "block_id": "admission_number_digits",
+      "field_type": "digit_bubbles",
+      "field_labels": [
+        "admission_digit_1..9"
+      ],
+      "bubble_values": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "origin": {
+        "x": 1004.0,
+        "y": 557.0
+      },
+      "bubble_gap": {
+        "x": 0.0,
+        "y": 37.5
+      },
+      "label_gap": {
+        "x": 54.0,
+        "y": 0.0
+      },
+      "direction": "vertical",
+      "bubble_size": {
+        "width": 42.0,
+        "height": 26.0
+      }
+    },
+    {
+      "block_id": "single_choice_1_5_left",
+      "field_type": "single_choice",
+      "field_labels": [
+        "q1..5"
+      ],
+      "bubble_values": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origin": {
+        "x": 125.0,
+        "y": 1055.0
+      },
+      "bubble_gap": {
+        "x": 16.0,
+        "y": 0.0
+      },
+      "label_gap": {
+        "x": 0.0,
+        "y": 57.5
+      },
+      "direction": "horizontal",
+      "bubble_size": {
+        "width": 14.0,
+        "height": 21.0
+      }
+    },
+    {
+      "block_id": "single_choice_6_10_middle",
+      "field_type": "single_choice",
+      "field_labels": [
+        "q6..10"
+      ],
+      "bubble_values": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origin": {
+        "x": 564.0,
+        "y": 1055.0
+      },
+      "bubble_gap": {
+        "x": 16.0,
+        "y": 0.0
+      },
+      "label_gap": {
+        "x": 0.0,
+        "y": 57.5
+      },
+      "direction": "horizontal",
+      "bubble_size": {
+        "width": 14.0,
+        "height": 21.0
+      }
+    },
+    {
+      "block_id": "single_choice_11_15_right",
+      "field_type": "single_choice",
+      "field_labels": [
+        "q11..15"
+      ],
+      "bubble_values": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origin": {
+        "x": 1002.0,
+        "y": 1055.0
+      },
+      "bubble_gap": {
+        "x": 16.0,
+        "y": 0.0
+      },
+      "label_gap": {
+        "x": 0.0,
+        "y": 57.5
+      },
+      "direction": "horizontal",
+      "bubble_size": {
+        "width": 14.0,
+        "height": 21.0
+      }
+    },
+    {
+      "block_id": "multiple_choice_1_3_left",
+      "field_type": "multiple_choice",
+      "field_labels": [
+        "mq1..3"
+      ],
+      "bubble_values": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origin": {
+        "x": 125.0,
+        "y": 1608.0
+      },
+      "bubble_gap": {
+        "x": 16.0,
+        "y": 0.0
+      },
+      "label_gap": {
+        "x": 0.0,
+        "y": 86.0
+      },
+      "direction": "horizontal",
+      "bubble_size": {
+        "width": 14.0,
+        "height": 21.0
+      }
+    },
+    {
+      "block_id": "multiple_choice_4_6_middle",
+      "field_type": "multiple_choice",
+      "field_labels": [
+        "mq4..6"
+      ],
+      "bubble_values": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origin": {
+        "x": 564.0,
+        "y": 1608.0
+      },
+      "bubble_gap": {
+        "x": 16.0,
+        "y": 0.0
+      },
+      "label_gap": {
+        "x": 0.0,
+        "y": 86.0
+      },
+      "direction": "horizontal",
+      "bubble_size": {
+        "width": 14.0,
+        "height": 21.0
+      }
+    },
+    {
+      "block_id": "multiple_choice_7_9_right",
+      "field_type": "multiple_choice",
+      "field_labels": [
+        "mq7..9"
+      ],
+      "bubble_values": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "origin": {
+        "x": 1002.0,
+        "y": 1608.0
+      },
+      "bubble_gap": {
+        "x": 16.0,
+        "y": 0.0
+      },
+      "label_gap": {
+        "x": 0.0,
+        "y": 86.0
+      },
+      "direction": "horizontal",
+      "bubble_size": {
+        "width": 14.0,
+        "height": 21.0
+      }
+    }
+  ],
+  "output_columns": [
+    "admission_digit_1..9",
+    "q1..15",
+    "mq1..9"
+  ]
+}

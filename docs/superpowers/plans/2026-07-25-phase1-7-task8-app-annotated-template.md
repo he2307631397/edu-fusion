@@ -337,12 +337,12 @@ for block in blocks:
     else:
         label_count = len(block['field_labels'])
     expected += label_count * values
-assert expected == 162, expected
-print('real_answer_sheet_template_shape=ok expanded_bubbles=162')
+assert expected == 186, expected
+print('real_answer_sheet_template_shape=ok expanded_bubbles=186')
 PY
 ```
 
-Expected: prints `real_answer_sheet_template_shape=ok expanded_bubbles=162`.
+Expected: prints `real_answer_sheet_template_shape=ok expanded_bubbles=186`.
 
 - [ ] **Step 3: Add a focused fixture expansion test**
 
@@ -353,13 +353,13 @@ Modify `crates/answer-sheet-engine/src/template_io.rs` by adding this test to th
 fn loads_real_answer_sheet_template_fixture() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/answer-sheets/real-samples/templates/real-answer-sheet-template.json");
-    let template = load_template_from_path(path).expect("load real answer sheet template");
+    let template = load_template_json_file(path).expect("load real answer sheet template");
     let bubbles = crate::layout::expand_template_bubbles(&template).expect("expand template");
 
     assert_eq!(template.template_id, "real-answer-sheet-v1");
     assert_eq!(template.page.width, 1654);
     assert_eq!(template.page.height, 2339);
-    assert_eq!(bubbles.len(), 162);
+    assert_eq!(bubbles.len(), 186);
     assert!(bubbles.iter().any(|bubble| {
         bubble.field_label == "admission_digit_1" && bubble.value == "0"
     }));

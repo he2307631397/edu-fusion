@@ -38,6 +38,7 @@ docs/
 - [Phase 1.7 Real Fixture and OpenCV Validation Demo](30-phases/phase1-7-real-fixture-opencv-validation/demo.md)
 - [Phase 1.7 Real Fixture and OpenCV Validation Implementation Plan](superpowers/plans/2026-07-25-phase1-7-real-fixture-opencv-validation.md)
 - [Phase 2 OCR Runtime Boundary Design](superpowers/specs/2026-07-25-phase2-ocr-runtime-boundary-design.md)
+- [Phase 2 OCR Runtime Implementation Plan](superpowers/plans/2026-07-25-phase2-ocr-runtime.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
 ### 模块设计

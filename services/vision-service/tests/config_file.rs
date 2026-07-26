@@ -1,0 +1,153 @@
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+use vision_service::config::ServiceConfig;
+
+fn temp_config(contents: &str) -> tempfile::NamedTempFile {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), contents).unwrap();
+    file
+}
+
+#[test]
+fn service_config_uses_binary_defaults_without_args() {
+    let config = ServiceConfig::from_args_and_env(["vision-service"], |_| None).unwrap();
+
+    assert_eq!(
+        config.http.listen,
+        "127.0.0.1:3000".parse::<SocketAddr>().unwrap()
+    );
+    assert!(!config.cos.enabled);
+    assert_eq!(config.cos.input_prefix, "");
+    assert_eq!(config.cos.timeout_secs, 30);
+    assert!(config.cos.use_https);
+    assert!(config.models.ocr.use_platform_defaults);
+    assert!(config.models.ocr.use_upstream_cache_fallback);
+}
+
+#[test]
+fn service_config_loads_toml_and_cli_listen_wins() {
+    let file = temp_config(
+        r#"
+[http]
+listen = "0.0.0.0:3000"
+
+[cos]
+enabled = true
+region = "ap-guangzhou"
+bucket = "edufusion-prod-1234567890"
+input_prefix = "/vision/input//"
+temp_dir = "/tmp/edufusion/vision-service"
+timeout_secs = 15
+use_https = false
+domain = "cos.internal"
+
+[models.ocr]
+dirs = ["/models/ocr"]
+manifest_path = "/models/ocr/manifest.json"
+require_sha256 = true
+use_platform_defaults = false
+use_upstream_cache_fallback = false
+"#,
+    );
+
+    let config = ServiceConfig::from_args_and_env(
+        [
+            "vision-service",
+            "--config",
+            file.path().to_str().unwrap(),
+            "--listen",
+            "127.0.0.1:3001",
+        ],
+        |_| None,
+    )
+    .unwrap();
+
+    assert_eq!(
+        config.http.listen,
+        "127.0.0.1:3001".parse::<SocketAddr>().unwrap()
+    );
+    assert!(config.cos.enabled);
+    assert_eq!(config.cos.region.as_deref(), Some("ap-guangzhou"));
+    assert_eq!(
+        config.cos.bucket.as_deref(),
+        Some("edufusion-prod-1234567890")
+    );
+    assert_eq!(config.cos.input_prefix, "vision/input/");
+    assert_eq!(config.cos.timeout_secs, 15);
+    assert!(!config.cos.use_https);
+    assert_eq!(config.cos.domain.as_deref(), Some("cos.internal"));
+    assert_eq!(config.models.ocr.dirs, vec![PathBuf::from("/models/ocr")]);
+    assert_eq!(
+        config.models.ocr.manifest_path,
+        Some(PathBuf::from("/models/ocr/manifest.json"))
+    );
+    assert!(config.models.ocr.require_sha256);
+    assert!(!config.models.ocr.use_platform_defaults);
+    assert!(!config.models.ocr.use_upstream_cache_fallback);
+}
+
+#[test]
+fn config_path_can_come_from_environment() {
+    let file = temp_config("[http]\nlisten = \"127.0.0.1:3111\"\n");
+
+    let config = ServiceConfig::from_args_and_env(["vision-service"], |name| {
+        (name == "EDUFUSION_VISION_CONFIG").then(|| file.path().to_string_lossy().to_string())
+    })
+    .unwrap();
+
+    assert_eq!(
+        config.http.listen,
+        "127.0.0.1:3111".parse::<SocketAddr>().unwrap()
+    );
+}
+
+#[test]
+fn unknown_toml_fields_fail_fast() {
+    let file = temp_config("[http]\nlisten = \"127.0.0.1:3000\"\nextra = true\n");
+
+    let error = ServiceConfig::from_args_and_env(
+        ["vision-service", "--config", file.path().to_str().unwrap()],
+        |_| None,
+    )
+    .unwrap_err();
+
+    assert!(error.to_string().contains("unknown field"));
+}
+
+#[test]
+fn cos_required_fields_are_required_only_when_enabled() {
+    let disabled = temp_config("[cos]\nenabled = false\n");
+    ServiceConfig::from_args_and_env(
+        [
+            "vision-service",
+            "--config",
+            disabled.path().to_str().unwrap(),
+        ],
+        |_| None,
+    )
+    .unwrap();
+
+    let enabled = temp_config("[cos]\nenabled = true\nregion = \"ap-guangzhou\"\n");
+    let error = ServiceConfig::from_args_and_env(
+        [
+            "vision-service",
+            "--config",
+            enabled.path().to_str().unwrap(),
+        ],
+        |_| None,
+    )
+    .unwrap_err();
+
+    assert!(error
+        .to_string()
+        .contains("cos.bucket is required when cos.enabled = true"));
+}
+
+#[test]
+fn config_debug_does_not_contain_secret_field_names() {
+    let debug = format!("{:?}", ServiceConfig::default());
+
+    assert!(!debug.contains("secret_id"));
+    assert!(!debug.contains("secret_key"));
+}

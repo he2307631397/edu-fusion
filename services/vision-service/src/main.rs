@@ -1,11 +1,11 @@
 use std::process::ExitCode;
 
-use vision_service::config::HttpConfig;
+use vision_service::config::ServiceConfig;
 use vision_service::server::run_server;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let config = match HttpConfig::from_args(std::env::args()) {
+    let config = match ServiceConfig::from_args(std::env::args()) {
         Ok(config) => config,
         Err(error) => {
             eprintln!("vision-service: {error}");
@@ -13,9 +13,9 @@ async fn main() -> ExitCode {
         }
     };
 
-    println!("vision-service listening on http://{}", config.listen);
+    println!("vision-service listening on http://{}", config.http.listen);
 
-    match run_server(config).await {
+    match run_server(config.http).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("vision-service: server error: {error}");

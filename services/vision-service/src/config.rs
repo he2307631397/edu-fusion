@@ -1,8 +1,157 @@
+use serde::Deserialize;
 use std::net::SocketAddr;
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServiceConfig {
+    pub http: HttpConfig,
+    pub cos: CosConfig,
+    pub models: ModelConfig,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HttpConfig {
     pub listen: SocketAddr,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CosConfig {
+    pub enabled: bool,
+    pub region: Option<String>,
+    pub bucket: Option<String>,
+    pub input_prefix: String,
+    pub temp_dir: PathBuf,
+    pub timeout_secs: u64,
+    pub use_https: bool,
+    pub domain: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelConfig {
+    pub ocr: OcrModelConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OcrModelConfig {
+    pub dirs: Vec<PathBuf>,
+    pub manifest_path: Option<PathBuf>,
+    pub require_sha256: bool,
+    pub use_platform_defaults: bool,
+    pub use_upstream_cache_fallback: bool,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("unknown argument: {0}")]
+    UnknownArgument(String),
+    #[error("missing value for {0}")]
+    MissingArgumentValue(&'static str),
+    #[error("invalid --listen address: {0}")]
+    InvalidListenAddress(std::net::AddrParseError),
+    #[error("failed to read config file {path}: {source}")]
+    ReadConfig {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    #[error("invalid TOML in config file {path}: {source}")]
+    ParseConfig {
+        path: PathBuf,
+        source: toml::de::Error,
+    },
+    #[error("{0}")]
+    Validation(String),
+}
+
+impl ServiceConfig {
+    pub fn from_args<I, S>(args: I) -> Result<Self, ConfigError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        Self::from_args_and_env(args, |name| std::env::var(name).ok())
+    }
+
+    pub fn from_args_and_env<I, S, F>(args: I, get_env: F) -> Result<Self, ConfigError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+        F: Fn(&str) -> Option<String>,
+    {
+        let mut cli_listen = None;
+        let mut config_path = get_env("EDUFUSION_VISION_CONFIG").map(PathBuf::from);
+        let mut args = args.into_iter();
+        let _program = args.next();
+
+        while let Some(arg) = args.next() {
+            match arg.as_ref() {
+                "--config" => {
+                    let value = args
+                        .next()
+                        .ok_or(ConfigError::MissingArgumentValue("--config"))?;
+                    config_path = Some(PathBuf::from(value.as_ref()));
+                }
+                "--listen" => {
+                    let value = args
+                        .next()
+                        .ok_or(ConfigError::MissingArgumentValue("--listen"))?;
+                    cli_listen = Some(
+                        value
+                            .as_ref()
+                            .parse()
+                            .map_err(ConfigError::InvalidListenAddress)?,
+                    );
+                }
+                unknown => return Err(ConfigError::UnknownArgument(unknown.to_string())),
+            }
+        }
+
+        let mut config = if let Some(path) = config_path {
+            Self::from_toml_file(&path)?
+        } else {
+            Self::default()
+        };
+        if let Some(listen) = cli_listen {
+            config.http.listen = listen;
+        }
+        config.validate()?;
+        Ok(config)
+    }
+
+    pub fn from_toml_file(path: &Path) -> Result<Self, ConfigError> {
+        let text = std::fs::read_to_string(path).map_err(|source| ConfigError::ReadConfig {
+            path: path.to_path_buf(),
+            source,
+        })?;
+        let file: FileConfig =
+            toml::from_str(&text).map_err(|source| ConfigError::ParseConfig {
+                path: path.to_path_buf(),
+                source,
+            })?;
+        let mut config = ServiceConfig::default();
+        file.apply_to(&mut config);
+        Ok(config)
+    }
+
+    pub fn validate(&self) -> Result<(), ConfigError> {
+        if self.cos.enabled {
+            if self.cos.region.as_deref().unwrap_or("").trim().is_empty() {
+                return Err(ConfigError::Validation(
+                    "cos.region is required when cos.enabled = true".to_string(),
+                ));
+            }
+            if self.cos.bucket.as_deref().unwrap_or("").trim().is_empty() {
+                return Err(ConfigError::Validation(
+                    "cos.bucket is required when cos.enabled = true".to_string(),
+                ));
+            }
+        }
+        if self.cos.timeout_secs == 0 {
+            return Err(ConfigError::Validation(
+                "cos.timeout_secs must be greater than zero".to_string(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 impl HttpConfig {
@@ -11,26 +160,19 @@ impl HttpConfig {
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
     {
-        let mut config = Self::default();
-        let mut args = args.into_iter();
-        let _program = args.next();
+        ServiceConfig::from_args(args)
+            .map(|config| config.http)
+            .map_err(|error| error.to_string())
+    }
+}
 
-        while let Some(arg) = args.next() {
-            match arg.as_ref() {
-                "--listen" => {
-                    let listen = args
-                        .next()
-                        .ok_or_else(|| "missing value for --listen".to_string())?;
-                    config.listen = listen
-                        .as_ref()
-                        .parse()
-                        .map_err(|error| format!("invalid --listen address: {error}"))?;
-                }
-                unknown => return Err(format!("unknown argument: {unknown}")),
-            }
+impl Default for ServiceConfig {
+    fn default() -> Self {
+        Self {
+            http: HttpConfig::default(),
+            cos: CosConfig::default(),
+            models: ModelConfig::default(),
         }
-
-        Ok(config)
     }
 }
 
@@ -40,4 +182,175 @@ impl Default for HttpConfig {
             listen: "127.0.0.1:3000".parse().expect("default listen address"),
         }
     }
+}
+
+impl Default for CosConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            region: None,
+            bucket: None,
+            input_prefix: String::new(),
+            temp_dir: std::env::temp_dir()
+                .join("edufusion")
+                .join("vision-service"),
+            timeout_secs: 30,
+            use_https: true,
+            domain: None,
+        }
+    }
+}
+
+impl Default for ModelConfig {
+    fn default() -> Self {
+        Self {
+            ocr: OcrModelConfig::default(),
+        }
+    }
+}
+
+impl Default for OcrModelConfig {
+    fn default() -> Self {
+        Self {
+            dirs: Vec::new(),
+            manifest_path: None,
+            require_sha256: false,
+            use_platform_defaults: true,
+            use_upstream_cache_fallback: true,
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileConfig {
+    http: Option<FileHttpConfig>,
+    cos: Option<FileCosConfig>,
+    models: Option<FileModelConfig>,
+}
+
+impl FileConfig {
+    fn apply_to(self, config: &mut ServiceConfig) {
+        if let Some(http) = self.http {
+            http.apply_to(&mut config.http);
+        }
+        if let Some(cos) = self.cos {
+            cos.apply_to(&mut config.cos);
+        }
+        if let Some(models) = self.models {
+            models.apply_to(&mut config.models);
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileHttpConfig {
+    listen: Option<SocketAddr>,
+}
+
+impl FileHttpConfig {
+    fn apply_to(self, config: &mut HttpConfig) {
+        if let Some(listen) = self.listen {
+            config.listen = listen;
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileCosConfig {
+    enabled: Option<bool>,
+    region: Option<String>,
+    bucket: Option<String>,
+    input_prefix: Option<String>,
+    temp_dir: Option<PathBuf>,
+    timeout_secs: Option<u64>,
+    use_https: Option<bool>,
+    domain: Option<String>,
+}
+
+impl FileCosConfig {
+    fn apply_to(self, config: &mut CosConfig) {
+        if let Some(enabled) = self.enabled {
+            config.enabled = enabled;
+        }
+        if let Some(region) = self.region {
+            config.region = Some(region);
+        }
+        if let Some(bucket) = self.bucket {
+            config.bucket = Some(bucket);
+        }
+        if let Some(input_prefix) = self.input_prefix {
+            config.input_prefix = normalize_cos_prefix(&input_prefix);
+        }
+        if let Some(temp_dir) = self.temp_dir {
+            config.temp_dir = temp_dir;
+        }
+        if let Some(timeout_secs) = self.timeout_secs {
+            config.timeout_secs = timeout_secs;
+        }
+        if let Some(use_https) = self.use_https {
+            config.use_https = use_https;
+        }
+        if let Some(domain) = self.domain {
+            config.domain = Some(domain);
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileModelConfig {
+    ocr: Option<FileOcrModelConfig>,
+}
+
+impl FileModelConfig {
+    fn apply_to(self, config: &mut ModelConfig) {
+        if let Some(ocr) = self.ocr {
+            ocr.apply_to(&mut config.ocr);
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileOcrModelConfig {
+    dirs: Option<Vec<PathBuf>>,
+    manifest_path: Option<PathBuf>,
+    require_sha256: Option<bool>,
+    use_platform_defaults: Option<bool>,
+    use_upstream_cache_fallback: Option<bool>,
+}
+
+impl FileOcrModelConfig {
+    fn apply_to(self, config: &mut OcrModelConfig) {
+        if let Some(dirs) = self.dirs {
+            config.dirs = dirs;
+        }
+        if let Some(manifest_path) = self.manifest_path {
+            config.manifest_path = Some(manifest_path);
+        }
+        if let Some(require_sha256) = self.require_sha256 {
+            config.require_sha256 = require_sha256;
+        }
+        if let Some(use_platform_defaults) = self.use_platform_defaults {
+            config.use_platform_defaults = use_platform_defaults;
+        }
+        if let Some(use_upstream_cache_fallback) = self.use_upstream_cache_fallback {
+            config.use_upstream_cache_fallback = use_upstream_cache_fallback;
+        }
+    }
+}
+
+pub(crate) fn normalize_cos_prefix(prefix: &str) -> String {
+    let mut normalized = prefix
+        .split('/')
+        .filter(|segment| !segment.is_empty())
+        .collect::<Vec<_>>()
+        .join("/");
+    if !normalized.is_empty() {
+        normalized.push('/');
+    }
+    normalized
 }

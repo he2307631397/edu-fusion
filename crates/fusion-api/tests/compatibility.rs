@@ -76,3 +76,29 @@ fn unknown_request_fields_are_rejected() {
         .expect_err("unknown top-level field should fail");
     assert!(error.to_string().contains("unknown field"));
 }
+
+use fusion_api::TaskStatus;
+
+#[test]
+fn task_status_public_surface_serializes_as_snake_case() {
+    assert_eq!(
+        serde_json::to_value(TaskStatus::Pending).unwrap(),
+        json!("pending")
+    );
+    assert_eq!(
+        serde_json::to_value(TaskStatus::Running).unwrap(),
+        json!("running")
+    );
+    assert_eq!(
+        serde_json::to_value(TaskStatus::Succeeded).unwrap(),
+        json!("succeeded")
+    );
+    assert_eq!(
+        serde_json::to_value(TaskStatus::Failed).unwrap(),
+        json!("failed")
+    );
+    assert_eq!(
+        serde_json::to_value(TaskStatus::NeedsReview).unwrap(),
+        json!("needs_review")
+    );
+}

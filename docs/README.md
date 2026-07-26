@@ -45,6 +45,8 @@ docs/
 - [Phase 2 OCR Runtime Boundary Design](superpowers/specs/2026-07-25-phase2-ocr-runtime-boundary-design.md)
 - [Phase 2 OCR Runtime Implementation Plan](superpowers/plans/2026-07-25-phase2-ocr-runtime.md)
 - [Phase 2 OCR Runtime Delivery](30-phases/phase2-ocr-runtime/design.md)
+- [Phase 2.1 Franken OCR Adapter Design](superpowers/specs/2026-07-26-phase2-1-franken-ocr-adapter-design.md)
+- [Phase 2.1 Franken OCR Adapter Implementation Plan](superpowers/plans/2026-07-26-phase2-1-franken-ocr-adapter.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
 ### 模块设计

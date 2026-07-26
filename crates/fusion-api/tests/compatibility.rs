@@ -5,9 +5,9 @@ use exam_runtime::answer_sheet::{AnswerSheetRecognitionResult, AnswerSheetRecogn
 #[cfg(feature = "service")]
 use fusion_api::answer_sheet::map_answer_sheet_runtime_result;
 use fusion_api::answer_sheet::{
-    RecognizeAnswerSheetApiEnvelope, RecognizeAnswerSheetApiOptions,
-    RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetOcrApiMode,
-    RecognizeAnswerSheetOcrApiOptions,
+    ApiBubbleEvidence, RecognizeAnswerSheetApiEnvelope, RecognizeAnswerSheetApiOptions,
+    RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetApiResult, RecognizeAnswerSheetOcrApiMode,
+    RecognizeAnswerSheetOcrApiOptions, RecognizedImageRefs,
 };
 use fusion_api::error::{ApiError, ApiErrorCode, ApiErrorDetail};
 use fusion_api::version::{ApiVersion, RECOGNIZE_ANSWER_SHEET_PATH};
@@ -176,6 +176,69 @@ fn error_codes_serialize_as_stable_snake_case() {
         serde_json::to_value(TaskStatus::NeedsReview).unwrap(),
         json!("needs_review")
     );
+}
+
+#[test]
+fn unknown_nested_response_region_fields_are_rejected() {
+    let json = r#"{
+      "value": null,
+      "region": { "x": 1.0, "y": 2.0, "width": 3.0, "height": 4.0, "unexpected": true },
+      "mean_gray": 42.0,
+      "threshold": 100.0,
+      "confidence": 0.75
+    }"#;
+
+    let error = serde_json::from_str::<ApiBubbleEvidence>(json)
+        .expect_err("unknown nested region field should fail");
+
+    assert!(error.to_string().contains("unknown field"));
+}
+
+#[test]
+fn unknown_nested_response_artifact_fields_are_rejected() {
+    let json = r#"{
+      "source": "sheet.png",
+      "normalized_image": {
+        "artifact_ref": "normalized.png",
+        "artifact_type": "normalized",
+        "unexpected": true
+      },
+      "marked_image": null
+    }"#;
+
+    let error = serde_json::from_str::<RecognizedImageRefs>(json)
+        .expect_err("unknown nested artifact field should fail");
+
+    assert!(error.to_string().contains("unknown field"));
+}
+
+#[test]
+fn api_result_is_the_only_public_result_shape_for_success_payloads() {
+    let result = RecognizeAnswerSheetApiResult {
+        recognition_status: "recognized".to_string(),
+        template_id: "template-v1".to_string(),
+        image: RecognizedImageRefs {
+            source: "sheet.png".to_string(),
+            normalized_image: None,
+            marked_image: None,
+        },
+        answers: Vec::new(),
+        ocr_text: Vec::new(),
+        quality: fusion_api::answer_sheet::ApiRecognitionQuality {
+            page_size: None,
+            global_threshold: None,
+            low_confidence_bubbles: 0,
+            multi_marked_fields: Vec::new(),
+            blank_fields: Vec::new(),
+        },
+        warnings: Vec::new(),
+    };
+
+    let value = serde_json::to_value(result).unwrap();
+
+    assert_eq!(value["recognition_status"], json!("recognized"));
+    assert!(value.get("api_version").is_none());
+    assert!(value.get("request_id").is_none());
 }
 
 #[cfg(feature = "service")]

@@ -1,6 +1,6 @@
 #[cfg(feature = "service")]
 use fusion_core::{Confidence, EvidenceMetric};
-use fusion_core::{ImageArtifact, ImageSize, Region};
+use fusion_core::{ImageArtifact, ImageArtifactType, ImageSize, Region};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ApiError;
@@ -65,21 +65,26 @@ pub enum RecognizeAnswerSheetOcrApiMode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RecognizeAnswerSheetApiResponse {
-    pub status: String,
-    pub template_id: String,
-    pub image: RecognizedImageRefs,
-    pub answers: Vec<ApiFieldAnswer>,
-    pub quality: ApiRecognitionQuality,
-    pub warnings: Vec<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 pub struct RecognizedImageRefs {
     pub source: String,
-    pub normalized_image: Option<ImageArtifact>,
-    pub marked_image: Option<ImageArtifact>,
+    pub normalized_image: Option<ApiImageArtifact>,
+    pub marked_image: Option<ApiImageArtifact>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApiImageArtifact {
+    pub artifact_ref: String,
+    pub artifact_type: ApiImageArtifactType,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApiImageArtifactType {
+    Source,
+    Normalized,
+    MarkedReview,
+    Debug,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -96,10 +101,19 @@ pub struct ApiFieldAnswer {
 #[serde(deny_unknown_fields)]
 pub struct ApiBubbleEvidence {
     pub value: Option<String>,
-    pub region: Region,
+    pub region: ApiRegion,
     pub mean_gray: Option<f32>,
     pub threshold: Option<f32>,
     pub confidence: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ApiRegion {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -187,8 +201,8 @@ pub fn map_answer_sheet_runtime_result(
                 .as_ref()
                 .map(|artifact| artifact.artifact_ref.clone())
                 .unwrap_or_default(),
-            normalized_image: result.normalized_image,
-            marked_image: result.marked_image,
+            normalized_image: result.normalized_image.map(ApiImageArtifact::from),
+            marked_image: result.marked_image.map(ApiImageArtifact::from),
         },
         answers: result
             .answers
@@ -203,7 +217,7 @@ pub fn map_answer_sheet_runtime_result(
                     .into_iter()
                     .map(|evidence| ApiBubbleEvidence {
                         value: None,
-                        region: evidence.region,
+                        region: ApiRegion::from(evidence.region),
                         mean_gray: metric_value(&evidence.metrics, "mean_gray"),
                         threshold: metric_value(&evidence.metrics, "threshold"),
                         confidence: confidence_value(evidence.confidence),
@@ -275,6 +289,37 @@ fn metric_value(metrics: &[EvidenceMetric], name: &str) -> Option<f32> {
 #[cfg(feature = "service")]
 fn confidence_value(confidence: Confidence) -> f32 {
     confidence.value()
+}
+
+impl From<ImageArtifact> for ApiImageArtifact {
+    fn from(artifact: ImageArtifact) -> Self {
+        Self {
+            artifact_ref: artifact.artifact_ref,
+            artifact_type: ApiImageArtifactType::from(artifact.artifact_type),
+        }
+    }
+}
+
+impl From<ImageArtifactType> for ApiImageArtifactType {
+    fn from(artifact_type: ImageArtifactType) -> Self {
+        match artifact_type {
+            ImageArtifactType::Source => Self::Source,
+            ImageArtifactType::Normalized => Self::Normalized,
+            ImageArtifactType::MarkedReview => Self::MarkedReview,
+            ImageArtifactType::Debug => Self::Debug,
+        }
+    }
+}
+
+impl From<Region> for ApiRegion {
+    fn from(region: Region) -> Self {
+        Self {
+            x: region.x,
+            y: region.y,
+            width: region.width,
+            height: region.height,
+        }
+    }
 }
 
 #[cfg(test)]

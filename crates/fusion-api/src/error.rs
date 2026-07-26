@@ -47,15 +47,9 @@ impl ApiError {
     }
 }
 
-pub fn map_runtime_error(error: FusionError, template_ref: &str, image_ref: &str) -> ApiError {
+pub fn map_runtime_error(error: FusionError) -> ApiError {
     let message = error.message().to_string();
     let code = match error.kind() {
-        FusionErrorKind::InvalidInput if is_file_not_found(&message, template_ref) => {
-            ApiErrorCode::TemplateNotFound
-        }
-        FusionErrorKind::InvalidInput if is_file_not_found(&message, image_ref) => {
-            ApiErrorCode::ImageNotFound
-        }
         FusionErrorKind::TemplateInvalid | FusionErrorKind::TemplateMismatch => {
             ApiErrorCode::TemplateInvalid
         }
@@ -74,22 +68,17 @@ pub fn map_runtime_error(error: FusionError, template_ref: &str, image_ref: &str
     ApiError::new(code, message)
 }
 
-fn is_file_not_found(message: &str, path_ref: &str) -> bool {
-    !path_ref.is_empty()
-        && message.contains(path_ref)
-        && (message.contains("No such file or directory")
-            || message.contains("The system cannot find the file specified"))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn invalid_input_with_empty_refs_maps_to_invalid_request() {
-        let error = FusionError::invalid_input("request payload is missing required fields");
+    fn invalid_input_message_containing_missing_path_does_not_map_to_not_found() {
+        let error = FusionError::invalid_input(
+            "No such file or directory while parsing template /tmp/missing-template.json",
+        );
 
-        let api_error = map_runtime_error(error, "", "");
+        let api_error = map_runtime_error(error);
 
         assert_eq!(api_error.code, ApiErrorCode::InvalidRequest);
     }

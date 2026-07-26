@@ -5,7 +5,7 @@ use crate::answer_sheet::{
 use crate::error::{map_runtime_error, ApiError, ApiErrorCode};
 use exam_runtime::answer_sheet::{recognize_answer_sheet_files, RecognizeAnswerSheetFilesRequest};
 use omr_engine::OmrOptions;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct AnswerSheetApiService;
@@ -27,8 +27,14 @@ impl AnswerSheetApiService {
             );
         }
 
-        let template_ref = request.template_ref.clone();
-        let image_ref = request.image_ref.clone();
+        if let Some(error) = validate_local_file_refs(&request) {
+            return RecognizeAnswerSheetApiEnvelope::failure(
+                request.api_version,
+                request.request_id,
+                error,
+            );
+        }
+
         let runtime_request = RecognizeAnswerSheetFilesRequest {
             template_path: PathBuf::from(&request.template_ref),
             image_path: PathBuf::from(&request.image_ref),
@@ -45,7 +51,7 @@ impl AnswerSheetApiService {
             Err(error) => RecognizeAnswerSheetApiEnvelope::failure(
                 request.api_version,
                 request.request_id,
-                map_runtime_error(error, &template_ref, &image_ref),
+                map_runtime_error(error),
             ),
         }
     }
@@ -92,6 +98,25 @@ fn validate_request(request: &RecognizeAnswerSheetApiRequest) -> Option<ApiError
                 "only disabled OCR mode is supported in Phase 1.9",
             )
             .with_detail("$.options.ocr.mode", "expected disabled"),
+        );
+    }
+    None
+}
+
+fn validate_local_file_refs(request: &RecognizeAnswerSheetApiRequest) -> Option<ApiError> {
+    if !Path::new(&request.template_ref)
+        .try_exists()
+        .unwrap_or(false)
+    {
+        return Some(
+            ApiError::new(ApiErrorCode::TemplateNotFound, "template_ref was not found")
+                .with_detail("$.template_ref", "file does not exist"),
+        );
+    }
+    if !Path::new(&request.image_ref).try_exists().unwrap_or(false) {
+        return Some(
+            ApiError::new(ApiErrorCode::ImageNotFound, "image_ref was not found")
+                .with_detail("$.image_ref", "file does not exist"),
         );
     }
     None

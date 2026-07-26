@@ -9,7 +9,12 @@ repository.workspace = true
 answer-sheet-engine = { path = "../answer-sheet-engine" }
 exam-runtime = { path = "../exam-runtime" }
 fusion-core = { path = "../fusion-core" }
+omr-engine = { path = "../omr-engine" }
 serde = { workspace = true }
 serde_json = { workspace = true }
+
+[dev-dependencies]
+image = { workspace = true }
+
 [lints]
 workspace = true

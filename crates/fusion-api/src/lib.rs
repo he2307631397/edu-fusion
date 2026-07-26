@@ -2,6 +2,7 @@
 
 pub mod answer_sheet;
 pub mod error;
+pub mod service;
 pub mod version;
 
 pub use version::ApiVersion;

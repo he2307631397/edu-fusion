@@ -258,6 +258,8 @@ dependencies = [
  "answer-sheet-engine",
  "exam-runtime",
  "fusion-core",
+ "image",
+ "omr-engine",
  "serde",
  "serde_json",
 ]

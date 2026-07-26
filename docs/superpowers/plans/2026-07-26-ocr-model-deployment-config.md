@@ -36,7 +36,7 @@
 **Files:**
 - Modify: `crates/ocr-runtime/tests/franken_model_registry.rs`
 
-- [ ] **Step 1: Add tests for deployment root priority**
+- [x] **Step 1: Add tests for deployment root priority**
 
 Append this code to `crates/ocr-runtime/tests/franken_model_registry.rs`:
 
@@ -105,7 +105,7 @@ fn deployment_config_deduplicates_roots_without_reordering_first_occurrence() {
 }
 ```
 
-- [ ] **Step 2: Import the not-yet-existing type**
+- [x] **Step 2: Import the not-yet-existing type**
 
 Change the import near the top of `crates/ocr-runtime/tests/franken_model_registry.rs` from:
 
@@ -124,7 +124,7 @@ use ocr_runtime::{
 };
 ```
 
-- [ ] **Step 3: Run the tests to verify RED**
+- [x] **Step 3: Run the tests to verify RED**
 
 Run:
 
@@ -142,7 +142,7 @@ Expected: compile failure containing `no FrankenModelDeploymentConfig in the roo
 - Modify: `crates/ocr-runtime/src/models.rs`
 - Modify: `crates/ocr-runtime/src/lib.rs`
 
-- [ ] **Step 1: Add deployment config to `models.rs`**
+- [x] **Step 1: Add deployment config to `models.rs`**
 
 Insert this code in `crates/ocr-runtime/src/models.rs` after `impl Default for FrankenModelRegistryConfig`:
 
@@ -251,7 +251,7 @@ fn platform_default_model_root() -> Option<PathBuf> {
 }
 ```
 
-- [ ] **Step 2: Make the default registry use the deployment config**
+- [x] **Step 2: Make the default registry use the deployment config**
 
 Replace `impl Default for FrankenModelRegistryConfig` in `crates/ocr-runtime/src/models.rs` with:
 
@@ -263,7 +263,7 @@ impl Default for FrankenModelRegistryConfig {
 }
 ```
 
-- [ ] **Step 3: Remove obsolete default root helper**
+- [x] **Step 3: Remove obsolete default root helper**
 
 Delete the old `default_model_roots()` function from `crates/ocr-runtime/src/models.rs`:
 
@@ -291,7 +291,7 @@ fn default_model_roots() -> Vec<PathBuf> {
 }
 ```
 
-- [ ] **Step 4: Re-export the deployment config**
+- [x] **Step 4: Re-export the deployment config**
 
 Change the re-export in `crates/ocr-runtime/src/lib.rs` from:
 
@@ -311,7 +311,7 @@ pub use models::{
 };
 ```
 
-- [ ] **Step 5: Run the targeted tests**
+- [x] **Step 5: Run the targeted tests**
 
 Run:
 
@@ -321,7 +321,7 @@ rtk cargo test -p ocr-runtime --features franken-ocr --test franken_model_regist
 
 Expected: both deployment config tests pass.
 
-- [ ] **Step 6: Commit Task 1 and Task 2**
+- [x] **Step 6: Commit Task 1 and Task 2**
 
 Run:
 
@@ -337,7 +337,7 @@ git commit -m "feat(ocr): resolve deployed franken model roots"
 **Files:**
 - Create: `crates/ocr-runtime/tests/franken_model_status_cli.rs`
 
-- [ ] **Step 1: Create failing CLI test file**
+- [x] **Step 1: Create failing CLI test file**
 
 Create `crates/ocr-runtime/tests/franken_model_status_cli.rs` with this content:
 
@@ -415,7 +415,7 @@ fn status_example_accepts_manifest_and_require_sha256_flags() {
 }
 ```
 
-- [ ] **Step 2: Run CLI tests to verify RED**
+- [x] **Step 2: Run CLI tests to verify RED**
 
 Run:
 
@@ -432,7 +432,7 @@ Expected: compile or runtime failure because `--bundle-root`, `--model-dir`, `--
 **Files:**
 - Modify: `crates/ocr-runtime/examples/franken-model-status.rs`
 
-- [ ] **Step 1: Replace the example with argument parsing and deployment config**
+- [x] **Step 1: Replace the example with argument parsing and deployment config**
 
 Replace `crates/ocr-runtime/examples/franken-model-status.rs` with:
 
@@ -583,7 +583,7 @@ fn main() {
 }
 ```
 
-- [ ] **Step 2: Run CLI tests**
+- [x] **Step 2: Run CLI tests**
 
 Run:
 
@@ -593,7 +593,7 @@ rtk cargo test -p ocr-runtime --features franken-ocr --test franken_model_status
 
 Expected: 2 tests pass.
 
-- [ ] **Step 3: Run existing registry tests**
+- [x] **Step 3: Run existing registry tests**
 
 Run:
 
@@ -603,7 +603,7 @@ rtk cargo test -p ocr-runtime --features franken-ocr --test franken_model_regist
 
 Expected: all registry tests pass.
 
-- [ ] **Step 4: Commit Task 3 and Task 4**
+- [x] **Step 4: Commit Task 3 and Task 4**
 
 Run:
 
@@ -717,7 +717,7 @@ git commit -m "docs: document OCR model deployment management"
 **Files:**
 - Verify all touched files.
 
-- [ ] **Step 1: Run formatting**
+- [x] **Step 1: Run formatting**
 
 Run:
 
@@ -727,7 +727,7 @@ rtk cargo fmt --check
 
 Expected: success.
 
-- [ ] **Step 2: Run franken model registry tests**
+- [x] **Step 2: Run franken model registry tests**
 
 Run:
 
@@ -737,7 +737,7 @@ rtk cargo test -p ocr-runtime --features franken-ocr --test franken_model_regist
 
 Expected: all tests pass.
 
-- [ ] **Step 3: Run franken model status CLI tests**
+- [x] **Step 3: Run franken model status CLI tests**
 
 Run:
 
@@ -747,7 +747,7 @@ rtk cargo test -p ocr-runtime --features franken-ocr --test franken_model_status
 
 Expected: all tests pass.
 
-- [ ] **Step 4: Run franken real OCR smoke target without ignored execution**
+- [x] **Step 4: Run franken real OCR smoke target without ignored execution**
 
 Run:
 
@@ -757,7 +757,7 @@ rtk cargo test -p ocr-runtime --features franken-ocr --test franken_real_ocr --l
 
 Expected: test target builds and reports `0 passed; 1 ignored`.
 
-- [ ] **Step 5: Run full ocr-runtime tests with franken feature**
+- [x] **Step 5: Run full ocr-runtime tests with franken feature**
 
 Run:
 
@@ -767,7 +767,7 @@ rtk cargo test -p ocr-runtime --features franken-ocr --locked
 
 Expected: all non-ignored tests pass.
 
-- [ ] **Step 6: Run default ocr-runtime tests**
+- [x] **Step 6: Run default ocr-runtime tests**
 
 Run:
 
@@ -777,7 +777,7 @@ rtk cargo test -p ocr-runtime --locked
 
 Expected: default tests pass and do not compile real franken OCR dependency surfaces.
 
-- [ ] **Step 7: Run diff and status checks**
+- [x] **Step 7: Run diff and status checks**
 
 Run:
 
@@ -788,6 +788,6 @@ rtk git status --short
 
 Expected: no whitespace errors. `rtk git status --short` may show only known untracked `.codegraph/` if it existed before this plan; no task files should remain unstaged after final commits.
 
-- [ ] **Step 8: Record final result**
+- [x] **Step 8: Record final result**
 
 Report the final commit SHAs, verification commands, pass counts, and the fact that model downloading remains explicit maintenance-only.

@@ -91,6 +91,7 @@ pub trait CosObjectClient: Send + Sync + Clone + 'static {
     async fn object_exists(&self, key: &str) -> Result<bool, String>;
     async fn get_object(&self, key: &str) -> Result<Vec<u8>, String>;
     async fn get_object_to_file(&self, key: &str, path: &Path) -> Result<(), String>;
+    async fn put_object(&self, key: &str, bytes: &[u8]) -> Result<(), String>;
 }
 
 #[derive(Clone)]
@@ -150,6 +151,14 @@ impl CosObjectClient for TencentCosObjectClient {
             .await
             .map_err(|error| error.to_string())
     }
+
+    async fn put_object(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
+        self.inner
+            .put_object(key, bytes.to_vec(), Some("application/octet-stream"))
+            .await
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    }
 }
 
 #[derive(Clone)]
@@ -186,6 +195,14 @@ where
         let key = self.prefixed_key(key)?;
         self.client
             .get_object_to_file(&key, path)
+            .await
+            .map_err(CosAdapterError::Sdk)
+    }
+
+    pub async fn put_object(&self, key: &str, bytes: &[u8]) -> Result<(), CosAdapterError> {
+        let key = self.prefixed_key(key)?;
+        self.client
+            .put_object(&key, bytes)
             .await
             .map_err(CosAdapterError::Sdk)
     }

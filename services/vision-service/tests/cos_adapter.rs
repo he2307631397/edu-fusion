@@ -141,4 +141,13 @@ impl CosObjectClient for FakeObjectClient {
             .ok_or_else(|| format!("not found: {key}"))?;
         std::fs::write(path, data).map_err(|error| error.to_string())
     }
+
+    async fn put_object(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
+        self.calls.lock().unwrap().push(key.to_string());
+        self.objects
+            .lock()
+            .unwrap()
+            .insert(key.to_string(), bytes.to_vec());
+        Ok(())
+    }
 }

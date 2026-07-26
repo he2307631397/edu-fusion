@@ -190,3 +190,42 @@ fn rejects_unknown_ocr_request_fields() {
 
     assert!(error.to_string().contains("unknown field"));
 }
+
+#[test]
+fn rejects_unknown_ocr_warning_variant_fields() {
+    let payload = serde_json::json!({
+        "low_confidence": {
+            "region_id": "student_name",
+            "confidence": 0.5,
+            "threshold": 0.85,
+            "unexpected": true
+        }
+    });
+
+    let error = serde_json::from_value::<ocr_runtime::OcrWarning>(payload)
+        .expect_err("unknown warning fields must be rejected");
+
+    assert!(error.to_string().contains("unknown field"));
+}
+
+#[test]
+fn rejects_unknown_ocr_source_image_fields() {
+    let payload = serde_json::json!({
+        "region": {
+            "x": 10.0,
+            "y": 10.0,
+            "width": 30.0,
+            "height": 12.0
+        },
+        "source_image": {
+            "artifact_ref": "source-page-1",
+            "artifact_type": "source",
+            "unexpected": true
+        }
+    });
+
+    let error = serde_json::from_value::<ocr_runtime::OcrEvidence>(payload)
+        .expect_err("unknown source_image fields must be rejected");
+
+    assert!(error.to_string().contains("unknown field"));
+}

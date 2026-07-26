@@ -1610,7 +1610,7 @@ Before claiming Phase 2.0 complete, verify every item below with command output 
 
 After implementation and verification, request two reviews:
 
-1. **Spec compliance review:** Confirm Phase 2 scope, Phase 1.8/1.9 deferred backlog preservation, default OCR dependency boundary, and OMR independence.
+1. **Spec compliance review:** Confirm Phase 2 scope, Phase 1.8/1.9 delivered prerequisite preservation, default OCR dependency boundary, and OMR independence.
 2. **Code quality review:** Confirm idiomatic Rust, clean DTO design, deterministic tests, serialization stability, and maintainable module boundaries.
 
 Do not merge or claim final completion until Critical and Important review findings are fixed or explicitly documented as non-blocking with evidence.

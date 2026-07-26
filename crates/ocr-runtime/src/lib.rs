@@ -7,8 +7,8 @@ pub use backend::{NoopOcrBackend, OcrBackend, StaticFixtureOcrBackend, StaticFix
 use fusion_core::{FusionError, FusionResult};
 use std::collections::BTreeSet;
 pub use types::{
-    OcrError, OcrEvidence, OcrImage, OcrOptions, OcrRegion, OcrRegionKind, OcrRequest,
-    OcrTextResult, OcrTextStatus, OcrWarning,
+    OcrError, OcrEvidence, OcrImage, OcrImageArtifact, OcrImageArtifactType, OcrOptions, OcrRegion,
+    OcrRegionKind, OcrRequest, OcrTextResult, OcrTextStatus, OcrWarning,
 };
 
 #[derive(Debug, Default, Clone, Copy)]

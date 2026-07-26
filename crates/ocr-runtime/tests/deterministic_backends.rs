@@ -183,3 +183,46 @@ fn static_fixture_backend_rejects_duplicate_fixture_region_ids() {
         "unexpected error: {err}"
     );
 }
+
+#[test]
+fn warning_and_source_image_json_shape_is_stable() {
+    let mut request = request();
+    request.source_image = Some(ocr_runtime::OcrImageArtifact {
+        artifact_ref: "source-page-1".to_string(),
+        artifact_type: ocr_runtime::OcrImageArtifactType::Source,
+    });
+
+    let results = OcrRuntime::new()
+        .recognize(&NoopOcrBackend, request)
+        .expect("noop recognition");
+
+    let json = serde_json::to_value(&results[0]).expect("json");
+
+    assert_eq!(
+        json,
+        serde_json::json!({
+            "region_id": "student_name",
+            "text": "",
+            "confidence": 0.0,
+            "backend": "noop",
+            "evidence": {
+                "region": {
+                    "x": 10.0,
+                    "y": 10.0,
+                    "width": 30.0,
+                    "height": 12.0
+                },
+                "source_image": {
+                    "artifact_ref": "source-page-1",
+                    "artifact_type": "source"
+                }
+            },
+            "warnings": [{
+                "no_backend_configured": {
+                    "region_id": "student_name"
+                }
+            }],
+            "status": "backend_unavailable"
+        })
+    );
+}

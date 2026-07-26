@@ -1,4 +1,4 @@
-use fusion_core::{Confidence, ImageArtifact, ImageSize, Region};
+use fusion_core::{Confidence, ImageSize, Region};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -16,7 +16,7 @@ pub struct OcrRequest {
     pub image: OcrImage,
     pub regions: Vec<OcrRegion>,
     pub options: OcrOptions,
-    pub source_image: Option<ImageArtifact>,
+    pub source_image: Option<OcrImageArtifact>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -78,15 +78,31 @@ pub enum OcrTextStatus {
     Failed,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OcrImageArtifact {
+    pub artifact_ref: String,
+    pub artifact_type: OcrImageArtifactType,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OcrImageArtifactType {
+    Source,
+    Normalized,
+    MarkedReview,
+    Debug,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OcrEvidence {
     pub region: Region,
-    pub source_image: Option<ImageArtifact>,
+    pub source_image: Option<OcrImageArtifact>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum OcrWarning {
     NoBackendConfigured {
         region_id: String,

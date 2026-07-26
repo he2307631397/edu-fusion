@@ -1,0 +1,363 @@
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use async_trait::async_trait;
+use axum::body::Body;
+use axum::http::{header, Request, StatusCode};
+use image::{ImageBuffer, Luma};
+use serde_json::Value;
+use tower::ServiceExt;
+use vision_service::region_api::{
+    RegionBatchLimits, RegionBatchRequest, RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
+};
+use vision_service::region_recognition::{
+    OcrRecognitionOutput, OmrRecognitionOutput, RegionObjectStore, RegionOcrRecognizer,
+    RegionOmrRecognizer, RegionRecognitionOptions, RegionRecognitionService,
+};
+use vision_service::region_rules::RegionRuleRegistry;
+use vision_service::server::{
+    build_router, build_router_with_region_recognition, RECOGNIZE_ANSWER_SHEET_REGIONS_PATH,
+};
+
+#[tokio::test]
+async fn recognize_regions_route_returns_batch_response_from_injected_service() {
+    let store =
+        FakeRegionStore::with_image("sheets/sheet-001.png", gray_png(3, 2, &[1, 2, 3, 4, 5, 6]));
+    let service = RegionRecognitionService::new(
+        store.clone(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+        },
+    );
+    let request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(json["request_id"], "req-http-001");
+    assert_eq!(json["template_id"], "template-http-v1");
+    assert_eq!(json["status"], "succeeded");
+    assert_eq!(json["sheets"][0]["sheet_id"], "sheet-001");
+    assert_eq!(json["sheets"][0]["business_id"], "biz-001");
+    assert_eq!(json["sheets"][0]["regions"][0]["region_id"], "answer-1");
+    assert_eq!(json["sheets"][0]["regions"][0]["rule_source"], "request");
+    assert_eq!(
+        json["sheets"][0]["regions"][0]["ocr"]["text"],
+        "ocr:answer-1:2x1"
+    );
+    assert_eq!(
+        json["sheets"][0]["regions"][0]["archive"]["oss_key"],
+        "archive/req-http-001/template-http-v1/sheet-001/answer-1.png"
+    );
+    assert_eq!(
+        store.put_keys(),
+        vec!["archive/req-http-001/template-http-v1/sheet-001/answer-1.png"]
+    );
+}
+
+#[tokio::test]
+async fn recognize_regions_route_rejects_malformed_json_as_transport_error() {
+    let service = RegionRecognitionService::new(
+        FakeRegionStore::default(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+        },
+    );
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH)
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from("{"))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let json = response_json(response).await;
+    assert_eq!(json["error"]["code"], "bad_request");
+    assert!(json["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("invalid JSON"));
+}
+
+#[tokio::test]
+async fn recognize_regions_route_rejects_unknown_fields_as_transport_error() {
+    let service = RegionRecognitionService::new(
+        FakeRegionStore::default(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+        },
+    );
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+    request["api_version"] = serde_json::json!("v1");
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let json = response_json(response).await;
+    assert_eq!(json["error"]["code"], "bad_request");
+    assert!(json["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("unknown field `api_version`"));
+}
+
+#[tokio::test]
+async fn recognize_regions_route_maps_validation_failure_to_bad_request() {
+    let service = RegionRecognitionService::new(
+        FakeRegionStore::default(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+        },
+    );
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+    request["request_id"] = serde_json::json!("");
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let json = response_json(response).await;
+    assert_eq!(json["error"]["code"], "bad_request");
+    assert!(json["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("invalid region batch request"));
+}
+
+#[tokio::test]
+async fn default_router_returns_structured_sheet_error_when_cos_is_not_configured() {
+    let request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+
+    let response = build_router()
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(json["request_id"], "req-http-001");
+    assert_eq!(json["status"], "failed");
+    assert_eq!(json["sheets"][0]["status"], "failed");
+    assert_eq!(json["sheets"][0]["error"]["code"], "image_read_failed");
+}
+
+#[tokio::test]
+async fn recognize_regions_route_returns_partial_response_for_missing_region_rule() {
+    let store =
+        FakeRegionStore::with_image("sheets/sheet-001.png", gray_png(3, 2, &[1, 2, 3, 4, 5, 6]));
+    let service = RegionRecognitionService::new(
+        store,
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+        },
+    );
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+    request["sheets"][0]["regions"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "region_id": "missing-1",
+            "region_type": "missing_text",
+            "method": "ocr",
+            "region": { "x": 0.0, "y": 1.0, "width": 2.0, "height": 1.0 }
+        }));
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(json["status"], "partial_succeeded");
+    assert_eq!(json["sheets"][0]["status"], "partial_succeeded");
+    assert_eq!(json["sheets"][0]["regions"][1]["status"], "failed");
+    assert_eq!(
+        json["sheets"][0]["regions"][1]["error"]["code"],
+        "missing_rule"
+    );
+}
+
+fn region_request(recognition_rules: Value) -> Value {
+    serde_json::json!({
+        "request_id": "req-http-001",
+        "template_id": "template-http-v1",
+        "recognition_rules": recognition_rules,
+        "sheets": [{
+            "sheet_id": "sheet-001",
+            "business_id": "biz-001",
+            "oss_key": "sheets/sheet-001.png",
+            "regions": [{
+                "region_id": "answer-1",
+                "region_type": "answer_text",
+                "method": "ocr",
+                "region": { "x": 0.0, "y": 0.0, "width": 2.0, "height": 1.0 }
+            }]
+        }]
+    })
+}
+
+fn json_post(uri: &str, body: Value) -> Request<Body> {
+    Request::builder()
+        .method("POST")
+        .uri(uri)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body.to_string()))
+        .unwrap()
+}
+
+async fn response_json(response: axum::response::Response) -> Value {
+    let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    serde_json::from_slice(&body).unwrap()
+}
+
+fn gray_png(width: u32, height: u32, pixels: &[u8]) -> Vec<u8> {
+    let image = ImageBuffer::<Luma<u8>, Vec<u8>>::from_raw(width, height, pixels.to_vec()).unwrap();
+    let mut cursor = std::io::Cursor::new(Vec::new());
+    image
+        .write_to(&mut cursor, image::ImageFormat::Png)
+        .unwrap();
+    cursor.into_inner()
+}
+
+#[derive(Clone, Default)]
+struct FakeRegionStore {
+    objects: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
+    puts: Arc<Mutex<Vec<String>>>,
+}
+
+impl FakeRegionStore {
+    fn with_image(key: &str, bytes: Vec<u8>) -> Self {
+        let store = Self::default();
+        store.objects.lock().unwrap().insert(key.to_string(), bytes);
+        store
+    }
+
+    fn put_keys(&self) -> Vec<String> {
+        self.puts.lock().unwrap().clone()
+    }
+}
+
+#[async_trait]
+impl RegionObjectStore for FakeRegionStore {
+    async fn get_object_bytes(&self, key: &str) -> Result<Vec<u8>, String> {
+        self.objects
+            .lock()
+            .unwrap()
+            .get(key)
+            .cloned()
+            .ok_or_else(|| format!("missing object {key}"))
+    }
+
+    async fn put_object(&self, key: &str, _bytes: &[u8]) -> Result<(), String> {
+        self.puts.lock().unwrap().push(key.to_string());
+        Ok(())
+    }
+}
+
+#[derive(Clone)]
+struct FakeOcr;
+
+#[async_trait]
+impl RegionOcrRecognizer for FakeOcr {
+    async fn recognize_ocr(
+        &self,
+        region_id: &str,
+        _profile: Option<&str>,
+        crop: &omr_engine::GrayImageBuffer,
+    ) -> Result<OcrRecognitionOutput, String> {
+        Ok(OcrRecognitionOutput {
+            text: format!(
+                "ocr:{region_id}:{}x{}",
+                crop.size().width,
+                crop.size().height
+            ),
+            confidence: 0.9,
+        })
+    }
+}
+
+#[derive(Clone)]
+struct FakeOmr;
+
+#[async_trait]
+impl RegionOmrRecognizer for FakeOmr {
+    async fn recognize_omr(
+        &self,
+        _region_id: &str,
+        _layout: &vision_service::region_api::OmrLayoutRule,
+        _crop: &omr_engine::GrayImageBuffer,
+    ) -> Result<OmrRecognitionOutput, String> {
+        Ok(OmrRecognitionOutput {
+            answers: Vec::new(),
+            confidence: 1.0,
+        })
+    }
+}
+
+#[allow(dead_code)]
+fn compile_time_request_shape(
+    _request: RegionBatchRequest,
+    _sheet: RegionBatchSheet,
+    _rule: RegionRule,
+    _rect: RegionRect,
+    _method: RegionMethod,
+) {
+}

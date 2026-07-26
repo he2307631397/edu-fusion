@@ -1,9 +1,15 @@
 use axum::extract::rejection::JsonRejection;
+use axum::extract::State;
 use axum::Json;
 use fusion_api::answer_sheet::RecognizeAnswerSheetApiEnvelope;
 use fusion_api::service::AnswerSheetApiService;
+use fusion_core::FusionErrorKind;
 
 use crate::error::HttpError;
+use crate::region_recognition::{
+    RegionBatchResponse, RegionObjectStore, RegionOcrRecognizer, RegionOmrRecognizer,
+    RegionRecognitionService,
+};
 use crate::server::reqsp::{HealthResponse, RecognizeAnswerSheetHttpRequest};
 
 pub async fn healthz() -> Json<HealthResponse> {
@@ -21,5 +27,32 @@ pub async fn recognize_answer_sheet(
     })?;
     let response =
         AnswerSheetApiService::local_files().recognize_answer_sheet(request.into_api_request());
+    Ok(Json(response))
+}
+
+pub async fn recognize_answer_sheet_regions<S, OCR, OMR>(
+    State(service): State<RegionRecognitionService<S, OCR, OMR>>,
+    request: Result<Json<crate::region_api::RegionBatchRequest>, JsonRejection>,
+) -> Result<Json<RegionBatchResponse>, HttpError>
+where
+    S: RegionObjectStore,
+    OCR: RegionOcrRecognizer,
+    OMR: RegionOmrRecognizer,
+{
+    let Json(request) = request.map_err(|rejection| HttpError::BadRequest {
+        message: format!("invalid JSON request body: {}", rejection.body_text()),
+    })?;
+
+    let response = service.recognize(request).await.map_err(|error| {
+        if error.kind() == &FusionErrorKind::InvalidInput {
+            HttpError::BadRequest {
+                message: error.message().to_string(),
+            }
+        } else {
+            HttpError::BadRequest {
+                message: error.to_string(),
+            }
+        }
+    })?;
     Ok(Json(response))
 }

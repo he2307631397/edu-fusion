@@ -1,11 +1,14 @@
+use answer_sheet_engine::aggregate::{FieldAnswer, FieldAnswerStatus};
+use exam_runtime::answer_sheet::{AnswerSheetRecognitionResult, AnswerSheetRecognitionStatus};
 use fusion_api::answer_sheet::{
-    RecognizeAnswerSheetApiEnvelope, RecognizeAnswerSheetApiOptions,
-    RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetOcrApiMode,
+    map_answer_sheet_runtime_result, RecognizeAnswerSheetApiEnvelope,
+    RecognizeAnswerSheetApiOptions, RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetOcrApiMode,
     RecognizeAnswerSheetOcrApiOptions,
 };
 use fusion_api::error::{ApiError, ApiErrorCode, ApiErrorDetail};
 use fusion_api::version::{ApiVersion, RECOGNIZE_ANSWER_SHEET_PATH};
 use fusion_api::TaskStatus;
+use fusion_core::{Confidence, Evidence, EvidenceType, ImageArtifact, ImageArtifactType, Region};
 use serde_json::json;
 
 #[test]
@@ -166,4 +169,51 @@ fn error_codes_serialize_as_stable_snake_case() {
         serde_json::to_value(TaskStatus::NeedsReview).unwrap(),
         json!("needs_review")
     );
+}
+
+#[test]
+fn runtime_success_maps_to_stable_api_result_json() {
+    let runtime = AnswerSheetRecognitionResult {
+        status: AnswerSheetRecognitionStatus::Recognized,
+        template_id: "template-v1".to_string(),
+        answers: vec![FieldAnswer {
+            field_label: "q1".to_string(),
+            selected: vec!["A".to_string()],
+            status: FieldAnswerStatus::Recognized,
+            confidence: Confidence::new(0.97).unwrap(),
+            evidence: vec![Evidence {
+                page: 1,
+                region: Region {
+                    x: 1.0,
+                    y: 2.0,
+                    width: 3.0,
+                    height: 4.0,
+                },
+                confidence: Confidence::new(0.97).unwrap(),
+                evidence_type: EvidenceType::BubbleRoi,
+                metrics: Vec::new(),
+            }],
+        }],
+        source_image: Some(ImageArtifact {
+            artifact_ref: "sheet.png".to_string(),
+            artifact_type: ImageArtifactType::Source,
+        }),
+        normalized_image: None,
+        marked_image: None,
+        warnings: Vec::new(),
+    };
+
+    let envelope = map_answer_sheet_runtime_result(ApiVersion::V1, "req-001", runtime);
+    let value = serde_json::to_value(&envelope).unwrap();
+
+    assert_eq!(value["api_version"], json!("v1"));
+    assert_eq!(value["request_id"], json!("req-001"));
+    assert_eq!(value["status"], json!("succeeded"));
+    assert_eq!(value["error"], json!(null));
+    assert_eq!(value["result"]["recognition_status"], json!("recognized"));
+    assert_eq!(value["result"]["template_id"], json!("template-v1"));
+    assert_eq!(value["result"]["image"]["source"], json!("sheet.png"));
+    assert_eq!(value["result"]["answers"][0]["field_label"], json!("q1"));
+    assert_eq!(value["result"]["answers"][0]["selected"], json!(["A"]));
+    assert_eq!(value["result"]["ocr_text"], json!([]));
 }

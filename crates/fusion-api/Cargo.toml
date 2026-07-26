@@ -6,6 +6,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+answer-sheet-engine = { path = "../answer-sheet-engine" }
+exam-runtime = { path = "../exam-runtime" }
 fusion-core = { path = "../fusion-core" }
 serde = { workspace = true }
 serde_json = { workspace = true }

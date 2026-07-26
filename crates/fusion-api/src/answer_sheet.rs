@@ -163,6 +163,89 @@ impl RecognizeAnswerSheetApiEnvelope {
     }
 }
 
+pub fn map_answer_sheet_runtime_result(
+    api_version: ApiVersion,
+    request_id: impl Into<String>,
+    result: exam_runtime::answer_sheet::AnswerSheetRecognitionResult,
+) -> RecognizeAnswerSheetApiEnvelope {
+    let status = match result.status {
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::Recognized
+        | exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::RecognizedWithWarnings => {
+            TaskStatus::Succeeded
+        }
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::NeedsReview => {
+            TaskStatus::NeedsReview
+        }
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::Failed
+        | exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::TemplateMismatch
+        | exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::MarkerNotFound => {
+            TaskStatus::Failed
+        }
+    };
+
+    let recognition_status = serde_json::to_value(&result.status)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_else(|| "failed".to_string());
+
+    let api_result = RecognizeAnswerSheetApiResult {
+        recognition_status,
+        template_id: result.template_id,
+        image: RecognizedImageRefs {
+            source: result
+                .source_image
+                .as_ref()
+                .map(|artifact| artifact.artifact_ref.clone())
+                .unwrap_or_default(),
+            normalized_image: result.normalized_image,
+            marked_image: result.marked_image,
+        },
+        answers: result
+            .answers
+            .into_iter()
+            .map(|answer| ApiFieldAnswer {
+                field_label: answer.field_label,
+                selected: answer.selected,
+                status: serde_json::to_value(&answer.status)
+                    .ok()
+                    .and_then(|value| value.as_str().map(str::to_string))
+                    .unwrap_or_else(|| "needs_review".to_string()),
+                confidence: answer.confidence.value(),
+                evidence: answer
+                    .evidence
+                    .into_iter()
+                    .map(|evidence| ApiBubbleEvidence {
+                        value: None,
+                        region: evidence.region,
+                        mean_gray: evidence
+                            .metrics
+                            .iter()
+                            .find(|metric| metric.name == "mean_gray")
+                            .map(|metric| metric.value),
+                        threshold: evidence
+                            .metrics
+                            .iter()
+                            .find(|metric| metric.name == "threshold")
+                            .map(|metric| metric.value),
+                        confidence: evidence.confidence.value(),
+                    })
+                    .collect(),
+            })
+            .collect(),
+        ocr_text: Vec::new(),
+        quality: ApiRecognitionQuality {
+            page_size: None,
+            global_threshold: None,
+            low_confidence_bubbles: 0,
+            multi_marked_fields: Vec::new(),
+            blank_fields: Vec::new(),
+        },
+        warnings: result.warnings,
+    };
+
+    RecognizeAnswerSheetApiEnvelope::success(api_version, request_id, status, api_result)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

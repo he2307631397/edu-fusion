@@ -1,0 +1,18 @@
+services:
+  vision-service:
+    build:
+      context: ../..
+      dockerfile: services/vision-service/Dockerfile
+    command: ["--config", "/etc/edufusion/vision-service.toml"]
+    ports:
+      - "3000:3000"
+    environment:
+      EDUFUSION_COS_SECRET_ID: ${EDUFUSION_COS_SECRET_ID}
+      EDUFUSION_COS_SECRET_KEY: ${EDUFUSION_COS_SECRET_KEY}
+    volumes:
+      - ./config/vision-service.example.toml:/etc/edufusion/vision-service.toml:ro
+      - ${EDUFUSION_OCR_MODEL_DIR:-./models/ocr}:/models/ocr:ro
+      - vision-service-tmp:/tmp/edufusion/vision-service
+
+volumes:
+  vision-service-tmp: {}

@@ -1,0 +1,18 @@
+[http]
+listen = "0.0.0.0:3000"
+
+[cos]
+enabled = false
+region = "ap-guangzhou"
+bucket = "edufusion-prod-1234567890"
+input_prefix = "vision/input/"
+temp_dir = "/tmp/edufusion/vision-service"
+timeout_secs = 30
+use_https = true
+
+[models.ocr]
+dirs = ["/models/ocr"]
+manifest_path = "/models/ocr/manifest.json"
+require_sha256 = true
+use_platform_defaults = true
+use_upstream_cache_fallback = false

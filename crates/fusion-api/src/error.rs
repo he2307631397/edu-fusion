@@ -50,10 +50,14 @@ impl ApiError {
 pub fn map_runtime_error(error: FusionError, template_ref: &str, image_ref: &str) -> ApiError {
     let message = error.message().to_string();
     let code = match error.kind() {
-        FusionErrorKind::InvalidInput if message.contains(template_ref) => {
+        FusionErrorKind::InvalidInput
+            if !template_ref.is_empty() && message.contains(template_ref) =>
+        {
             ApiErrorCode::TemplateNotFound
         }
-        FusionErrorKind::InvalidInput if message.contains(image_ref) => ApiErrorCode::ImageNotFound,
+        FusionErrorKind::InvalidInput if !image_ref.is_empty() && message.contains(image_ref) => {
+            ApiErrorCode::ImageNotFound
+        }
         FusionErrorKind::TemplateInvalid | FusionErrorKind::TemplateMismatch => {
             ApiErrorCode::TemplateInvalid
         }
@@ -70,4 +74,18 @@ pub fn map_runtime_error(error: FusionError, template_ref: &str, image_ref: &str
     };
 
     ApiError::new(code, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_input_with_empty_refs_maps_to_invalid_request() {
+        let error = FusionError::invalid_input("request payload is missing required fields");
+
+        let api_error = map_runtime_error(error, "", "");
+
+        assert_eq!(api_error.code, ApiErrorCode::InvalidRequest);
+    }
 }

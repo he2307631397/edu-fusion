@@ -95,6 +95,13 @@ impl FrankenModelRegistry {
     }
 
     fn manifest_entry(&self, model_id: &str, quant: &str) -> Option<ManifestEntry> {
+        if let Some(entry) = self.edufusion_manifest_entry(model_id, quant) {
+            return Some(entry);
+        }
+        upstream_manifest_entry(model_id, quant)
+    }
+
+    fn edufusion_manifest_entry(&self, model_id: &str, quant: &str) -> Option<ManifestEntry> {
         let manifest_path = self.config.manifest_path.as_ref()?;
         let manifest = fs::read_to_string(manifest_path).ok()?;
         let manifest: FrankenModelManifest = serde_json::from_str(&manifest).ok()?;
@@ -237,15 +244,47 @@ fn default_model_roots() -> Vec<PathBuf> {
     if let Some(value) = std::env::var_os("EDUFUSION_OCR_MODEL_DIR") {
         roots.extend(std::env::split_paths(&value));
     }
+    if let Ok(upstream_cache) = franken_ocr::dist::cache_models_dir() {
+        if !roots.iter().any(|root| root == &upstream_cache) {
+            roots.push(upstream_cache);
+        }
+    }
     if let Some(home) = std::env::var_os("HOME") {
-        roots.push(
-            PathBuf::from(home)
-                .join(".cache")
-                .join("franken_ocr")
-                .join("models"),
-        );
+        let legacy_cache = PathBuf::from(home)
+            .join(".cache")
+            .join("franken_ocr")
+            .join("models");
+        if !roots.iter().any(|root| root == &legacy_cache) {
+            roots.push(legacy_cache);
+        }
     }
     roots
+}
+
+fn upstream_manifest_entry(model_id: &str, quant: &str) -> Option<ManifestEntry> {
+    let manifest = franken_ocr::dist::builtin_manifest().ok()?;
+    if manifest.model == model_id {
+        let file = manifest.quants.get(quant)?.focrq.clone();
+        return Some(ManifestEntry {
+            file: ManifestFile {
+                filename: file.filename,
+                size: file.size,
+                sha256: file.sha256,
+            },
+            license_notice: Some(manifest.license_notice),
+        });
+    }
+
+    let model = manifest.models.get(model_id)?;
+    let file = model.quants.get(quant)?.focrq.clone();
+    Some(ManifestEntry {
+        file: ManifestFile {
+            filename: file.filename,
+            size: file.size,
+            sha256: file.sha256,
+        },
+        license_notice: Some(model.license_notice.clone()),
+    })
 }
 
 fn sha256_file(path: &Path) -> FusionResult<String> {

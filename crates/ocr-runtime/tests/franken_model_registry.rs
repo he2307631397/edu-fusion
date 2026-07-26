@@ -183,7 +183,7 @@ fn reports_invalid_manifest_model_on_size_mismatch() {
 #[test]
 fn requiring_sha256_without_manifest_entry_fails_closed() {
     let root = temp_root("required-sha-without-manifest-entry");
-    let filename = "unlimited-ocr.v0.7.0.int8.focrq";
+    let filename = "local-ocr.int8.focrq";
     fs::write(root.join(filename), b"present but unverified").expect("write model placeholder");
 
     let registry = FrankenModelRegistry::new(FrankenModelRegistryConfig {
@@ -193,7 +193,7 @@ fn requiring_sha256_without_manifest_entry_fails_closed() {
     });
 
     assert_eq!(
-        registry.status("unlimited-ocr", "int8"),
+        registry.status("local-ocr", "int8"),
         FrankenModelStatus::Invalid {
             path: root.join(filename),
             reason: "sha256 verification required but no manifest entry".to_string(),
@@ -250,4 +250,80 @@ fn franken_model_status_example_reports_missing_json_for_empty_root() {
             .as_str()
             .is_some_and(|path| PathBuf::from(path) == root)
     }));
+}
+
+#[test]
+fn default_registry_roots_include_upstream_cache_models_dir() {
+    let config = FrankenModelRegistryConfig::default();
+    let upstream_cache = franken_ocr::dist::cache_models_dir().expect("upstream cache root");
+
+    assert!(
+        config.roots.iter().any(|root| root == &upstream_cache),
+        "default roots {:#?} should include franken_ocr cache root {}",
+        config.roots,
+        upstream_cache.display()
+    );
+}
+
+#[test]
+fn uses_upstream_builtin_manifest_metadata_when_edufusion_manifest_is_absent() {
+    let root = temp_root("upstream-manifest-metadata");
+    let manifest = franken_ocr::dist::builtin_manifest().expect("upstream builtin manifest");
+    let quant = manifest.quants.get("int8").expect("int8 quant");
+    fs::File::create(root.join(&quant.focrq.filename))
+        .expect("create size-matching placeholder")
+        .set_len(quant.focrq.size)
+        .expect("resize size-matching placeholder");
+
+    let registry = FrankenModelRegistry::new(FrankenModelRegistryConfig {
+        roots: vec![root.clone()],
+        manifest_path: None,
+        require_sha256: false,
+    });
+
+    let FrankenModelStatus::Ready(model) = registry.status(&manifest.model, "int8") else {
+        panic!("expected ready model from upstream metadata");
+    };
+
+    assert_eq!(model.path, root.join(&quant.focrq.filename));
+    assert_eq!(model.filename, quant.focrq.filename);
+    assert_eq!(model.expected_size_bytes, Some(quant.focrq.size));
+    assert_eq!(model.expected_sha256, Some(quant.focrq.sha256.clone()));
+    assert_eq!(model.license_notice, Some(manifest.license_notice));
+    assert_eq!(
+        model.verification,
+        FrankenModelVerification::VerifiedSizeOnly
+    );
+}
+
+#[test]
+fn edufusion_manifest_overrides_upstream_builtin_manifest_metadata() {
+    let root = temp_root("edufusion-manifest-overrides-upstream");
+    let filename = "custom-unlimited-ocr.int8.focrq";
+    let bytes = b"custom override bytes";
+    fs::write(root.join(filename), bytes).expect("write override model placeholder");
+    let manifest_path = write_manifest(&root, filename, bytes.len() as u64, &sha256_hex(bytes));
+
+    let registry = FrankenModelRegistry::new(FrankenModelRegistryConfig {
+        roots: vec![root.clone()],
+        manifest_path: Some(manifest_path),
+        require_sha256: false,
+    });
+
+    let FrankenModelStatus::Ready(model) = registry.status("unlimited-ocr", "int8") else {
+        panic!("expected ready model from EduFusion manifest override");
+    };
+
+    assert_eq!(model.path, root.join(filename));
+    assert_eq!(model.filename, filename);
+    assert_eq!(model.expected_size_bytes, Some(bytes.len() as u64));
+    assert_eq!(model.expected_sha256, Some(sha256_hex(bytes)));
+    assert_eq!(
+        model.license_notice,
+        Some("user supplied test license".to_string())
+    );
+    assert_eq!(
+        model.verification,
+        FrankenModelVerification::VerifiedSizeOnly
+    );
 }

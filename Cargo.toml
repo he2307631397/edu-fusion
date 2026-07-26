@@ -39,5 +39,13 @@ opencv = { version = "0.92", default-features = false, features = ["imgcodecs", 
 thiserror = "1"
 pdfium-bundled = { version = "0.1.1+pdfium-7881", default-features = false }
 
+# Root-only Cargo patch required by the non-default `ocr-runtime/franken-ocr`
+# integration. Cargo does not inherit `[patch.crates-io]` entries from the
+# sibling `franken_ocr` path dependency, and the local franken_ocr stack expects
+# the sibling asupersync API. This patch is inert for default EduFusion builds
+# because no default crate depends on asupersync.
+[patch.crates-io]
+asupersync = { path = "../../../asupersync" }
+
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -550,7 +550,7 @@ franken-ocr = ["dep:image", "dep:serde_json", "dep:sha2", "dep:franken_ocr"]
 franken_ocr = { path = "../../../../franken_ocr", optional = true }
 ```
 
-This dependency is non-default. Do not add any root `[patch.crates-io]` section in EduFusion. Do not modify the sibling `franken_ocr`, `frankentorch`, `frankensqlite`, or `asupersync` repositories.
+This dependency is non-default. Because Cargo only honors `[patch.crates-io]` entries from the root manifest, EduFusion may add a root patch for the sibling `asupersync` checkout if the local `franken_ocr` stack requires it. That patch must be documented, must remain inert for default EduFusion builds, and must not replace EduFusion's non-default feature boundary. Do not modify the sibling `franken_ocr`, `frankentorch`, `frankensqlite`, or `asupersync` repositories.
 
 - [ ] **Step 2: Adapt model registry metadata from `franken_ocr::dist`**
 
@@ -671,7 +671,7 @@ PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p oc
 Commit:
 
 ```bash
-rtk git add crates/ocr-runtime/Cargo.toml crates/ocr-runtime/src/models.rs crates/ocr-runtime/src/backend/franken.rs crates/ocr-runtime/tests/franken_real_ocr.rs fixtures/ocr/text-region/simple-name.png docs/20-modules/ocr-runtime/README.md
+rtk git add Cargo.toml Cargo.lock crates/ocr-runtime/Cargo.toml crates/ocr-runtime/src/models.rs crates/ocr-runtime/src/backend/franken.rs crates/ocr-runtime/tests/franken_real_ocr.rs fixtures/ocr/text-region/simple-name.png docs/20-modules/ocr-runtime/README.md
 rtk git commit -m "feat(ocr): recognize regions with franken OCR backend"
 ```
 

@@ -258,6 +258,7 @@ Feature build rules:
 2. The plan must support the current upstream source reality: `franken_ocr` is not a simple crates.io dependency because it requires sibling path dependencies.
 3. If EduFusion uses a path dependency for local development, the path must be non-default and documented.
 4. EduFusion must consume `franken_ocr` as an external crate through public APIs only. No EduFusion task may patch upstream source or rely on private modules.
+5. If the local upstream stack requires a transitive `[patch.crates-io]`, EduFusion may add the root manifest patch required by Cargo's resolver, but only for sibling source checkouts and only with verification that default EduFusion builds do not pull the patched crate.
 
 ## Testing strategy
 

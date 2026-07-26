@@ -1,10 +1,12 @@
 use crate::{
     FrankenModelFile, FrankenModelRegistry, FrankenModelRegistryConfig, FrankenModelStatus,
-    OcrImage, OcrRegion, OcrRequest, OcrTextResult,
+    OcrEvidence, OcrImage, OcrRegion, OcrRequest, OcrTextResult, OcrTextStatus,
 };
-use fusion_core::{FusionError, FusionResult};
+use fusion_core::{Confidence, FusionError, FusionResult};
 use image::{codecs::png::PngEncoder, ColorType, ImageBuffer, ImageEncoder, Luma};
+use std::fmt;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use super::OcrBackend;
 
@@ -165,16 +167,33 @@ pub(crate) fn crop_region_to_png_bytes(
     Ok(png)
 }
 
-#[derive(Debug, Clone)]
 pub struct FrankenOcrBackend {
     config: FrankenOcrConfig,
     model_file: FrankenModelFile,
+    engine: Mutex<franken_ocr::OcrEngine>,
+}
+
+impl fmt::Debug for FrankenOcrBackend {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("FrankenOcrBackend")
+            .field("config", &self.config)
+            .field("model_file", &self.model_file)
+            .finish_non_exhaustive()
+    }
 }
 
 impl FrankenOcrBackend {
     pub fn new(config: FrankenOcrConfig) -> FusionResult<Self> {
         let model_file = config.resolve_model()?;
-        Ok(Self { config, model_file })
+        let engine = franken_ocr::OcrEngine::new().map_err(|error| {
+            FusionError::invalid_input(format!("franken OCR engine construction failed: {error}"))
+        })?;
+        Ok(Self {
+            config,
+            model_file,
+            engine: Mutex::new(engine),
+        })
     }
 
     pub fn config(&self) -> &FrankenOcrConfig {
@@ -195,10 +214,63 @@ impl OcrBackend for FrankenOcrBackend {
         &self.config.backend_id
     }
 
-    fn recognize_text(&self, _request: &OcrRequest) -> FusionResult<Vec<OcrTextResult>> {
-        Err(FusionError::invalid_input(
-            "franken OCR engine construction is not enabled in this configuration-only adapter",
-        ))
+    fn recognize_text(&self, request: &OcrRequest) -> FusionResult<Vec<OcrTextResult>> {
+        request
+            .regions
+            .iter()
+            .map(|region| self.recognize_region(request, region))
+            .collect()
+    }
+}
+
+impl FrankenOcrBackend {
+    fn recognize_region(
+        &self,
+        request: &OcrRequest,
+        region: &OcrRegion,
+    ) -> FusionResult<OcrTextResult> {
+        let png = crop_region_to_png_bytes(&request.image, region)?;
+        let dynamic_image = image::load_from_memory(&png).map_err(|error| {
+            FusionError::invalid_input(format!(
+                "failed to decode OCR region {} PNG: {error}",
+                region.region_id
+            ))
+        })?;
+        let text = self.recognize_dynamic(dynamic_image)?.trim().to_string();
+        let status = if text.is_empty() {
+            OcrTextStatus::Blank
+        } else {
+            OcrTextStatus::Recognized
+        };
+        let confidence = if text.is_empty() { 0.0 } else { 1.0 };
+
+        Ok(OcrTextResult {
+            region_id: region.region_id.clone(),
+            text,
+            confidence: Confidence::clamp(confidence),
+            backend: self.backend_id().to_string(),
+            evidence: OcrEvidence {
+                region: region.rect,
+                source_image: request.source_image.clone(),
+            },
+            warnings: Vec::new(),
+            status,
+        })
+    }
+
+    fn recognize_dynamic(&self, image: image::DynamicImage) -> FusionResult<String> {
+        let engine = self
+            .engine
+            .lock()
+            .map_err(|_| FusionError::recognition_failed("franken OCR engine mutex poisoned"))?;
+        engine
+            .recognize_dynamic_with_model(self.resolved_model_path(), image)
+            .map_err(|error| {
+                FusionError::recognition_failed(format!(
+                    "franken OCR recognition failed for model {}: {error}",
+                    self.resolved_model_path().display()
+                ))
+            })
     }
 }
 

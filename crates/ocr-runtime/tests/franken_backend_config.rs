@@ -1,7 +1,11 @@
 #![cfg(feature = "franken-ocr")]
 
 use fusion_core::FusionErrorKind;
-use ocr_runtime::{FrankenModelSource, FrankenOcrBackend, FrankenOcrConfig, OcrBackend};
+use fusion_core::{ImageSize, Region};
+use ocr_runtime::{
+    FrankenModelSource, FrankenOcrBackend, FrankenOcrConfig, OcrBackend, OcrImage, OcrOptions,
+    OcrRegion, OcrRegionKind, OcrRequest,
+};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
@@ -75,7 +79,32 @@ fn present_placeholder_model_constructs_backend_without_ocr_engine_call() {
 fn registry_default_model_config_resolves_via_registry_roots() {
     let root = temp_root("franken-backend-registry-default");
     let model_path = root.join("unlimited-ocr.v0.7.0.int8.focrq");
-    fs::write(&model_path, b"placeholder model metadata only").expect("write placeholder model");
+    let placeholder = b"placeholder model metadata only";
+    fs::write(&model_path, placeholder).expect("write placeholder model");
+    let manifest_path = root.join("franken-models.json");
+    fs::write(
+        &manifest_path,
+        format!(
+            r#"{{
+  "models": [{{
+    "model": "unlimited-ocr",
+    "license_notice": "test override",
+    "quants": {{
+      "int8": {{
+        "focrq": {{
+          "filename": "unlimited-ocr.v0.7.0.int8.focrq",
+          "size": {},
+          "sha256": "{}"
+        }}
+      }}
+    }}
+  }}]
+}}"#,
+            placeholder.len(),
+            "0".repeat(64)
+        ),
+    )
+    .expect("write placeholder manifest override");
 
     let mut config = FrankenOcrConfig::registry_default_model();
     assert_eq!(
@@ -87,6 +116,7 @@ fn registry_default_model_config_resolves_via_registry_roots() {
     );
     assert_eq!(config.backend_id, "franken-ocr");
     config.registry.roots = vec![root];
+    config.registry.manifest_path = Some(manifest_path);
     config.backend_id = "franken-ocr-test".to_string();
 
     let backend = FrankenOcrBackend::new(config).expect("registry default model should resolve");
@@ -110,4 +140,44 @@ fn environment_source_config_resolves_focr_model_path() {
     let backend = FrankenOcrBackend::new(config).expect("environment model backend should resolve");
 
     assert_eq!(backend.resolved_model_path(), model_path.as_path());
+}
+
+#[test]
+fn recognize_text_attempts_real_engine_and_maps_runtime_failure() {
+    let root = temp_root("franken-backend-runtime-failure");
+    let model_path = root.join("unlimited-ocr.v0.7.0.int8.focrq");
+    fs::write(&model_path, b"placeholder model metadata only").expect("write placeholder model");
+    let backend = FrankenOcrBackend::new(FrankenOcrConfig::explicit_model(model_path))
+        .expect("engine construction should not load placeholder model");
+    let request = OcrRequest {
+        image: OcrImage {
+            image_id: "runtime-failure-image".to_string(),
+            size: ImageSize::new(1, 1).expect("image size"),
+            pixels: vec![255],
+        },
+        regions: vec![OcrRegion {
+            region_id: "name".to_string(),
+            label: "Name".to_string(),
+            kind: OcrRegionKind::StudentName,
+            rect: Region::new(0.0, 0.0, 1.0, 1.0).expect("region"),
+            expected_language: None,
+            metadata: Default::default(),
+        }],
+        options: OcrOptions::default(),
+        source_image: None,
+    };
+
+    let error = backend
+        .recognize_text(&request)
+        .expect_err("placeholder model should fail during real OCR recognition");
+
+    assert_eq!(error.kind(), &FusionErrorKind::RecognitionFailed);
+    assert!(
+        error.message().contains("franken OCR recognition failed"),
+        "unexpected error: {error}"
+    );
+    assert!(
+        !error.message().contains("configuration-only adapter"),
+        "backend should no longer return the config-only stub error: {error}"
+    );
 }

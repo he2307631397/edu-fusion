@@ -1,8 +1,9 @@
-use fusion_core::{Confidence, ImageArtifact, ImageSize, Region};
+use fusion_core::{Confidence, ImageSize, Region};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrImage {
     pub image_id: String,
     pub size: ImageSize,
@@ -10,14 +11,16 @@ pub struct OcrImage {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrRequest {
     pub image: OcrImage,
     pub regions: Vec<OcrRegion>,
     pub options: OcrOptions,
-    pub source_image: Option<ImageArtifact>,
+    pub source_image: Option<OcrImageArtifact>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrOptions {
     pub low_confidence_threshold: f32,
     pub expected_language: Option<String>,
@@ -33,6 +36,7 @@ impl Default for OcrOptions {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrRegion {
     pub region_id: String,
     pub label: String,
@@ -53,6 +57,7 @@ pub enum OcrRegionKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrTextResult {
     pub region_id: String,
     pub text: String,
@@ -73,14 +78,31 @@ pub enum OcrTextStatus {
     Failed,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct OcrEvidence {
-    pub region: Region,
-    pub source_image: Option<ImageArtifact>,
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OcrImageArtifact {
+    pub artifact_ref: String,
+    pub artifact_type: OcrImageArtifactType,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OcrImageArtifactType {
+    Source,
+    Normalized,
+    MarkedReview,
+    Debug,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
+#[serde(deny_unknown_fields)]
+pub struct OcrEvidence {
+    pub region: Region,
+    pub source_image: Option<OcrImageArtifact>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum OcrWarning {
     NoBackendConfigured {
         region_id: String,

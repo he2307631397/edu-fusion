@@ -52,7 +52,7 @@ Create:
   Long-lived module documentation for the OCR runtime crate and future feature-gated adapter.
 
 - `docs/30-phases/phase2-ocr-runtime/design.md`  
-  Phase delivery documentation, boundaries, testing gates, and deferred Phase 1.8/1.9 reminders.
+  Phase delivery documentation, boundaries, testing gates, and delivered Phase 1.8/1.9 prerequisite reminders.
 
 Modify:
 
@@ -1360,9 +1360,9 @@ Phase 2 introduces an optional OCR runtime boundary for text regions while prese
 - Production PDF ingestion remains out of scope.
 - `omr-engine` must not depend on `ocr-runtime`.
 
-## Deferred Phase 1.8 backlog
+## Delivered Phase 1.8 prerequisites
 
-Phase 1.8 remains deferred and tracked:
+Phase 1.8 has been delivered and remains a prerequisite for future OCR-aware template extensions:
 
 1. Formal `AnswerSheetTemplate` JSON Schema.
 2. Template lint/check CLI.
@@ -1370,9 +1370,9 @@ Phase 1.8 remains deferred and tracked:
 4. Improved schema validation ergonomics for external template generators.
 5. Canonical app-to-runtime template handoff contract.
 
-## Deferred Phase 1.9 backlog
+## Delivered Phase 1.9 prerequisites
 
-Phase 1.9 remains deferred and tracked:
+Phase 1.9 has been delivered and remains a prerequisite for any future OCR API exposure:
 
 1. Minimal `fusion-api` service skeleton.
 2. Public DTO and error-code versioning.
@@ -1602,7 +1602,7 @@ Before claiming Phase 2.0 complete, verify every item below with command output 
 - Existing real answer-sheet OMR fixture tests still pass.
 - Default dependency checks show no real OCR/model/OpenCV dependency in `ocr-runtime`.
 - Dependency metadata proves `omr-engine` does not depend on `ocr-runtime` or `answer-sheet-engine`, and `ocr-runtime` does not depend on `omr-engine`.
-- Docs mention the deferred Phase 1.8 and Phase 1.9 backlog items.
+- Docs mention the delivered Phase 1.8 and Phase 1.9 prerequisites without describing them as deferred backlog.
 - Docs mention the future non-default `franken-ocr` adapter boundary.
 - Working tree is clean after final commits.
 
@@ -1610,7 +1610,7 @@ Before claiming Phase 2.0 complete, verify every item below with command output 
 
 After implementation and verification, request two reviews:
 
-1. **Spec compliance review:** Confirm Phase 2 scope, Phase 1.8/1.9 deferred backlog preservation, default OCR dependency boundary, and OMR independence.
+1. **Spec compliance review:** Confirm Phase 2 scope, Phase 1.8/1.9 delivered prerequisite preservation, default OCR dependency boundary, and OMR independence.
 2. **Code quality review:** Confirm idiomatic Rust, clean DTO design, deterministic tests, serialization stability, and maintainable module boundaries.
 
 Do not merge or claim final completion until Critical and Important review findings are fixed or explicitly documented as non-blocking with evidence.

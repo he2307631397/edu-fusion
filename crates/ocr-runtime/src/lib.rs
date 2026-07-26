@@ -1,14 +1,23 @@
 //! Lightweight OCR runtime boundary.
 
 pub mod backend;
+#[cfg(feature = "franken-ocr")]
+pub mod models;
 pub mod types;
 
+#[cfg(feature = "franken-ocr")]
+pub use backend::{FrankenModelSource, FrankenOcrBackend, FrankenOcrConfig};
 pub use backend::{NoopOcrBackend, OcrBackend, StaticFixtureOcrBackend, StaticFixtureText};
 use fusion_core::{FusionError, FusionResult};
+#[cfg(feature = "franken-ocr")]
+pub use models::{
+    FrankenModelFile, FrankenModelRegistry, FrankenModelRegistryConfig, FrankenModelStatus,
+    FrankenModelVerification,
+};
 use std::collections::BTreeSet;
 pub use types::{
-    OcrError, OcrEvidence, OcrImage, OcrOptions, OcrRegion, OcrRegionKind, OcrRequest,
-    OcrTextResult, OcrTextStatus, OcrWarning,
+    OcrError, OcrEvidence, OcrImage, OcrImageArtifact, OcrImageArtifactType, OcrOptions, OcrRegion,
+    OcrRegionKind, OcrRequest, OcrTextResult, OcrTextStatus, OcrWarning,
 };
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -61,6 +70,19 @@ impl OcrRuntime {
             if !region_ids.insert(region.region_id.as_str()) {
                 return Err(FusionError::invalid_input(format!(
                     "duplicate OCR region id: {}",
+                    region.region_id
+                )));
+            }
+
+            if !region.rect.x.is_finite()
+                || !region.rect.y.is_finite()
+                || !region.rect.width.is_finite()
+                || !region.rect.height.is_finite()
+                || region.rect.width <= 0.0
+                || region.rect.height <= 0.0
+            {
+                return Err(FusionError::invalid_input(format!(
+                    "OCR region {} coordinates must be finite with positive width and height",
                     region.region_id
                 )));
             }

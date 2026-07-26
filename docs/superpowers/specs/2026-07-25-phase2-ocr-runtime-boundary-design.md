@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This document lets EduFusion start Phase 2 OCR Runtime work without losing the deferred Phase 1.8 and Phase 1.9 tasks. Phase 1.7 has stabilized the OMR real-fixture path, so the next high-value increment is an optional OCR runtime boundary that can read application-provided text regions without changing the default OMR recognition path.
+This document records how EduFusion starts Phase 2 OCR Runtime work while preserving the now-delivered Phase 1.8 and Phase 1.9 prerequisites. Phase 1.7 stabilized the OMR real-fixture path, so the next high-value increment is an optional OCR runtime boundary that can read application-provided text regions without changing the default OMR recognition path.
 
-The chosen approach is **deferred 1.8/1.9 backlog plus Phase 2 OCR Runtime boundary design**. Phase 2 starts with abstractions and deterministic test backends. A real `franken_ocr` adapter is planned behind a feature gate after the crate boundary is stable.
+The chosen approach is **delivered 1.8/1.9 prerequisite preservation plus Phase 2 OCR Runtime boundary design**. Phase 2 starts with abstractions and deterministic test backends. A real `franken_ocr` adapter is planned behind a feature gate after the crate boundary is stable.
 
 ## Current state
 
@@ -17,11 +17,11 @@ Completed OMR foundation:
 
 Existing OCR boundary docs already state that OCR must enter EduFusion through a narrow adapter interface rather than being embedded in the OMR pipeline.
 
-## Phase 1.8 deferred backlog
+## Phase 1.8 delivered prerequisites
 
-Phase 1.8 remains important, but it does not block the first OCR runtime increment.
+Phase 1.8 is delivered. Its template schema and tooling contracts remain important prerequisites, but they do not block the first OCR runtime increment.
 
-Deferred items:
+Delivered prerequisites:
 
 1. Publish a formal `AnswerSheetTemplate` JSON Schema.
 2. Add a template lint/check CLI with clear diagnostics for:
@@ -36,11 +36,11 @@ Deferred items:
 
 Phase 2 must not make these harder. Any OCR region model should be compatible with a future schema extension for non-bubble regions.
 
-## Phase 1.9 deferred backlog
+## Phase 1.9 delivered prerequisites
 
-Phase 1.9 is the production-integration shell for OMR and future OCR capabilities. It also does not block the first OCR runtime crate.
+Phase 1.9 is delivered. Its production-integration shell for OMR and future OCR capabilities remains separate from the first OCR runtime crate.
 
-Deferred items:
+Delivered prerequisites:
 
 1. Add a minimal `fusion-api` service skeleton for OMR/OCR requests.
 2. Version public DTOs and error codes.
@@ -193,4 +193,4 @@ Phase 2.0 is complete when:
 4. `exam-runtime` can compose OMR and OCR results when OCR regions are provided.
 5. Default OMR recognition remains unchanged and does not depend on OCR.
 6. The future `franken_ocr` adapter is documented behind a feature gate.
-7. Phase 1.8 and Phase 1.9 deferred items remain explicitly tracked and not silently dropped.
+7. Phase 1.8 and Phase 1.9 delivered prerequisites remain explicitly referenced and not silently dropped.

@@ -1,38 +1,19 @@
 //! API model boundary for EduFusion services.
 
 pub mod answer_sheet;
+pub mod error;
+#[cfg(feature = "service")]
+pub mod service;
+pub mod version;
 
-/// Stable public API versions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ApiVersion {
-    V1,
-}
+pub use version::ApiVersion;
 
-impl ApiVersion {
-    /// Returns the path segment used by HTTP APIs.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::V1 => "v1",
-        }
-    }
-}
-
-/// Minimal task status shared by API responses.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TaskStatus {
     Pending,
     Running,
     Succeeded,
     Failed,
     NeedsReview,
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn api_version_starts_at_v1() {
-        assert_eq!(ApiVersion::V1.as_str(), "v1");
-    }
 }

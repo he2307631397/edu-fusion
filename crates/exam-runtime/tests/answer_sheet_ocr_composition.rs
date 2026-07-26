@@ -116,7 +116,7 @@ fn optional_ocr_warning_does_not_fail_successful_omr() {
 struct FailingOcrBackend;
 
 impl OcrBackend for FailingOcrBackend {
-    fn backend_id(&self) -> &'static str {
+    fn backend_id(&self) -> &str {
         "failing-test"
     }
 
@@ -202,11 +202,37 @@ fn combined_result_serializes_stable_omr_and_ocr_payload() {
 
     let json = serde_json::to_value(&result).expect("json");
 
-    assert_eq!(json["status"], "recognized");
     assert_eq!(
-        json["answer_sheet"]["template_id"],
-        "real-answer-sheet-template"
+        json,
+        serde_json::json!({
+            "status": "recognized",
+            "answer_sheet": {
+                "status": "recognized",
+                "template_id": "real-answer-sheet-template",
+                "answers": [],
+                "source_image": null,
+                "normalized_image": null,
+                "marked_image": null,
+                "warnings": []
+            },
+            "ocr_text": [{
+                "region_id": "student_name",
+                "text": "张三",
+                "confidence": Confidence::new(0.96).expect("confidence").value(),
+                "backend": "static-fixture",
+                "evidence": {
+                    "region": {
+                        "x": 10.0,
+                        "y": 10.0,
+                        "width": 30.0,
+                        "height": 12.0
+                    },
+                    "source_image": null
+                },
+                "warnings": [],
+                "status": "recognized"
+            }],
+            "warnings": []
+        })
     );
-    assert_eq!(json["ocr_text"][0]["region_id"], "student_name");
-    assert_eq!(json["ocr_text"][0]["text"], "张三");
 }

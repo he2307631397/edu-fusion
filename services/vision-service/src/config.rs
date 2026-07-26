@@ -152,6 +152,26 @@ impl ServiceConfig {
         }
         Ok(())
     }
+
+    pub fn validate_startup_secrets<F>(&self, get_env: F) -> Result<(), ConfigError>
+    where
+        F: Fn(&str) -> Result<String, std::env::VarError>,
+    {
+        if !self.cos.enabled {
+            return Ok(());
+        }
+        for name in ["EDUFUSION_COS_SECRET_ID", "EDUFUSION_COS_SECRET_KEY"] {
+            let value = get_env(name).map_err(|_| {
+                ConfigError::Validation(format!("missing required COS environment variable {name}"))
+            })?;
+            if value.trim().is_empty() {
+                return Err(ConfigError::Validation(format!(
+                    "missing required COS environment variable {name}"
+                )));
+            }
+        }
+        Ok(())
+    }
 }
 
 impl HttpConfig {

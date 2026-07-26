@@ -13,6 +13,11 @@ async fn main() -> ExitCode {
         }
     };
 
+    if let Err(error) = config.validate_startup_secrets(|name| std::env::var(name)) {
+        eprintln!("vision-service: {error}");
+        return ExitCode::from(2);
+    }
+
     println!("vision-service listening on http://{}", config.http.listen);
 
     match run_server(config.http).await {

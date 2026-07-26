@@ -151,3 +151,21 @@ fn config_debug_does_not_contain_secret_field_names() {
     assert!(!debug.contains("secret_id"));
     assert!(!debug.contains("secret_key"));
 }
+
+#[test]
+fn startup_secret_validation_checks_env_only_when_cos_enabled() {
+    let mut config = ServiceConfig::default();
+    config.cos.enabled = false;
+    config
+        .validate_startup_secrets(|_| Err(std::env::VarError::NotPresent))
+        .unwrap();
+
+    config.cos.enabled = true;
+    config.cos.region = Some("ap-guangzhou".to_string());
+    config.cos.bucket = Some("edufusion-prod-1234567890".to_string());
+    let error = config
+        .validate_startup_secrets(|_| Err(std::env::VarError::NotPresent))
+        .unwrap_err();
+
+    assert!(error.to_string().contains("EDUFUSION_COS_SECRET_ID"));
+}

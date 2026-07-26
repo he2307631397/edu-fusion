@@ -131,7 +131,7 @@ Example response:
 
 Expected HTTP status: `200 OK`.
 
-### `POST /v1/answer-sheets/recognitions`
+### `POST /v1/answer-sheets:recognize`
 
 Consumes a Phase 1.10 HTTP recognition request wrapper and returns a recognition response envelope. For the first local-file slice, the wrapper can be intentionally close to the existing public DTO, but it remains owned by `fusion-http::server::reqsp` so later business-specific parameters do not have to be pushed into `fusion-api`.
 
@@ -265,7 +265,7 @@ Phase 1.10 should be implemented test-first.
 Required tests:
 
 1. `GET /healthz` returns `200` and `status: ok`.
-2. `POST /v1/answer-sheets/recognitions` accepts the Phase 1.10 local-file HTTP request wrapper and returns the expected recognition envelope.
+2. `POST /v1/answer-sheets:recognize` accepts the Phase 1.10 local-file HTTP request wrapper and returns the expected recognition envelope.
 3. Malformed JSON returns HTTP `400`.
 4. Unknown request fields return HTTP `400` because DTOs deny unknown fields.
 5. Valid JSON with invalid API content returns HTTP `200` and an API failure envelope.
@@ -288,7 +288,7 @@ Phase 1.10 is complete when:
 
 - `fusion-http` is a workspace member.
 - `GET /healthz` works.
-- `POST /v1/answer-sheets/recognitions` works with local files.
+- `POST /v1/answer-sheets:recognize` works with local files.
 - The HTTP route uses `fusion-http::server::reqsp` wrappers and explicitly converts to reusable `fusion-api` DTOs or service call shapes before invoking `AnswerSheetApiService::local_files()`.
 - No COS, upload, auth, database, queue, or OCR model download behavior is added.
 - Targeted `fusion-http` tests pass.

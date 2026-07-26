@@ -50,6 +50,7 @@ docs/
 - [OCR Model Deployment Configuration Design](superpowers/specs/2026-07-26-ocr-model-deployment-config-design.md)
 - [OCR Model Deployment Config Implementation Plan](superpowers/plans/2026-07-26-ocr-model-deployment-config.md)
 - [Phase 1.10 HTTP Serviceization Design](superpowers/specs/2026-07-26-phase1-10-http-serviceization-design.md)
+- [Phase 1.10 HTTP Serviceization Implementation Plan](superpowers/plans/2026-07-26-phase1-10-http-serviceization.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
 ### 模块设计
@@ -58,6 +59,7 @@ docs/
 - [OCR runtime module](20-modules/ocr-runtime/README.md)
 - [Answer Sheet Engine](20-modules/answer-sheet-engine/README.md)
 - [fusion-api](20-modules/fusion-api/README.md)
+- [fusion-http](20-modules/fusion-http/README.md)
 - [fusion-sdk](20-modules/fusion-sdk/README.md)
 
 ## 模块文档归属规则

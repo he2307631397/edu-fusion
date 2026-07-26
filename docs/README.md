@@ -39,6 +39,8 @@ docs/
 - [Phase 1.7 Real Fixture and OpenCV Validation Implementation Plan](superpowers/plans/2026-07-25-phase1-7-real-fixture-opencv-validation.md)
 - [Phase 1.8 Template Schema and Tooling Design](superpowers/specs/2026-07-25-phase1-8-template-schema-tooling-design.md)
 - [Phase 1.8 Template Schema and Tooling Implementation Plan](superpowers/plans/2026-07-25-phase1-8-template-schema-tooling.md)
+- [Phase 1.9 API Integration Shell Design](superpowers/specs/2026-07-25-phase1-9-api-integration-shell-design.md)
+- [Phase 1.9 API Integration Shell Implementation Plan](superpowers/plans/2026-07-25-phase1-9-api-integration-shell.md)
 - [Phase 2 OCR Runtime Boundary Design](superpowers/specs/2026-07-25-phase2-ocr-runtime-boundary-design.md)
 - [Phase 2 OCR Runtime Implementation Plan](superpowers/plans/2026-07-25-phase2-ocr-runtime.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)

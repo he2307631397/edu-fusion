@@ -44,11 +44,13 @@ docs/
 - [Phase 1.9 API Integration Shell Phase Summary](30-phases/phase1-9-api-integration-shell/design.md)
 - [Phase 2 OCR Runtime Boundary Design](superpowers/specs/2026-07-25-phase2-ocr-runtime-boundary-design.md)
 - [Phase 2 OCR Runtime Implementation Plan](superpowers/plans/2026-07-25-phase2-ocr-runtime.md)
+- [Phase 2 OCR Runtime Delivery](30-phases/phase2-ocr-runtime/design.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
 ### 模块设计
 
 - [OCR runtime boundary](20-modules/exam-runtime/ocr-boundary.md)
+- [OCR runtime module](20-modules/ocr-runtime/README.md)
 - [Answer Sheet Engine](20-modules/answer-sheet-engine/README.md)
 - [fusion-api](20-modules/fusion-api/README.md)
 - [fusion-sdk](20-modules/fusion-sdk/README.md)
@@ -62,6 +64,7 @@ docs/
 | `crates/fusion-core` | `20-modules/fusion-core/` | 公共类型、错误模型、证据模型、坐标模型 |
 | `crates/omr-engine` | `20-modules/omr-engine/` | OMR 图像处理、定位、阈值、气泡识别 |
 | `crates/answer-sheet-engine` | `20-modules/answer-sheet-engine/` | 模板系统、题块展开、答题卡结果聚合 |
+| `crates/ocr-runtime` | `20-modules/ocr-runtime/` | OCR DTO、文本区域识别后端接口、确定性测试后端、未来 OCR 适配器边界 |
 | `crates/exam-runtime` | `20-modules/exam-runtime/` | 考试任务编排、批处理、复核状态 |
 | `crates/fusion-api` | `20-modules/fusion-api/` | HTTP/gRPC/API schema、错误码、任务状态 |
 | `crates/fusion-sdk` | `20-modules/fusion-sdk/` | SDK 调用方式、客户端封装 |

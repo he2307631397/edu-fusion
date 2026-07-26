@@ -1,19 +1,26 @@
 use fusion_core::{ImageArtifact, ImageSize, Region};
 use serde::{Deserialize, Serialize};
 
+use crate::version::ApiVersion;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecognizeAnswerSheetApiRequest {
-    pub template_id: String,
+    pub api_version: ApiVersion,
+    pub request_id: String,
+    pub template_ref: String,
     pub image_ref: String,
     pub options: RecognizeAnswerSheetApiOptions,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecognizeAnswerSheetApiOptions {
     pub save_marked_image: bool,
     pub save_normalized_image: bool,
     pub include_debug: bool,
-    pub review_confidence_threshold: f32,
+    pub review_confidence_threshold: f64,
+    pub ocr: RecognizeAnswerSheetOcrApiOptions,
 }
 
 impl Default for RecognizeAnswerSheetApiOptions {
@@ -23,11 +30,37 @@ impl Default for RecognizeAnswerSheetApiOptions {
             save_normalized_image: true,
             include_debug: false,
             review_confidence_threshold: 0.85,
+            ocr: RecognizeAnswerSheetOcrApiOptions::default(),
         }
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecognizeAnswerSheetOcrApiOptions {
+    pub mode: RecognizeAnswerSheetOcrApiMode,
+    pub required: bool,
+    pub regions: Vec<String>,
+}
+
+impl Default for RecognizeAnswerSheetOcrApiOptions {
+    fn default() -> Self {
+        Self {
+            mode: RecognizeAnswerSheetOcrApiMode::Disabled,
+            required: false,
+            regions: Vec::new(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RecognizeAnswerSheetOcrApiMode {
+    Disabled,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecognizeAnswerSheetApiResponse {
     pub status: String,
     pub template_id: String,
@@ -38,6 +71,7 @@ pub struct RecognizeAnswerSheetApiResponse {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecognizedImageRefs {
     pub source: String,
     pub normalized_image: Option<ImageArtifact>,
@@ -45,6 +79,7 @@ pub struct RecognizedImageRefs {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ApiFieldAnswer {
     pub field_label: String,
     pub selected: Vec<String>,
@@ -54,6 +89,7 @@ pub struct ApiFieldAnswer {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ApiBubbleEvidence {
     pub value: Option<String>,
     pub region: Region,
@@ -63,6 +99,7 @@ pub struct ApiBubbleEvidence {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ApiRecognitionQuality {
     pub page_size: Option<ImageSize>,
     pub global_threshold: Option<f32>,
@@ -78,7 +115,9 @@ mod tests {
     #[test]
     fn serializes_foundational_request_contract() {
         let request = RecognizeAnswerSheetApiRequest {
-            template_id: "standard-choice-sheet-v1".to_string(),
+            api_version: ApiVersion::V1,
+            request_id: "req-001".to_string(),
+            template_ref: "standard-choice-sheet-v1".to_string(),
             image_ref: "file://sheet.png".to_string(),
             options: RecognizeAnswerSheetApiOptions::default(),
         };

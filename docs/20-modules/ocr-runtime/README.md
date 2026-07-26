@@ -68,6 +68,44 @@ Recommended model directories:
 
 EduFusion production code never calls `franken_ocr::dist::pull`. Operators must provision model files out of band into an explicit path, an EduFusion registry root, or the upstream franken_ocr cache directory.
 
+Large model downloads should not use the default home cache when that filesystem is small. The upstream `franken_ocr pull` command currently installs into `$HOME/.cache/franken_ocr/models` on non-Windows platforms, so set `HOME` only for the maintenance command and keep Cargo's cache pinned separately:
+
+```bash
+MODEL_HOME=/Volumes/wdata/edufusion-model-cache
+mkdir -p "$MODEL_HOME"
+cd /Volumes/wdata/work/tech/franken_ocr
+
+HOME="$MODEL_HOME" \
+CARGO_HOME=/Volumes/wdata/rust/.cargo \
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH \
+  cargo run --locked -- pull unlimited-ocr --quant int8
+```
+
+That command installs the default int8 artifact under:
+
+```text
+/Volumes/wdata/edufusion-model-cache/.cache/franken_ocr/models
+```
+
+Point EduFusion at that directory for status checks or runtime configuration:
+
+```bash
+cd /Volumes/wdata/work/tech/edu-fusion
+
+EDUFUSION_OCR_MODEL_DIR=/Volumes/wdata/edufusion-model-cache/.cache/franken_ocr/models \
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH \
+  rtk cargo run -p ocr-runtime --features franken-ocr --example franken-model-status --locked -- \
+    unlimited-ocr int8
+```
+
+If the status reports `ready`, run the live OCR smoke test with the installed `.focrq` path:
+
+```bash
+EDUFUSION_FRANKEN_OCR_MODEL=/Volumes/wdata/edufusion-model-cache/.cache/franken_ocr/models/unlimited-ocr.int8.focrq \
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH \
+  rtk cargo test -p ocr-runtime --features franken-ocr --test franken_real_ocr --locked -- --ignored
+```
+
 Read-only status example:
 
 ```bash

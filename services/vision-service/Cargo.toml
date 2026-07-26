@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 axum = { workspace = true }
 fusion-api = { path = "../../crates/fusion-api", default-features = true }
+ocr-runtime = { path = "../../crates/ocr-runtime", features = ["franken-ocr"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

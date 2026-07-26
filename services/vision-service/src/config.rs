@@ -221,6 +221,18 @@ impl Default for OcrModelConfig {
     }
 }
 
+impl OcrModelConfig {
+    pub fn to_franken_deployment_config(&self) -> ocr_runtime::FrankenModelDeploymentConfig {
+        let mut deployment = ocr_runtime::FrankenModelDeploymentConfig::default();
+        deployment.explicit_roots = self.dirs.clone();
+        deployment.manifest_path = self.manifest_path.clone();
+        deployment.require_sha256 = self.require_sha256;
+        deployment.use_platform_defaults = self.use_platform_defaults;
+        deployment.use_upstream_cache_fallback = self.use_upstream_cache_fallback;
+        deployment
+    }
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FileConfig {

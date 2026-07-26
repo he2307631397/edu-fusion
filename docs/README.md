@@ -41,6 +41,7 @@ docs/
 - [Phase 1.8 Template Schema and Tooling Implementation Plan](superpowers/plans/2026-07-25-phase1-8-template-schema-tooling.md)
 - [Phase 1.9 API Integration Shell Design](superpowers/specs/2026-07-25-phase1-9-api-integration-shell-design.md)
 - [Phase 1.9 API Integration Shell Implementation Plan](superpowers/plans/2026-07-25-phase1-9-api-integration-shell.md)
+- [Phase 1.9 API Integration Shell Phase Summary](30-phases/phase1-9-api-integration-shell/design.md)
 - [Phase 2 OCR Runtime Boundary Design](superpowers/specs/2026-07-25-phase2-ocr-runtime-boundary-design.md)
 - [Phase 2 OCR Runtime Implementation Plan](superpowers/plans/2026-07-25-phase2-ocr-runtime.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
@@ -49,6 +50,8 @@ docs/
 
 - [OCR runtime boundary](20-modules/exam-runtime/ocr-boundary.md)
 - [Answer Sheet Engine](20-modules/answer-sheet-engine/README.md)
+- [fusion-api](20-modules/fusion-api/README.md)
+- [fusion-sdk](20-modules/fusion-sdk/README.md)
 
 ## 模块文档归属规则
 

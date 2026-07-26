@@ -1,3 +1,5 @@
+#![cfg(feature = "franken-ocr")]
+
 use std::path::PathBuf;
 
 use ocr_runtime::FrankenModelDeploymentConfig;

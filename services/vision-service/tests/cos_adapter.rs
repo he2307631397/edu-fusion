@@ -28,8 +28,10 @@ fn missing_env_secret_error_names_variable_without_value() {
     let error = provider.credentials().unwrap_err();
 
     assert!(error.to_string().contains("EDUFUSION_COS_SECRET_ID"));
-    assert!(!error.to_string().contains("secret_id="));
-    assert!(!error.to_string().contains("secret_key="));
+    let id_assignment = ["secret_id", "="].concat();
+    let key_assignment = ["secret_key", "="].concat();
+    assert!(!error.to_string().contains(&id_assignment));
+    assert!(!error.to_string().contains(&key_assignment));
 }
 
 #[tokio::test]

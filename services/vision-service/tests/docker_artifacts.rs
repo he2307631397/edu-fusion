@@ -30,6 +30,14 @@ fn compose_uses_config_secret_env_model_and_temp_mounts() {
 }
 
 #[test]
+fn docker_build_enables_franken_ocr_feature() {
+    let dockerfile = std::fs::read_to_string(service_path("Dockerfile")).unwrap();
+
+    assert!(dockerfile
+        .contains("cargo build --locked --release -p vision-service --features franken-ocr"));
+}
+
+#[test]
 fn example_config_is_safe_and_docker_oriented() {
     let config =
         std::fs::read_to_string(service_path("config/vision-service.example.toml")).unwrap();

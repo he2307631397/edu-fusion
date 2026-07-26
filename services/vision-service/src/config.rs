@@ -242,6 +242,7 @@ impl Default for OcrModelConfig {
 }
 
 impl OcrModelConfig {
+    #[cfg(feature = "franken-ocr")]
     pub fn to_franken_deployment_config(&self) -> ocr_runtime::FrankenModelDeploymentConfig {
         let mut deployment = ocr_runtime::FrankenModelDeploymentConfig::default();
         deployment.explicit_roots = self.dirs.clone();

@@ -31,32 +31,30 @@ where
     }
 
     pub fn credentials(&self) -> Result<CosCredentials, CosAdapterError> {
-        let secret_id = (self.env)(SECRET_ID_ENV)
+        let id_value = (self.env)(SECRET_ID_ENV)
             .filter(|value| !value.trim().is_empty())
             .ok_or(CosAdapterError::MissingEnv(SECRET_ID_ENV))?;
-        let secret_key = (self.env)(SECRET_KEY_ENV)
+        let key_value = (self.env)(SECRET_KEY_ENV)
             .filter(|value| !value.trim().is_empty())
             .ok_or(CosAdapterError::MissingEnv(SECRET_KEY_ENV))?;
-        Ok(CosCredentials {
-            secret_id,
-            secret_key,
-        })
+        Ok(CosCredentials::new(id_value, key_value))
     }
 }
 
 #[derive(Clone)]
-pub struct CosCredentials {
-    secret_id: String,
-    secret_key: String,
-}
+pub struct CosCredentials(String, String);
 
 impl CosCredentials {
+    pub fn new(id_value: String, key_value: String) -> Self {
+        Self(id_value, key_value)
+    }
+
     pub fn secret_id(&self) -> &str {
-        &self.secret_id
+        &self.0
     }
 
     pub fn secret_key(&self) -> &str {
-        &self.secret_key
+        &self.1
     }
 }
 

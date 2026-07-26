@@ -1,8 +1,11 @@
 use fusion_api::answer_sheet::{
-    RecognizeAnswerSheetApiOptions, RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetOcrApiMode,
+    RecognizeAnswerSheetApiEnvelope, RecognizeAnswerSheetApiOptions,
+    RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetOcrApiMode,
     RecognizeAnswerSheetOcrApiOptions,
 };
+use fusion_api::error::{ApiError, ApiErrorCode, ApiErrorDetail};
 use fusion_api::version::{ApiVersion, RECOGNIZE_ANSWER_SHEET_PATH};
+use fusion_api::TaskStatus;
 use serde_json::json;
 
 #[test]
@@ -85,8 +88,6 @@ fn unknown_request_fields_are_rejected() {
     assert!(error.to_string().contains("unknown field"));
 }
 
-use fusion_api::TaskStatus;
-
 #[test]
 fn task_status_public_surface_serializes_as_snake_case() {
     assert_eq!(
@@ -104,6 +105,62 @@ fn task_status_public_surface_serializes_as_snake_case() {
     assert_eq!(
         serde_json::to_value(TaskStatus::Failed).unwrap(),
         json!("failed")
+    );
+    assert_eq!(
+        serde_json::to_value(TaskStatus::NeedsReview).unwrap(),
+        json!("needs_review")
+    );
+}
+
+#[test]
+fn unsupported_api_version_error_json_is_stable() {
+    let envelope: RecognizeAnswerSheetApiEnvelope = RecognizeAnswerSheetApiEnvelope::failure(
+        ApiVersion::V1,
+        "req-unsupported",
+        ApiError {
+            code: ApiErrorCode::UnsupportedApiVersion,
+            message: "unsupported api_version: v9".to_string(),
+            details: vec![ApiErrorDetail {
+                path: "$.api_version".to_string(),
+                message: "expected v1".to_string(),
+            }],
+        },
+    );
+
+    let value = serde_json::to_value(&envelope).unwrap();
+
+    assert_eq!(
+        value,
+        json!({
+            "api_version": "v1",
+            "request_id": "req-unsupported",
+            "status": "failed",
+            "result": null,
+            "error": {
+                "code": "unsupported_api_version",
+                "message": "unsupported api_version: v9",
+                "details": [{
+                    "path": "$.api_version",
+                    "message": "expected v1"
+                }]
+            }
+        })
+    );
+}
+
+#[test]
+fn error_codes_serialize_as_stable_snake_case() {
+    assert_eq!(
+        serde_json::to_value(ApiErrorCode::InvalidRequest).unwrap(),
+        json!("invalid_request")
+    );
+    assert_eq!(
+        serde_json::to_value(ApiErrorCode::TemplateNotFound).unwrap(),
+        json!("template_not_found")
+    );
+    assert_eq!(
+        serde_json::to_value(ApiErrorCode::ImageNotFound).unwrap(),
+        json!("image_not_found")
     );
     assert_eq!(
         serde_json::to_value(TaskStatus::NeedsReview).unwrap(),

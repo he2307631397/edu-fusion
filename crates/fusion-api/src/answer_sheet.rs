@@ -1,7 +1,9 @@
 use fusion_core::{ImageArtifact, ImageSize, Region};
 use serde::{Deserialize, Serialize};
 
+use crate::error::ApiError;
 use crate::version::ApiVersion;
+use crate::TaskStatus;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -106,6 +108,59 @@ pub struct ApiRecognitionQuality {
     pub low_confidence_bubbles: usize,
     pub multi_marked_fields: Vec<String>,
     pub blank_fields: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecognizeAnswerSheetApiEnvelope {
+    pub api_version: ApiVersion,
+    pub request_id: String,
+    pub status: TaskStatus,
+    pub result: Option<RecognizeAnswerSheetApiResult>,
+    pub error: Option<ApiError>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecognizeAnswerSheetApiResult {
+    pub recognition_status: String,
+    pub template_id: String,
+    pub image: RecognizedImageRefs,
+    pub answers: Vec<ApiFieldAnswer>,
+    pub ocr_text: Vec<serde_json::Value>,
+    pub quality: ApiRecognitionQuality,
+    pub warnings: Vec<String>,
+}
+
+impl RecognizeAnswerSheetApiEnvelope {
+    pub fn success(
+        api_version: ApiVersion,
+        request_id: impl Into<String>,
+        status: TaskStatus,
+        result: RecognizeAnswerSheetApiResult,
+    ) -> Self {
+        Self {
+            api_version,
+            request_id: request_id.into(),
+            status,
+            result: Some(result),
+            error: None,
+        }
+    }
+
+    pub fn failure(
+        api_version: ApiVersion,
+        request_id: impl Into<String>,
+        error: ApiError,
+    ) -> Self {
+        Self {
+            api_version,
+            request_id: request_id.into(),
+            status: TaskStatus::Failed,
+            result: None,
+            error: Some(error),
+        }
+    }
 }
 
 #[cfg(test)]

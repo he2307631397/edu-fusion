@@ -1,0 +1,490 @@
+use crate::region_api::{
+    validate_region_batch_request, OmrLayoutRule, RegionBatchLimits, RegionBatchRegion,
+    RegionBatchRequest, RegionMethod, RegionRule,
+};
+use crate::region_image::{crop_gray_region, decode_source_image, encode_gray_png_bytes};
+use crate::region_rules::{resolve_region_rule, RegionRuleRegistry, RuleSource};
+use async_trait::async_trait;
+use fusion_core::{FusionError, FusionResult};
+use omr_engine::GrayImageBuffer;
+use serde::{Deserialize, Serialize};
+
+#[async_trait]
+pub trait RegionObjectStore: Clone + Send + Sync + 'static {
+    async fn get_object_bytes(&self, key: &str) -> Result<Vec<u8>, String>;
+    async fn put_object(&self, key: &str, bytes: &[u8]) -> Result<(), String>;
+}
+
+#[async_trait]
+pub trait RegionOcrRecognizer: Clone + Send + Sync + 'static {
+    async fn recognize_ocr(
+        &self,
+        region_id: &str,
+        profile: Option<&str>,
+        crop: &GrayImageBuffer,
+    ) -> Result<OcrRecognitionOutput, String>;
+}
+
+#[async_trait]
+pub trait RegionOmrRecognizer: Clone + Send + Sync + 'static {
+    async fn recognize_omr(
+        &self,
+        region_id: &str,
+        layout: &OmrLayoutRule,
+        crop: &GrayImageBuffer,
+    ) -> Result<OmrRecognitionOutput, String>;
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RegionRecognitionOptions {
+    pub archive_prefix: String,
+    pub limits: RegionBatchLimits,
+    pub allow_request_rules: bool,
+    pub prefer_request_rules: bool,
+}
+
+#[derive(Clone)]
+pub struct RegionRecognitionService<S, OCR, OMR> {
+    store: S,
+    registry: RegionRuleRegistry,
+    ocr: OCR,
+    omr: OMR,
+    options: RegionRecognitionOptions,
+}
+
+impl<S, OCR, OMR> RegionRecognitionService<S, OCR, OMR>
+where
+    S: RegionObjectStore,
+    OCR: RegionOcrRecognizer,
+    OMR: RegionOmrRecognizer,
+{
+    pub fn new(
+        store: S,
+        registry: RegionRuleRegistry,
+        ocr: OCR,
+        omr: OMR,
+        options: RegionRecognitionOptions,
+    ) -> Self {
+        Self {
+            store,
+            registry,
+            ocr,
+            omr,
+            options,
+        }
+    }
+
+    pub async fn recognize(
+        &self,
+        request: RegionBatchRequest,
+    ) -> FusionResult<RegionBatchResponse> {
+        validate_region_batch_request(&request, self.options.limits).map_err(|error| {
+            FusionError::invalid_input(format!("invalid region batch request: {error}"))
+        })?;
+
+        let mut sheets = Vec::with_capacity(request.sheets.len());
+        for sheet in &request.sheets {
+            let bytes = match self.store.get_object_bytes(&sheet.oss_key).await {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    sheets.push(RegionSheetResponse {
+                        sheet_id: sheet.sheet_id.clone(),
+                        business_id: sheet.business_id.clone(),
+                        status: SheetStatus::Failed,
+                        regions: Vec::new(),
+                        error: Some(RegionError::new(
+                            "image_read_failed",
+                            format!("source image could not be read: {error}"),
+                        )),
+                        warnings: Vec::new(),
+                    });
+                    continue;
+                }
+            };
+
+            let image = match decode_source_image(&bytes) {
+                Ok(image) => image,
+                Err(error) => {
+                    sheets.push(RegionSheetResponse {
+                        sheet_id: sheet.sheet_id.clone(),
+                        business_id: sheet.business_id.clone(),
+                        status: SheetStatus::Failed,
+                        regions: Vec::new(),
+                        error: Some(RegionError::new("image_decode_failed", error.to_string())),
+                        warnings: Vec::new(),
+                    });
+                    continue;
+                }
+            };
+
+            let mut regions = Vec::with_capacity(sheet.regions.len());
+            for region in &sheet.regions {
+                regions.push(
+                    self.recognize_region(&request, &sheet.sheet_id, region, &image)
+                        .await,
+                );
+            }
+            let status = sheet_status(&regions);
+            sheets.push(RegionSheetResponse {
+                sheet_id: sheet.sheet_id.clone(),
+                business_id: sheet.business_id.clone(),
+                status,
+                regions,
+                error: None,
+                warnings: Vec::new(),
+            });
+        }
+
+        let status = batch_status(&sheets);
+        Ok(RegionBatchResponse {
+            request_id: request.request_id,
+            template_id: request.template_id,
+            status,
+            sheets,
+            warnings: Vec::new(),
+        })
+    }
+
+    async fn recognize_region(
+        &self,
+        request: &RegionBatchRequest,
+        sheet_id: &str,
+        region: &RegionBatchRegion,
+        image: &GrayImageBuffer,
+    ) -> RegionRecognitionResult {
+        let request_rule = request
+            .recognition_rules
+            .as_ref()
+            .and_then(|rules| rules.get(&region.region_type));
+        let resolved = match resolve_region_rule(
+            &request.template_id,
+            &region.region_type,
+            request_rule,
+            &self.registry,
+            self.options.allow_request_rules,
+            self.options.prefer_request_rules,
+        ) {
+            Ok(resolved) => resolved,
+            Err(error) => return failed_region(region, error.code(), error.to_string()),
+        };
+
+        let crop = match crop_gray_region(image, region.region) {
+            Ok(crop) => crop,
+            Err(error) => return failed_region(region, "invalid_region_crop", error.to_string()),
+        };
+        let png = match encode_gray_png_bytes(&crop) {
+            Ok(png) => png,
+            Err(error) => return failed_region(region, "crop_encode_failed", error.to_string()),
+        };
+        let archive_key = archive_key(
+            &self.options.archive_prefix,
+            &request.request_id,
+            &request.template_id,
+            sheet_id,
+            &region.region_id,
+        );
+        if let Err(error) = self.store.put_object(&archive_key, &png).await {
+            return failed_region(
+                region,
+                "archive_upload_failed",
+                format!("crop archive could not be uploaded: {error}"),
+            );
+        }
+
+        match resolved.rule.method() {
+            RegionMethod::Ocr => {
+                self.recognize_ocr(region, resolved.rule, resolved.source, archive_key, &crop)
+                    .await
+            }
+            RegionMethod::Omr => {
+                self.recognize_omr(region, resolved.rule, resolved.source, archive_key, &crop)
+                    .await
+            }
+        }
+    }
+
+    async fn recognize_ocr(
+        &self,
+        region: &RegionBatchRegion,
+        rule: RegionRule,
+        source: RuleSource,
+        archive_key: String,
+        crop: &GrayImageBuffer,
+    ) -> RegionRecognitionResult {
+        match self
+            .ocr
+            .recognize_ocr(&region.region_id, rule.ocr_profile.as_deref(), crop)
+            .await
+        {
+            Ok(output) => succeeded_region(region, source, archive_key, Some(output), None),
+            Err(error) => failed_region(region, "ocr_failed", error),
+        }
+    }
+
+    async fn recognize_omr(
+        &self,
+        region: &RegionBatchRegion,
+        rule: RegionRule,
+        source: RuleSource,
+        archive_key: String,
+        crop: &GrayImageBuffer,
+    ) -> RegionRecognitionResult {
+        let Some(layout) = rule.layout.as_ref() else {
+            return failed_region(region, "invalid_omr_rule", "OMR rule is missing layout");
+        };
+        match self
+            .omr
+            .recognize_omr(&region.region_id, layout, crop)
+            .await
+        {
+            Ok(output) => succeeded_region(region, source, archive_key, None, Some(output)),
+            Err(error) => failed_region(region, "omr_failed", error),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RegionBatchResponse {
+    pub request_id: String,
+    pub template_id: String,
+    pub status: BatchStatus,
+    pub sheets: Vec<RegionSheetResponse>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<RegionWarning>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RegionSheetResponse {
+    pub sheet_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub business_id: Option<String>,
+    pub status: SheetStatus,
+    pub regions: Vec<RegionRecognitionResult>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<RegionError>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<RegionWarning>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RegionRecognitionResult {
+    pub region_id: String,
+    pub region_type: String,
+    pub method: RegionMethod,
+    pub status: RegionStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archive: Option<RegionArchiveRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ocr: Option<OcrRecognitionOutput>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub omr: Option<OmrRecognitionOutput>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<RegionError>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<RegionWarning>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RegionArchiveRef {
+    pub artifact_type: RegionArchiveArtifactType,
+    pub oss_key: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RegionArchiveArtifactType {
+    CropPng,
+}
+
+impl RegionArchiveArtifactType {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CropPng => "crop_png",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OcrRecognitionOutput {
+    pub text: String,
+    pub confidence: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OmrRecognitionOutput {
+    pub answers: Vec<String>,
+    pub confidence: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegionError {
+    pub code: String,
+    pub message: String,
+}
+
+impl RegionError {
+    pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegionWarning {
+    pub code: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BatchStatus {
+    Succeeded,
+    PartialSucceeded,
+    Failed,
+}
+
+impl BatchStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Succeeded => "succeeded",
+            Self::PartialSucceeded => "partial_succeeded",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SheetStatus {
+    Succeeded,
+    PartialSucceeded,
+    Failed,
+}
+
+impl SheetStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Succeeded => "succeeded",
+            Self::PartialSucceeded => "partial_succeeded",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RegionStatus {
+    Succeeded,
+    Failed,
+}
+
+impl RegionStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Succeeded => "succeeded",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+fn succeeded_region(
+    region: &RegionBatchRegion,
+    source: RuleSource,
+    archive_key: String,
+    ocr: Option<OcrRecognitionOutput>,
+    omr: Option<OmrRecognitionOutput>,
+) -> RegionRecognitionResult {
+    RegionRecognitionResult {
+        region_id: region.region_id.clone(),
+        region_type: region.region_type.clone(),
+        method: region.method,
+        status: RegionStatus::Succeeded,
+        rule_source: Some(rule_source_str(source).to_string()),
+        archive: Some(RegionArchiveRef {
+            artifact_type: RegionArchiveArtifactType::CropPng,
+            oss_key: archive_key,
+        }),
+        ocr,
+        omr,
+        error: None,
+        warnings: Vec::new(),
+    }
+}
+
+fn failed_region(
+    region: &RegionBatchRegion,
+    code: impl Into<String>,
+    message: impl Into<String>,
+) -> RegionRecognitionResult {
+    RegionRecognitionResult {
+        region_id: region.region_id.clone(),
+        region_type: region.region_type.clone(),
+        method: region.method,
+        status: RegionStatus::Failed,
+        rule_source: None,
+        archive: None,
+        ocr: None,
+        omr: None,
+        error: Some(RegionError::new(code, message)),
+        warnings: Vec::new(),
+    }
+}
+
+fn sheet_status(regions: &[RegionRecognitionResult]) -> SheetStatus {
+    let succeeded = regions
+        .iter()
+        .filter(|region| region.status == RegionStatus::Succeeded)
+        .count();
+    match (succeeded, regions.len()) {
+        (_, 0) => SheetStatus::Failed,
+        (0, _) => SheetStatus::Failed,
+        (successes, total) if successes == total => SheetStatus::Succeeded,
+        _ => SheetStatus::PartialSucceeded,
+    }
+}
+
+fn batch_status(sheets: &[RegionSheetResponse]) -> BatchStatus {
+    if sheets.is_empty() {
+        return BatchStatus::Failed;
+    }
+    let succeeded = sheets
+        .iter()
+        .filter(|sheet| sheet.status == SheetStatus::Succeeded)
+        .count();
+    if succeeded == sheets.len() {
+        return BatchStatus::Succeeded;
+    }
+    if sheets
+        .iter()
+        .any(|sheet| sheet.status != SheetStatus::Failed)
+    {
+        return BatchStatus::PartialSucceeded;
+    }
+    BatchStatus::Failed
+}
+
+fn rule_source_str(source: RuleSource) -> &'static str {
+    match source {
+        RuleSource::Request => "request",
+        RuleSource::Registry => "registry",
+    }
+}
+
+fn archive_key(
+    prefix: &str,
+    request_id: &str,
+    template_id: &str,
+    sheet_id: &str,
+    region_id: &str,
+) -> String {
+    let prefix = prefix.trim_matches('/');
+    if prefix.is_empty() {
+        format!("{request_id}/{template_id}/{sheet_id}/{region_id}.png")
+    } else {
+        format!("{prefix}/{request_id}/{template_id}/{sheet_id}/{region_id}.png")
+    }
+}

@@ -12,6 +12,14 @@ fn api_version_serializes_as_v1() {
 }
 
 #[test]
+fn api_version_remains_available_at_crate_root() {
+    assert_eq!(
+        serde_json::to_value(fusion_api::ApiVersion::V1).unwrap(),
+        json!("v1")
+    );
+}
+
+#[test]
 fn canonical_recognition_request_json_is_stable() {
     let request = RecognizeAnswerSheetApiRequest {
         api_version: ApiVersion::V1,

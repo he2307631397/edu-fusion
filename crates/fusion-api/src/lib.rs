@@ -3,6 +3,8 @@
 pub mod answer_sheet;
 pub mod version;
 
+pub use version::ApiVersion;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TaskStatus {

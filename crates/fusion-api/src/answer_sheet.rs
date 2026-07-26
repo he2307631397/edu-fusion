@@ -1,4 +1,4 @@
-use fusion_core::{ImageArtifact, ImageSize, Region};
+use fusion_core::{Confidence, EvidenceMetric, ImageArtifact, ImageSize, Region};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ApiError;
@@ -163,33 +163,20 @@ impl RecognizeAnswerSheetApiEnvelope {
     }
 }
 
+/// Maps the in-process answer-sheet runtime result into the versioned public API envelope.
+///
+/// This adapter belongs to the API integration shell. It intentionally depends on the
+/// runtime crate here so transport layers can share one stable JSON projection without
+/// adding runtime dependencies to `fusion-sdk`.
 pub fn map_answer_sheet_runtime_result(
     api_version: ApiVersion,
     request_id: impl Into<String>,
     result: exam_runtime::answer_sheet::AnswerSheetRecognitionResult,
 ) -> RecognizeAnswerSheetApiEnvelope {
-    let status = match result.status {
-        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::Recognized
-        | exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::RecognizedWithWarnings => {
-            TaskStatus::Succeeded
-        }
-        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::NeedsReview => {
-            TaskStatus::NeedsReview
-        }
-        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::Failed
-        | exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::TemplateMismatch
-        | exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::MarkerNotFound => {
-            TaskStatus::Failed
-        }
-    };
-
-    let recognition_status = serde_json::to_value(&result.status)
-        .ok()
-        .and_then(|value| value.as_str().map(str::to_string))
-        .unwrap_or_else(|| "failed".to_string());
+    let (status, recognition_status) = map_runtime_status(result.status);
 
     let api_result = RecognizeAnswerSheetApiResult {
-        recognition_status,
+        recognition_status: recognition_status.to_string(),
         template_id: result.template_id,
         image: RecognizedImageRefs {
             source: result
@@ -206,28 +193,17 @@ pub fn map_answer_sheet_runtime_result(
             .map(|answer| ApiFieldAnswer {
                 field_label: answer.field_label,
                 selected: answer.selected,
-                status: serde_json::to_value(&answer.status)
-                    .ok()
-                    .and_then(|value| value.as_str().map(str::to_string))
-                    .unwrap_or_else(|| "needs_review".to_string()),
-                confidence: answer.confidence.value(),
+                status: map_field_answer_status(answer.status).to_string(),
+                confidence: confidence_value(answer.confidence),
                 evidence: answer
                     .evidence
                     .into_iter()
                     .map(|evidence| ApiBubbleEvidence {
                         value: None,
                         region: evidence.region,
-                        mean_gray: evidence
-                            .metrics
-                            .iter()
-                            .find(|metric| metric.name == "mean_gray")
-                            .map(|metric| metric.value),
-                        threshold: evidence
-                            .metrics
-                            .iter()
-                            .find(|metric| metric.name == "threshold")
-                            .map(|metric| metric.value),
-                        confidence: evidence.confidence.value(),
+                        mean_gray: metric_value(&evidence.metrics, "mean_gray"),
+                        threshold: metric_value(&evidence.metrics, "threshold"),
+                        confidence: confidence_value(evidence.confidence),
                     })
                     .collect(),
             })
@@ -246,9 +222,60 @@ pub fn map_answer_sheet_runtime_result(
     RecognizeAnswerSheetApiEnvelope::success(api_version, request_id, status, api_result)
 }
 
+fn map_runtime_status(
+    status: exam_runtime::answer_sheet::AnswerSheetRecognitionStatus,
+) -> (TaskStatus, &'static str) {
+    match status {
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::Recognized => {
+            (TaskStatus::Succeeded, "recognized")
+        }
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::RecognizedWithWarnings => {
+            (TaskStatus::Succeeded, "recognized_with_warnings")
+        }
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::NeedsReview => {
+            (TaskStatus::NeedsReview, "needs_review")
+        }
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::TemplateMismatch => {
+            (TaskStatus::Failed, "template_mismatch")
+        }
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::MarkerNotFound => {
+            (TaskStatus::Failed, "marker_not_found")
+        }
+        exam_runtime::answer_sheet::AnswerSheetRecognitionStatus::Failed => {
+            (TaskStatus::Failed, "failed")
+        }
+    }
+}
+
+fn map_field_answer_status(
+    status: answer_sheet_engine::aggregate::FieldAnswerStatus,
+) -> &'static str {
+    match status {
+        answer_sheet_engine::aggregate::FieldAnswerStatus::Recognized => "recognized",
+        answer_sheet_engine::aggregate::FieldAnswerStatus::Blank => "blank",
+        answer_sheet_engine::aggregate::FieldAnswerStatus::MultipleMarked => "multiple_marked",
+        answer_sheet_engine::aggregate::FieldAnswerStatus::Ambiguous => "ambiguous",
+        answer_sheet_engine::aggregate::FieldAnswerStatus::NeedsReview => "needs_review",
+    }
+}
+
+fn metric_value(metrics: &[EvidenceMetric], name: &str) -> Option<f32> {
+    metrics
+        .iter()
+        .find(|metric| metric.name == name)
+        .map(|metric| metric.value)
+}
+
+fn confidence_value(confidence: Confidence) -> f32 {
+    confidence.value()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use answer_sheet_engine::aggregate::FieldAnswerStatus;
+    use exam_runtime::answer_sheet::AnswerSheetRecognitionStatus;
+    use fusion_core::{Confidence, EvidenceMetric};
 
     #[test]
     fn serializes_foundational_request_contract() {
@@ -262,5 +289,81 @@ mod tests {
         let json = serde_json::to_string(&request).expect("serialize request");
         assert!(json.contains("standard-choice-sheet-v1"));
         assert!(json.contains("review_confidence_threshold"));
+    }
+
+    #[test]
+    fn runtime_status_mapping_is_explicit_and_stable() {
+        assert_eq!(
+            map_runtime_status(AnswerSheetRecognitionStatus::Recognized),
+            (TaskStatus::Succeeded, "recognized")
+        );
+        assert_eq!(
+            map_runtime_status(AnswerSheetRecognitionStatus::RecognizedWithWarnings),
+            (TaskStatus::Succeeded, "recognized_with_warnings")
+        );
+        assert_eq!(
+            map_runtime_status(AnswerSheetRecognitionStatus::NeedsReview),
+            (TaskStatus::NeedsReview, "needs_review")
+        );
+        assert_eq!(
+            map_runtime_status(AnswerSheetRecognitionStatus::TemplateMismatch),
+            (TaskStatus::Failed, "template_mismatch")
+        );
+        assert_eq!(
+            map_runtime_status(AnswerSheetRecognitionStatus::MarkerNotFound),
+            (TaskStatus::Failed, "marker_not_found")
+        );
+        assert_eq!(
+            map_runtime_status(AnswerSheetRecognitionStatus::Failed),
+            (TaskStatus::Failed, "failed")
+        );
+    }
+
+    #[test]
+    fn field_answer_status_mapping_is_explicit_and_stable() {
+        assert_eq!(
+            map_field_answer_status(FieldAnswerStatus::Recognized),
+            "recognized"
+        );
+        assert_eq!(map_field_answer_status(FieldAnswerStatus::Blank), "blank");
+        assert_eq!(
+            map_field_answer_status(FieldAnswerStatus::MultipleMarked),
+            "multiple_marked"
+        );
+        assert_eq!(
+            map_field_answer_status(FieldAnswerStatus::Ambiguous),
+            "ambiguous"
+        );
+        assert_eq!(
+            map_field_answer_status(FieldAnswerStatus::NeedsReview),
+            "needs_review"
+        );
+    }
+
+    #[test]
+    fn evidence_metric_mapping_uses_named_metrics_only() {
+        let metrics = vec![
+            EvidenceMetric {
+                name: "distance_from_threshold".to_string(),
+                value: 8.0,
+            },
+            EvidenceMetric {
+                name: "mean_gray".to_string(),
+                value: 42.0,
+            },
+            EvidenceMetric {
+                name: "threshold".to_string(),
+                value: 100.0,
+            },
+        ];
+
+        assert_eq!(metric_value(&metrics, "mean_gray"), Some(42.0));
+        assert_eq!(metric_value(&metrics, "threshold"), Some(100.0));
+        assert_eq!(metric_value(&metrics, "missing"), None);
+    }
+
+    #[test]
+    fn confidence_mapping_uses_core_confidence_value() {
+        assert_eq!(confidence_value(Confidence::new(0.42).unwrap()), 0.42);
     }
 }

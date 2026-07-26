@@ -8,7 +8,9 @@ use fusion_api::answer_sheet::{
 use fusion_api::error::{ApiError, ApiErrorCode, ApiErrorDetail};
 use fusion_api::version::{ApiVersion, RECOGNIZE_ANSWER_SHEET_PATH};
 use fusion_api::TaskStatus;
-use fusion_core::{Confidence, Evidence, EvidenceType, ImageArtifact, ImageArtifactType, Region};
+use fusion_core::{
+    Confidence, Evidence, EvidenceMetric, EvidenceType, ImageArtifact, ImageArtifactType, Region,
+};
 use serde_json::json;
 
 #[test]
@@ -216,4 +218,86 @@ fn runtime_success_maps_to_stable_api_result_json() {
     assert_eq!(value["result"]["answers"][0]["field_label"], json!("q1"));
     assert_eq!(value["result"]["answers"][0]["selected"], json!(["A"]));
     assert_eq!(value["result"]["ocr_text"], json!([]));
+}
+
+#[test]
+fn runtime_mapper_locks_status_defaults_warnings_and_metrics_json() {
+    let runtime = AnswerSheetRecognitionResult {
+        status: AnswerSheetRecognitionStatus::NeedsReview,
+        template_id: "template-v1".to_string(),
+        answers: vec![FieldAnswer {
+            field_label: "q2".to_string(),
+            selected: Vec::new(),
+            status: FieldAnswerStatus::MultipleMarked,
+            confidence: Confidence::new(0.5).unwrap(),
+            evidence: vec![Evidence {
+                page: 1,
+                region: Region {
+                    x: 10.0,
+                    y: 20.0,
+                    width: 30.0,
+                    height: 40.0,
+                },
+                confidence: Confidence::new(0.75).unwrap(),
+                evidence_type: EvidenceType::BubbleRoi,
+                metrics: vec![
+                    EvidenceMetric {
+                        name: "mean_gray".to_string(),
+                        value: 42.0,
+                    },
+                    EvidenceMetric {
+                        name: "threshold".to_string(),
+                        value: 100.0,
+                    },
+                ],
+            }],
+        }],
+        source_image: None,
+        normalized_image: None,
+        marked_image: None,
+        warnings: vec!["low confidence bubble".to_string()],
+    };
+
+    let envelope = map_answer_sheet_runtime_result(ApiVersion::V1, "req-review", runtime);
+    let value = serde_json::to_value(&envelope).unwrap();
+
+    assert_eq!(value["status"], json!("needs_review"));
+    assert_eq!(value["result"]["recognition_status"], json!("needs_review"));
+    assert_eq!(value["result"]["image"]["source"], json!(""));
+    assert_eq!(
+        value["result"]["answers"][0]["status"],
+        json!("multiple_marked")
+    );
+    assert_eq!(value["result"]["answers"][0]["confidence"], json!(0.5));
+    assert_eq!(
+        value["result"]["answers"][0]["evidence"][0]["mean_gray"],
+        json!(42.0)
+    );
+    assert_eq!(
+        value["result"]["answers"][0]["evidence"][0]["threshold"],
+        json!(100.0)
+    );
+    assert_eq!(
+        value["result"]["answers"][0]["evidence"][0]["confidence"],
+        json!(0.75)
+    );
+    assert_eq!(
+        value["result"]["answers"][0]["evidence"][0]["value"],
+        json!(null)
+    );
+    assert_eq!(value["result"]["ocr_text"], json!([]));
+    assert_eq!(
+        value["result"]["warnings"],
+        json!(["low confidence bubble"])
+    );
+    assert_eq!(
+        value["result"]["quality"],
+        json!({
+            "page_size": null,
+            "global_threshold": null,
+            "low_confidence_bubbles": 0,
+            "multi_marked_fields": [],
+            "blank_fields": []
+        })
+    );
 }

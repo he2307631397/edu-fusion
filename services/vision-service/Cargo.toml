@@ -15,6 +15,9 @@ async-trait = { workspace = true }
 axum = { workspace = true }
 cos-rust-sdk = { workspace = true }
 fusion-api = { path = "../../crates/fusion-api", default-features = true }
+fusion-core = { path = "../../crates/fusion-core" }
+image = { workspace = true }
+omr-engine = { path = "../../crates/omr-engine" }
 ocr-runtime = { path = "../../crates/ocr-runtime" }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -4,5 +4,6 @@ pub mod config;
 pub mod cos;
 pub mod error;
 pub mod region_api;
+pub mod region_image;
 pub mod region_rules;
 pub mod server;

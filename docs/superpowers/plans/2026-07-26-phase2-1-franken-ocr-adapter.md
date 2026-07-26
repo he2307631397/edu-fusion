@@ -201,7 +201,7 @@ franken-ocr = ["dep:franken_ocr", "dep:image", "dep:sha2"]
 [dependencies]
 fusion-core = { path = "../fusion-core" }
 serde = { workspace = true }
-franken_ocr = { path = "../../../../../franken_ocr", optional = true }
+franken_ocr = { path = "../../../franken_ocr", optional = true }
 image = { workspace = true, optional = true }
 sha2 = { version = "0.10", optional = true }
 ```
@@ -547,7 +547,7 @@ default = []
 franken-ocr = ["dep:image", "dep:serde_json", "dep:sha2", "dep:franken_ocr"]
 
 [dependencies]
-franken_ocr = { path = "../../../../franken_ocr", optional = true }
+franken_ocr = { path = "../../../franken_ocr", optional = true }
 ```
 
 This dependency is non-default. Because Cargo only honors `[patch.crates-io]` entries from the root manifest, EduFusion may add a root patch for the sibling `asupersync` checkout if the local `franken_ocr` stack requires it. That patch must be documented, must remain inert for default EduFusion builds, and must not replace EduFusion's non-default feature boundary. Do not modify the sibling `franken_ocr`, `frankentorch`, `frankensqlite`, or `asupersync` repositories.

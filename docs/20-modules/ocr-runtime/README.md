@@ -26,10 +26,10 @@
 The optional `franken-ocr` feature adds a non-default local path dependency on the sibling checkout at `/Volumes/wdata/work/tech/franken_ocr` through:
 
 ```toml
-franken_ocr = { path = "../../../../../franken_ocr", optional = true }
+franken_ocr = { path = "../../../franken_ocr", optional = true }
 ```
 
-This source checkout must exist beside the EduFusion repository/worktree layout. The workspace root includes an EduFusion-owned `[patch.crates-io] asupersync = { path = "../../../asupersync" }` because Cargo only honors patches from the root manifest, not from the transitive `franken_ocr` path dependency. The patch is required only when the non-default `franken-ocr` feature pulls the local franken_ocr/frankensqlite stack and remains inert for default EduFusion builds.
+This source checkout must exist beside the main EduFusion repository checkout. The workspace root includes an EduFusion-owned `[patch.crates-io] asupersync = { path = "../asupersync" }` because Cargo only honors patches from the root manifest, not from the transitive `franken_ocr` path dependency. The patch is required only when the non-default `franken-ocr` feature pulls the local franken_ocr/frankensqlite stack and remains inert for default EduFusion builds.
 
 `exam-runtime` may compose OMR and OCR outputs by converting normalized images into `ocr-runtime::OcrImage` requests and calling an explicit `OcrBackend`.
 

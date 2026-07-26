@@ -45,7 +45,7 @@ pdfium-bundled = { version = "0.1.1+pdfium-7881", default-features = false }
 # the sibling asupersync API. This patch is inert for default EduFusion builds
 # because no default crate depends on asupersync.
 [patch.crates-io]
-asupersync = { path = "../../../asupersync" }
+asupersync = { path = "../asupersync" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

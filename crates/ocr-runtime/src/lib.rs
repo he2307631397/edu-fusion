@@ -1,10 +1,17 @@
 //! Lightweight OCR runtime boundary.
 
 pub mod backend;
+#[cfg(feature = "franken-ocr")]
+pub mod models;
 pub mod types;
 
 pub use backend::{NoopOcrBackend, OcrBackend, StaticFixtureOcrBackend, StaticFixtureText};
 use fusion_core::{FusionError, FusionResult};
+#[cfg(feature = "franken-ocr")]
+pub use models::{
+    FrankenModelFile, FrankenModelRegistry, FrankenModelRegistryConfig, FrankenModelStatus,
+    FrankenModelVerification,
+};
 use std::collections::BTreeSet;
 pub use types::{
     OcrError, OcrEvidence, OcrImage, OcrImageArtifact, OcrImageArtifactType, OcrOptions, OcrRegion,

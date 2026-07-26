@@ -7,11 +7,12 @@ repository.workspace = true
 
 [features]
 default = []
-franken-ocr = ["dep:image", "dep:sha2"]
+franken-ocr = ["dep:image", "dep:serde_json", "dep:sha2"]
 
 [dependencies]
 fusion-core = { path = "../fusion-core" }
 serde = { workspace = true }
+serde_json = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
 sha2 = { version = "0.10", optional = true }
 

@@ -1,4 +1,7 @@
 use fusion_core::{FusionError, FusionResult};
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use std::fs;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -62,11 +65,15 @@ impl FrankenModelRegistry {
     }
 
     pub fn status(&self, model_id: &str, quant: &str) -> FrankenModelStatus {
-        let filename = default_filename(model_id, quant);
+        let manifest_entry = self.manifest_entry(model_id, quant);
+        let filename = manifest_entry
+            .as_ref()
+            .map(|entry| entry.file.filename.clone())
+            .unwrap_or_else(|| default_filename(model_id, quant));
         for root in &self.config.roots {
             let path = root.join(&filename);
             if path.exists() {
-                return FrankenModelStatus::Ready(model_file(model_id, quant, path));
+                return self.verify_model_file(model_id, quant, path, manifest_entry.as_ref());
             }
         }
         FrankenModelStatus::Missing {
@@ -86,6 +93,118 @@ impl FrankenModelRegistry {
         }
         Ok(model_file("explicit", "unknown", path.to_path_buf()))
     }
+
+    fn manifest_entry(&self, model_id: &str, quant: &str) -> Option<ManifestEntry> {
+        let manifest_path = self.config.manifest_path.as_ref()?;
+        let manifest = fs::read_to_string(manifest_path).ok()?;
+        let manifest: FrankenModelManifest = serde_json::from_str(&manifest).ok()?;
+        let model = manifest
+            .models
+            .into_iter()
+            .find(|model| model.model == model_id)?;
+        let file = model.quants.get(quant)?.focrq.clone();
+        Some(ManifestEntry {
+            file,
+            license_notice: model.license_notice,
+        })
+    }
+
+    fn verify_model_file(
+        &self,
+        model_id: &str,
+        quant: &str,
+        path: PathBuf,
+        manifest_entry: Option<&ManifestEntry>,
+    ) -> FrankenModelStatus {
+        let Some(manifest_entry) = manifest_entry else {
+            if self.config.require_sha256 {
+                return FrankenModelStatus::Invalid {
+                    path,
+                    reason: "sha256 verification required but no manifest entry".to_string(),
+                };
+            }
+            return FrankenModelStatus::Ready(model_file(model_id, quant, path));
+        };
+
+        let actual_size = match fs::metadata(&path) {
+            Ok(metadata) => metadata.len(),
+            Err(error) => {
+                return FrankenModelStatus::Invalid {
+                    path,
+                    reason: format!("metadata error: {error}"),
+                }
+            }
+        };
+        if actual_size != manifest_entry.file.size {
+            return FrankenModelStatus::Invalid {
+                path,
+                reason: "size mismatch".to_string(),
+            };
+        }
+
+        if self.config.require_sha256 {
+            let actual_sha256 = match sha256_file(&path) {
+                Ok(value) => value,
+                Err(error) => {
+                    return FrankenModelStatus::Invalid {
+                        path,
+                        reason: format!("sha256 error: {error}"),
+                    }
+                }
+            };
+            if actual_sha256 != manifest_entry.file.sha256 {
+                return FrankenModelStatus::Invalid {
+                    path,
+                    reason: "sha256 mismatch".to_string(),
+                };
+            }
+            return FrankenModelStatus::Ready(FrankenModelFile {
+                expected_sha256: Some(manifest_entry.file.sha256.clone()),
+                expected_size_bytes: Some(manifest_entry.file.size),
+                license_notice: manifest_entry.license_notice.clone(),
+                verification: FrankenModelVerification::VerifiedSha256,
+                ..model_file(model_id, quant, path)
+            });
+        }
+
+        FrankenModelStatus::Ready(FrankenModelFile {
+            expected_sha256: Some(manifest_entry.file.sha256.clone()),
+            expected_size_bytes: Some(manifest_entry.file.size),
+            license_notice: manifest_entry.license_notice.clone(),
+            verification: FrankenModelVerification::VerifiedSizeOnly,
+            ..model_file(model_id, quant, path)
+        })
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct FrankenModelManifest {
+    models: Vec<ManifestModel>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct ManifestModel {
+    model: String,
+    license_notice: Option<String>,
+    quants: std::collections::BTreeMap<String, ManifestQuant>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct ManifestQuant {
+    focrq: ManifestFile,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct ManifestFile {
+    filename: String,
+    size: u64,
+    sha256: String,
+}
+
+#[derive(Debug, Clone)]
+struct ManifestEntry {
+    file: ManifestFile,
+    license_notice: Option<String>,
 }
 
 fn model_file(model_id: &str, quant: &str, path: PathBuf) -> FrankenModelFile {
@@ -127,4 +246,14 @@ fn default_model_roots() -> Vec<PathBuf> {
         );
     }
     roots
+}
+
+fn sha256_file(path: &Path) -> FusionResult<String> {
+    let bytes = fs::read(path).map_err(|error| {
+        FusionError::invalid_input(format!(
+            "could not read OCR model for sha256 verification at {}: {error}",
+            path.display()
+        ))
+    })?;
+    Ok(format!("{:x}", Sha256::digest(bytes)))
 }

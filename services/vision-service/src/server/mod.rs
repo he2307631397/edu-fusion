@@ -6,13 +6,17 @@ use axum::routing::{get, post};
 use axum::Router;
 use fusion_api::version::RECOGNIZE_ANSWER_SHEET_PATH;
 use omr_engine::GrayImageBuffer;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::net::TcpListener;
 
-use crate::config::HttpConfig;
+use crate::config::{RegionRecognitionConfig, ServiceConfig};
+use crate::cos::ProcessCosObjectStore;
 use crate::region_api::{OmrLayoutRule, RegionBatchLimits};
 use crate::region_recognition::{
     OcrRecognitionOutput, OmrRecognitionOutput, RegionObjectStore, RegionOcrRecognizer,
     RegionOmrRecognizer, RegionRecognitionOptions, RegionRecognitionService,
+    SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX,
 };
 use crate::region_rules::RegionRuleRegistry;
 
@@ -20,6 +24,12 @@ pub const RECOGNIZE_ANSWER_SHEET_REGIONS_PATH: &str = "/v1/answer-sheet-regions:
 
 pub fn build_router() -> Router {
     build_router_with_region_recognition(default_region_recognition_service())
+}
+
+pub fn build_router_from_config(config: ServiceConfig) -> Result<Router, String> {
+    Ok(build_router_with_region_recognition(
+        configured_region_recognition_service(config)?,
+    ))
 }
 
 pub fn build_router_with_region_recognition<S, OCR, OMR>(
@@ -44,12 +54,12 @@ where
 }
 
 fn default_region_recognition_service() -> RegionRecognitionService<
-    DisabledRegionObjectStore,
+    ConfiguredRegionObjectStore,
     DisabledRegionOcrRecognizer,
     DisabledRegionOmrRecognizer,
 > {
     RegionRecognitionService::new(
-        DisabledRegionObjectStore,
+        ConfiguredRegionObjectStore::Disabled,
         RegionRuleRegistry::empty(),
         DisabledRegionOcrRecognizer,
         DisabledRegionOmrRecognizer,
@@ -58,12 +68,160 @@ fn default_region_recognition_service() -> RegionRecognitionService<
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
         },
     )
 }
 
+fn configured_region_recognition_service(
+    config: ServiceConfig,
+) -> Result<
+    RegionRecognitionService<
+        ConfiguredRegionObjectStore,
+        DisabledRegionOcrRecognizer,
+        DisabledRegionOmrRecognizer,
+    >,
+    String,
+> {
+    let registry = if let Some(path) = &config.region_recognition.rule_registry_path {
+        let text = std::fs::read_to_string(path).map_err(|error| {
+            format!(
+                "failed to read region rule registry {}: {error}",
+                path.display()
+            )
+        })?;
+        RegionRuleRegistry::from_toml_str(&text).map_err(|error| {
+            format!(
+                "failed to parse region rule registry {}: {error}",
+                path.display()
+            )
+        })?
+    } else {
+        RegionRuleRegistry::empty()
+    };
+    let store = if config.region_recognition.enabled {
+        if !config.cos.enabled {
+            return Err(
+                "cos.enabled must be true when region_recognition.enabled = true".to_string(),
+            );
+        }
+        ConfiguredRegionObjectStore::Process {
+            store: ProcessCosObjectStore::from_process_env(config.cos.clone())
+                .map_err(|error| error.to_string())?,
+            temp_dir: config.region_recognition.temp_dir.clone(),
+            max_source_image_bytes: config.region_recognition.max_source_image_bytes_in_memory,
+        }
+    } else {
+        ConfiguredRegionObjectStore::Disabled
+    };
+
+    Ok(RegionRecognitionService::new(
+        store,
+        registry,
+        DisabledRegionOcrRecognizer,
+        DisabledRegionOmrRecognizer,
+        region_recognition_options_from_config(&config.region_recognition),
+    ))
+}
+
+fn region_recognition_options_from_config(
+    config: &RegionRecognitionConfig,
+) -> RegionRecognitionOptions {
+    RegionRecognitionOptions {
+        archive_prefix: config.archive_prefix.clone(),
+        limits: RegionBatchLimits {
+            max_sheets_per_request: config.max_sheets_per_request,
+            max_regions_per_sheet: config.max_regions_per_sheet,
+        },
+        max_source_image_bytes_in_memory: config.max_source_image_bytes_in_memory,
+        max_batch_bytes_in_memory: config.max_batch_bytes_in_memory,
+        max_concurrent_sheets: config.max_concurrent_sheets,
+        allow_request_rules: config.allow_request_rules,
+        prefer_request_rules: config.prefer_request_rules,
+    }
+}
+
 #[derive(Clone)]
 struct DisabledRegionObjectStore;
+
+#[derive(Clone)]
+enum ConfiguredRegionObjectStore {
+    Disabled,
+    Process {
+        store: ProcessCosObjectStore,
+        temp_dir: PathBuf,
+        max_source_image_bytes: usize,
+    },
+}
+
+#[async_trait]
+impl RegionObjectStore for ConfiguredRegionObjectStore {
+    async fn get_object_bytes(&self, key: &str) -> Result<Vec<u8>, String> {
+        match self {
+            Self::Disabled => DisabledRegionObjectStore.get_object_bytes(key).await,
+            Self::Process {
+                store,
+                temp_dir,
+                max_source_image_bytes,
+            } => {
+                get_process_object_bytes_limited(store, temp_dir, *max_source_image_bytes, key)
+                    .await
+            }
+        }
+    }
+
+    async fn put_object(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
+        match self {
+            Self::Disabled => DisabledRegionObjectStore.put_object(key, bytes).await,
+            Self::Process { store, .. } => store
+                .put_object(key, bytes)
+                .await
+                .map_err(|error| error.to_string()),
+        }
+    }
+}
+
+async fn get_process_object_bytes_limited(
+    store: &ProcessCosObjectStore,
+    temp_dir: &std::path::Path,
+    max_source_image_bytes: usize,
+    key: &str,
+) -> Result<Vec<u8>, String> {
+    std::fs::create_dir_all(temp_dir).map_err(|error| {
+        format!(
+            "failed to create region recognition temp dir {}: {error}",
+            temp_dir.display()
+        )
+    })?;
+    let path = temp_dir.join(format!("source-{}.bin", unique_temp_suffix()));
+    let result = async {
+        store
+            .get_object_to_file(key, &path)
+            .await
+            .map_err(|error| error.to_string())?;
+        let len = std::fs::metadata(&path)
+            .map_err(|error| format!("failed to stat downloaded COS object: {error}"))?
+            .len() as usize;
+        if len > max_source_image_bytes {
+            return Err(format!(
+                "{SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX} source image is {len} bytes, limit is {max_source_image_bytes}"
+            ));
+        }
+        std::fs::read(&path)
+            .map_err(|error| format!("failed to read downloaded COS object: {error}"))
+    }
+    .await;
+    let _ = std::fs::remove_file(&path);
+    result
+}
+
+fn unique_temp_suffix() -> String {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos())
+        .unwrap_or_default();
+    format!("{}-{nanos}", std::process::id())
+}
 
 #[async_trait]
 impl RegionObjectStore for DisabledRegionObjectStore {
@@ -106,7 +264,8 @@ impl RegionOmrRecognizer for DisabledRegionOmrRecognizer {
     }
 }
 
-pub async fn run_server(config: HttpConfig) -> std::io::Result<()> {
-    let listener = TcpListener::bind(config.listen).await?;
-    axum::serve(listener, build_router()).await
+pub async fn run_server(config: ServiceConfig) -> std::io::Result<()> {
+    let listener = TcpListener::bind(config.http.listen).await?;
+    let router = build_router_from_config(config).map_err(std::io::Error::other)?;
+    axum::serve(listener, router).await
 }

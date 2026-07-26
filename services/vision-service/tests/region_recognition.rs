@@ -4,9 +4,8 @@ use omr_engine::GrayImageBuffer;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use vision_service::region_api::{
-    OmrLayoutRule, OmrOrientation, OptionOrder, QuestionOrder, RegionBatchLimits,
-    RegionBatchRegion, RegionBatchRequest, RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
-    ThresholdPolicy,
+    OmrLayoutRule, OmrOrientation, RegionBatchLimits, RegionBatchRegion, RegionBatchRequest,
+    RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
 };
 use vision_service::region_image::encode_gray_png_bytes;
 use vision_service::region_recognition::{
@@ -62,6 +61,7 @@ async fn orchestrates_batch_crops_archives_rules_and_partial_failures() {
             },
             allow_request_rules: true,
             prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
         },
     );
 
@@ -186,6 +186,130 @@ async fn orchestrates_batch_crops_archives_rules_and_partial_failures() {
         "archive/req-001/template-a-v1/sheet-001/choice_a.png"
     );
     assert_eq!(decode_crop_pixels(&puts[1].1), vec![1, 2]);
+}
+
+#[tokio::test]
+async fn rejects_region_when_declared_method_differs_from_resolved_rule_method() {
+    let source = GrayImageBuffer::new(
+        ImageSize {
+            width: 2,
+            height: 2,
+        },
+        vec![1, 2, 3, 4],
+    )
+    .unwrap();
+    let source_png = encode_gray_png_bytes(&source).unwrap();
+    let store = FakeRegionObjectStore::new();
+    store.insert("sheet.png", source_png);
+
+    let mut request_rules = BTreeMap::new();
+    request_rules.insert("student_name".to_string(), RegionRule::ocr("names"));
+    let service = service_with_options(
+        store.clone(),
+        RegionRuleRegistry::empty(),
+        RegionRecognitionOptions::default(),
+    );
+
+    let response = service
+        .recognize(RegionBatchRequest {
+            request_id: "req-001".to_string(),
+            template_id: "template-a-v1".to_string(),
+            recognition_rules: Some(request_rules),
+            sheets: vec![RegionBatchSheet {
+                sheet_id: "sheet-001".to_string(),
+                business_id: None,
+                oss_key: "sheet.png".to_string(),
+                regions: vec![region(
+                    "student_name",
+                    "student_name",
+                    RegionMethod::Omr,
+                    0.0,
+                    0.0,
+                    1.0,
+                    1.0,
+                )],
+            }],
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(response.status, BatchStatus::Failed);
+    assert_eq!(response.sheets[0].regions[0].status.as_str(), "failed");
+    assert_eq!(
+        response.sheets[0].regions[0].error.as_ref().unwrap().code,
+        "region_method_mismatch"
+    );
+    assert!(store.puts().is_empty());
+}
+
+#[tokio::test]
+async fn rejects_source_image_that_exceeds_in_memory_byte_limit_before_decoding_or_archiving() {
+    let source = GrayImageBuffer::new(
+        ImageSize {
+            width: 2,
+            height: 2,
+        },
+        vec![1, 2, 3, 4],
+    )
+    .unwrap();
+    let source_png = encode_gray_png_bytes(&source).unwrap();
+    let store = FakeRegionObjectStore::new();
+    store.insert("sheet.png", source_png);
+    let service = service_with_options(
+        store.clone(),
+        RegionRuleRegistry::empty(),
+        RegionRecognitionOptions {
+            max_source_image_bytes_in_memory: 1,
+            ..RegionRecognitionOptions::default()
+        },
+    );
+
+    let mut request_rules = BTreeMap::new();
+    request_rules.insert("student_name".to_string(), RegionRule::ocr("names"));
+    let response = service
+        .recognize(RegionBatchRequest {
+            request_id: "req-001".to_string(),
+            template_id: "template-a-v1".to_string(),
+            recognition_rules: Some(request_rules),
+            sheets: vec![RegionBatchSheet {
+                sheet_id: "sheet-001".to_string(),
+                business_id: None,
+                oss_key: "sheet.png".to_string(),
+                regions: vec![region(
+                    "student_name",
+                    "student_name",
+                    RegionMethod::Ocr,
+                    0.0,
+                    0.0,
+                    1.0,
+                    1.0,
+                )],
+            }],
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(response.status, BatchStatus::Failed);
+    assert_eq!(response.sheets[0].status, SheetStatus::Failed);
+    assert_eq!(
+        response.sheets[0].error.as_ref().unwrap().code,
+        "source_image_too_large"
+    );
+    assert!(store.puts().is_empty());
+}
+
+fn service_with_options(
+    store: FakeRegionObjectStore,
+    registry: RegionRuleRegistry,
+    options: RegionRecognitionOptions,
+) -> RegionRecognitionService<FakeRegionObjectStore, FakeOcrRecognizer, FakeOmrRecognizer> {
+    RegionRecognitionService::new(
+        store,
+        registry,
+        FakeOcrRecognizer::default(),
+        FakeOmrRecognizer::default(),
+        options,
+    )
 }
 
 fn region(

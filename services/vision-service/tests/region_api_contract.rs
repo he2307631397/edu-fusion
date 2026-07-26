@@ -79,6 +79,16 @@ fn duplicate_sheet_id_is_rejected_before_processing() {
 }
 
 #[test]
+fn empty_sheets_is_rejected_before_processing() {
+    let mut request: RegionBatchRequest = serde_json::from_value(canonical_request_json()).unwrap();
+    request.sheets.clear();
+
+    let error = validate_region_batch_request(&request, RegionBatchLimits::default()).unwrap_err();
+
+    assert_eq!(error.code(), "empty_sheets");
+}
+
+#[test]
 fn duplicate_region_id_within_sheet_is_rejected_before_processing() {
     let mut request: RegionBatchRequest = serde_json::from_value(canonical_request_json()).unwrap();
     request.sheets[0].regions[1].region_id = "student_name".to_string();

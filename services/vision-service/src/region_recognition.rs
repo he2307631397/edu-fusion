@@ -9,6 +9,8 @@ use fusion_core::{FusionError, FusionResult};
 use omr_engine::GrayImageBuffer;
 use serde::{Deserialize, Serialize};
 
+pub(crate) const SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX: &str = "source_image_too_large:";
+
 #[async_trait]
 pub trait RegionObjectStore: Clone + Send + Sync + 'static {
     async fn get_object_bytes(&self, key: &str) -> Result<Vec<u8>, String>;
@@ -39,8 +41,25 @@ pub trait RegionOmrRecognizer: Clone + Send + Sync + 'static {
 pub struct RegionRecognitionOptions {
     pub archive_prefix: String,
     pub limits: RegionBatchLimits,
+    pub max_source_image_bytes_in_memory: usize,
+    pub max_batch_bytes_in_memory: usize,
+    pub max_concurrent_sheets: usize,
     pub allow_request_rules: bool,
     pub prefer_request_rules: bool,
+}
+
+impl Default for RegionRecognitionOptions {
+    fn default() -> Self {
+        Self {
+            archive_prefix: "vision/region-archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            max_source_image_bytes_in_memory: 10 * 1024 * 1024,
+            max_batch_bytes_in_memory: 64 * 1024 * 1024,
+            max_concurrent_sheets: 1,
+            allow_request_rules: true,
+            prefer_request_rules: true,
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -83,24 +102,87 @@ where
         })?;
 
         let mut sheets = Vec::with_capacity(request.sheets.len());
+        let mut batch_bytes_in_memory = 0usize;
         for sheet in &request.sheets {
             let bytes = match self.store.get_object_bytes(&sheet.oss_key).await {
                 Ok(bytes) => bytes,
                 Err(error) => {
+                    let region_error =
+                        if error.starts_with(SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX) {
+                            RegionError::new(
+                                "source_image_too_large",
+                                error
+                                    .trim_start_matches(SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX)
+                                    .trim()
+                                    .to_string(),
+                            )
+                        } else {
+                            RegionError::new(
+                                "image_read_failed",
+                                format!("source image could not be read: {error}"),
+                            )
+                        };
                     sheets.push(RegionSheetResponse {
                         sheet_id: sheet.sheet_id.clone(),
                         business_id: sheet.business_id.clone(),
                         status: SheetStatus::Failed,
                         regions: Vec::new(),
-                        error: Some(RegionError::new(
-                            "image_read_failed",
-                            format!("source image could not be read: {error}"),
-                        )),
+                        error: Some(region_error),
                         warnings: Vec::new(),
                     });
                     continue;
                 }
             };
+            if bytes.len() > self.options.max_source_image_bytes_in_memory {
+                sheets.push(RegionSheetResponse {
+                    sheet_id: sheet.sheet_id.clone(),
+                    business_id: sheet.business_id.clone(),
+                    status: SheetStatus::Failed,
+                    regions: Vec::new(),
+                    error: Some(RegionError::new(
+                        "source_image_too_large",
+                        format!(
+                            "source image is {} bytes, limit is {}",
+                            bytes.len(),
+                            self.options.max_source_image_bytes_in_memory
+                        ),
+                    )),
+                    warnings: Vec::new(),
+                });
+                continue;
+            }
+            let Some(next_batch_bytes) = batch_bytes_in_memory.checked_add(bytes.len()) else {
+                sheets.push(RegionSheetResponse {
+                    sheet_id: sheet.sheet_id.clone(),
+                    business_id: sheet.business_id.clone(),
+                    status: SheetStatus::Failed,
+                    regions: Vec::new(),
+                    error: Some(RegionError::new(
+                        "batch_image_bytes_too_large",
+                        "batch source image byte accounting overflowed",
+                    )),
+                    warnings: Vec::new(),
+                });
+                continue;
+            };
+            if next_batch_bytes > self.options.max_batch_bytes_in_memory {
+                sheets.push(RegionSheetResponse {
+                    sheet_id: sheet.sheet_id.clone(),
+                    business_id: sheet.business_id.clone(),
+                    status: SheetStatus::Failed,
+                    regions: Vec::new(),
+                    error: Some(RegionError::new(
+                        "batch_image_bytes_too_large",
+                        format!(
+                            "batch source images total {next_batch_bytes} bytes, limit is {}",
+                            self.options.max_batch_bytes_in_memory
+                        ),
+                    )),
+                    warnings: Vec::new(),
+                });
+                continue;
+            }
+            batch_bytes_in_memory = next_batch_bytes;
 
             let image = match decode_source_image(&bytes) {
                 Ok(image) => image,
@@ -167,6 +249,17 @@ where
             Ok(resolved) => resolved,
             Err(error) => return failed_region(region, error.code(), error.to_string()),
         };
+        if resolved.rule.method() != region.method {
+            return failed_region(
+                region,
+                "region_method_mismatch",
+                format!(
+                    "region method {:?} does not match resolved rule method {:?}",
+                    region.method,
+                    resolved.rule.method()
+                ),
+            );
+        }
 
         let crop = match crop_gray_region(image, region.region) {
             Ok(crop) => crop,

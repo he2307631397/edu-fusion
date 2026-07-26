@@ -7,6 +7,7 @@ use axum::http::{header, Request, StatusCode};
 use image::{ImageBuffer, Luma};
 use serde_json::Value;
 use tower::ServiceExt;
+use vision_service::config::ServiceConfig;
 use vision_service::region_api::{
     RegionBatchLimits, RegionBatchRequest, RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
 };
@@ -16,7 +17,8 @@ use vision_service::region_recognition::{
 };
 use vision_service::region_rules::RegionRuleRegistry;
 use vision_service::server::{
-    build_router, build_router_with_region_recognition, RECOGNIZE_ANSWER_SHEET_REGIONS_PATH,
+    build_router, build_router_from_config, build_router_with_region_recognition,
+    RECOGNIZE_ANSWER_SHEET_REGIONS_PATH,
 };
 
 #[tokio::test]
@@ -33,6 +35,7 @@ async fn recognize_regions_route_returns_batch_response_from_injected_service() 
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
         },
     );
     let request = region_request(serde_json::json!({
@@ -79,6 +82,7 @@ async fn recognize_regions_route_rejects_malformed_json_as_transport_error() {
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
         },
     );
 
@@ -115,6 +119,7 @@ async fn recognize_regions_route_rejects_unknown_fields_as_transport_error() {
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
         },
     );
     let mut request = region_request(serde_json::json!({
@@ -148,6 +153,7 @@ async fn recognize_regions_route_maps_validation_failure_to_bad_request() {
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
         },
     );
     let mut request = region_request(serde_json::json!({
@@ -189,6 +195,44 @@ async fn default_router_returns_structured_sheet_error_when_cos_is_not_configure
 }
 
 #[tokio::test]
+async fn production_router_uses_region_recognition_limits_from_service_config() {
+    let mut config = ServiceConfig::default();
+    config.region_recognition.max_sheets_per_request = 1;
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+    let duplicate = request["sheets"][0].clone();
+    request["sheets"].as_array_mut().unwrap().push(duplicate);
+
+    let response = build_router_from_config(config)
+        .unwrap()
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    let json = response_json(response).await;
+    assert!(json["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("too_many_sheets"));
+}
+
+#[test]
+fn production_router_rejects_enabled_region_recognition_without_cos() {
+    let mut config = ServiceConfig::default();
+    config.region_recognition.enabled = true;
+    config.cos.enabled = false;
+
+    let error = match build_router_from_config(config) {
+        Ok(_) => panic!("expected region recognition without COS to be rejected"),
+        Err(error) => error,
+    };
+
+    assert!(error.contains("cos.enabled must be true"));
+}
+
+#[tokio::test]
 async fn recognize_regions_route_returns_partial_response_for_missing_region_rule() {
     let store =
         FakeRegionStore::with_image("sheets/sheet-001.png", gray_png(3, 2, &[1, 2, 3, 4, 5, 6]));
@@ -202,6 +246,7 @@ async fn recognize_regions_route_returns_partial_response_for_missing_region_rul
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
         },
     );
     let mut request = region_request(serde_json::json!({

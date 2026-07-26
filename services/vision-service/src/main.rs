@@ -20,7 +20,7 @@ async fn main() -> ExitCode {
 
     println!("vision-service listening on http://{}", config.http.listen);
 
-    match run_server(config.http).await {
+    match run_server(config).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("vision-service: server error: {error}");

@@ -179,6 +179,12 @@ pub fn validate_region_batch_request(
             ),
         ));
     }
+    if request.sheets.is_empty() {
+        return Err(RegionApiValidationError::new(
+            "empty_sheets",
+            "request must include at least one sheet",
+        ));
+    }
 
     validate_rules(request.recognition_rules.as_ref())?;
 

@@ -46,18 +46,52 @@ The `franken-ocr` feature enables `FrankenOcrBackend` and the EduFusion model re
 - Non-empty OCR output is trimmed and returned as `recognized` with confidence `1.0`; empty output is returned as `blank`.
 - Configuration and model-readiness failures are reported as `invalid_input`; runtime OCR failures are reported as `recognition_failed`.
 
-## Model registry and runtime downloads
+## Model registry, deployment directories, and downloads
 
-EduFusion uses its own `FrankenModelRegistry` boundary to report model readiness before constructing the OCR backend.
+EduFusion uses its own `FrankenModelRegistry` boundary to report model readiness before constructing the OCR backend. The registry is read-only during normal status checks, service startup, and request handling.
 
 Model lookup order and metadata behavior:
 
 1. Explicit EduFusion manifest entries win. If `FrankenModelRegistryConfig::manifest_path` points at an EduFusion manifest, matching entries provide filename, size, sha256, and license notice.
 2. If no EduFusion manifest entry matches and the `franken-ocr` feature is enabled, EduFusion adapts `franken_ocr::dist::builtin_manifest()` metadata for the selected model and quant.
-3. Default registry roots include `EDUFUSION_OCR_MODEL_DIR` entries first, then `franken_ocr::dist::cache_models_dir()` when available.
+3. Deployment roots are resolved in this order: explicit configuration roots, `EDUFUSION_OCR_MODEL_DIR`, bundle-relative `models/ocr`, platform defaults, then upstream franken_ocr cache when enabled.
 
-EduFusion never calls `franken_ocr::dist::pull` from production code. Operators must provision model files out of band into an explicit path, an EduFusion registry root, or the upstream franken_ocr cache directory.
+Recommended model directories:
 
+| Deployment | OCR model directory |
+| --- | --- |
+| Runtime bundle | `<bundle-root>/models/ocr` |
+| Linux server | `/var/lib/edufusion/models/ocr` |
+| macOS app/dev | `~/Library/Application Support/EduFusion/models/ocr` |
+| Windows service/app | `%ProgramData%\\EduFusion\\models\\ocr` |
+| Docker/server volume | `/models/ocr` with `EDUFUSION_OCR_MODEL_DIR=/models/ocr` |
+
+EduFusion production code never calls `franken_ocr::dist::pull`. Operators must provision model files out of band into an explicit path, an EduFusion registry root, or the upstream franken_ocr cache directory.
+
+Read-only status example:
+
+```bash
+rtk cargo run -p ocr-runtime --features franken-ocr --example franken-model-status --locked -- \
+  --bundle-root /opt/edufusion
+```
+
+Docker volume example:
+
+```bash
+EDUFUSION_OCR_MODEL_DIR=/models/ocr \
+  rtk cargo run -p ocr-runtime --features franken-ocr --example franken-model-status --locked -- \
+  --no-platform-defaults --no-upstream-cache
+```
+
+Explicit maintenance downloads are allowed only through a deliberate operator command or deployment script. A future EduFusion CLI may expose:
+
+```bash
+edufusion model status ocr
+edufusion model pull ocr --model unlimited-ocr --quant int8 --output /models/ocr
+edufusion model verify ocr --model unlimited-ocr --quant int8
+```
+
+`model status` and service startup must not download by default. Any future `--pull-if-missing` flag must be explicit and must remain outside request handling.
 ## Real OCR smoke test
 
 The live OCR integration test is ignored by default because it requires a large local model:

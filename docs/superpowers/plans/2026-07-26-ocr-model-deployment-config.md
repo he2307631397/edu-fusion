@@ -619,7 +619,7 @@ git commit -m "feat(ocr): report deployed franken model status"
 **Files:**
 - Modify: `docs/20-modules/ocr-runtime/README.md`
 
-- [ ] **Step 1: Update the model registry documentation**
+- [x] **Step 1: Update the model registry documentation**
 
 Replace the `## Model registry and runtime downloads` section in `docs/20-modules/ocr-runtime/README.md` with:
 
@@ -672,7 +672,7 @@ edufusion model verify ocr --model unlimited-ocr --quant int8
 `model status` and service startup must not download by default. Any future `--pull-if-missing` flag must be explicit and must remain outside request handling.
 ```
 
-- [ ] **Step 2: Run docs/link checks**
+- [x] **Step 2: Run docs/link checks**
 
 Run:
 
@@ -701,7 +701,7 @@ PY
 
 Expected: `markdown_links=ok`.
 
-- [ ] **Step 3: Commit docs**
+- [x] **Step 3: Commit docs**
 
 Run:
 

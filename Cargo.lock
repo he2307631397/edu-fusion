@@ -255,6 +255,8 @@ dependencies = [
 name = "fusion-api"
 version = "0.1.0"
 dependencies = [
+ "answer-sheet-engine",
+ "exam-runtime",
  "fusion-core",
  "serde",
  "serde_json",

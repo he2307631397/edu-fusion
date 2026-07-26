@@ -2,7 +2,8 @@
 
 use fusion_core::FusionErrorKind;
 use ocr_runtime::{
-    FrankenModelRegistry, FrankenModelRegistryConfig, FrankenModelStatus, FrankenModelVerification,
+    FrankenModelDeploymentConfig, FrankenModelRegistry, FrankenModelRegistryConfig,
+    FrankenModelStatus, FrankenModelVerification,
 };
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -14,6 +15,69 @@ fn temp_root(name: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).expect("create temp root");
     root
+}
+
+#[test]
+fn deployment_config_resolves_explicit_env_bundle_platform_and_cache_roots_in_order() {
+    let root = temp_root("deployment-root-priority");
+    let explicit = root.join("explicit");
+    let env_a = root.join("env-a");
+    let env_b = root.join("env-b");
+    let bundle = root.join("bundle");
+    let platform = root.join("platform-default");
+    let upstream = root.join("upstream-cache");
+
+    let config = FrankenModelDeploymentConfig {
+        explicit_roots: vec![explicit.clone()],
+        env_model_dirs: Some(vec![env_a.clone(), env_b.clone()]),
+        bundle_root: Some(bundle.clone()),
+        platform_default_root: Some(platform.clone()),
+        upstream_cache_root: Some(upstream.clone()),
+        use_platform_defaults: true,
+        use_upstream_cache_fallback: true,
+        manifest_path: Some(root.join("manifest.json")),
+        require_sha256: true,
+    };
+
+    let registry = config.into_registry_config();
+
+    assert_eq!(
+        registry.roots,
+        vec![
+            explicit,
+            env_a,
+            env_b,
+            bundle.join("models").join("ocr"),
+            platform,
+            upstream,
+        ]
+    );
+    assert_eq!(registry.manifest_path, Some(root.join("manifest.json")));
+    assert!(registry.require_sha256);
+}
+
+#[test]
+fn deployment_config_deduplicates_roots_without_reordering_first_occurrence() {
+    let root = temp_root("deployment-root-dedupe");
+    let shared = root.join("shared");
+    let bundle = root.join("bundle");
+    let bundle_models = bundle.join("models").join("ocr");
+
+    let config = FrankenModelDeploymentConfig {
+        explicit_roots: vec![shared.clone(), bundle_models.clone()],
+        env_model_dirs: Some(vec![shared.clone()]),
+        bundle_root: Some(bundle),
+        platform_default_root: Some(shared.clone()),
+        upstream_cache_root: Some(bundle_models.clone()),
+        use_platform_defaults: true,
+        use_upstream_cache_fallback: true,
+        manifest_path: None,
+        require_sha256: false,
+    };
+
+    let registry = config.into_registry_config();
+
+    assert_eq!(registry.roots, vec![shared, bundle_models]);
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -211,6 +275,7 @@ fn franken_model_status_example_reports_missing_json_for_empty_root() {
         .expect("ocr-runtime lives under workspace/crates")
         .to_path_buf();
 
+    let missing_model_id = format!("edufusion-hermetic-missing-model-{}", std::process::id());
     let output = Command::new(cargo)
         .current_dir(workspace_root)
         .env("EDUFUSION_OCR_MODEL_DIR", &root)
@@ -225,6 +290,9 @@ fn franken_model_status_example_reports_missing_json_for_empty_root() {
             "franken-model-status",
             "--locked",
             "--quiet",
+            "--",
+            &missing_model_id,
+            "int8",
         ])
         .output()
         .expect("run franken-model-status example");
@@ -240,7 +308,7 @@ fn franken_model_status_example_reports_missing_json_for_empty_root() {
     let value: serde_json::Value =
         serde_json::from_slice(&output.stdout).expect("example prints valid JSON");
     assert_eq!(value["status"], "missing");
-    assert_eq!(value["model_id"], "unlimited-ocr");
+    assert_eq!(value["model_id"], missing_model_id);
     assert_eq!(value["quant"], "int8");
     let searched_roots = value["searched_roots"]
         .as_array()

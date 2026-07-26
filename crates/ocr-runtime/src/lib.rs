@@ -11,8 +11,8 @@ pub use backend::{NoopOcrBackend, OcrBackend, StaticFixtureOcrBackend, StaticFix
 use fusion_core::{FusionError, FusionResult};
 #[cfg(feature = "franken-ocr")]
 pub use models::{
-    FrankenModelFile, FrankenModelRegistry, FrankenModelRegistryConfig, FrankenModelStatus,
-    FrankenModelVerification,
+    FrankenModelDeploymentConfig, FrankenModelFile, FrankenModelRegistry,
+    FrankenModelRegistryConfig, FrankenModelStatus, FrankenModelVerification,
 };
 use std::collections::BTreeSet;
 pub use types::{

@@ -13,10 +13,63 @@ pub struct FrankenModelRegistryConfig {
 
 impl Default for FrankenModelRegistryConfig {
     fn default() -> Self {
+        FrankenModelDeploymentConfig::default().into_registry_config()
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrankenModelDeploymentConfig {
+    pub explicit_roots: Vec<PathBuf>,
+    pub env_model_dirs: Option<Vec<PathBuf>>,
+    pub bundle_root: Option<PathBuf>,
+    pub platform_default_root: Option<PathBuf>,
+    pub upstream_cache_root: Option<PathBuf>,
+    pub use_platform_defaults: bool,
+    pub use_upstream_cache_fallback: bool,
+    pub manifest_path: Option<PathBuf>,
+    pub require_sha256: bool,
+}
+
+impl Default for FrankenModelDeploymentConfig {
+    fn default() -> Self {
         Self {
-            roots: default_model_roots(),
+            explicit_roots: Vec::new(),
+            env_model_dirs: env_model_dirs(),
+            bundle_root: None,
+            platform_default_root: platform_default_model_root(),
+            upstream_cache_root: franken_ocr::dist::cache_models_dir().ok(),
+            use_platform_defaults: true,
+            use_upstream_cache_fallback: true,
             manifest_path: None,
             require_sha256: false,
+        }
+    }
+}
+
+impl FrankenModelDeploymentConfig {
+    pub fn into_registry_config(self) -> FrankenModelRegistryConfig {
+        let mut roots = Vec::new();
+        push_unique_roots(&mut roots, self.explicit_roots);
+        if let Some(env_roots) = self.env_model_dirs {
+            push_unique_roots(&mut roots, env_roots);
+        }
+        if let Some(bundle_root) = self.bundle_root {
+            push_unique_root(&mut roots, bundle_root.join("models").join("ocr"));
+        }
+        if self.use_platform_defaults {
+            if let Some(platform_root) = self.platform_default_root {
+                push_unique_root(&mut roots, platform_root);
+            }
+        }
+        if self.use_upstream_cache_fallback {
+            if let Some(upstream_cache_root) = self.upstream_cache_root {
+                push_unique_root(&mut roots, upstream_cache_root);
+            }
+        }
+        FrankenModelRegistryConfig {
+            roots,
+            manifest_path: self.manifest_path,
+            require_sha256: self.require_sha256,
         }
     }
 }
@@ -239,26 +292,50 @@ fn default_filename(model_id: &str, quant: &str) -> String {
     }
 }
 
-fn default_model_roots() -> Vec<PathBuf> {
-    let mut roots = Vec::new();
-    if let Some(value) = std::env::var_os("EDUFUSION_OCR_MODEL_DIR") {
-        roots.extend(std::env::split_paths(&value));
+fn env_model_dirs() -> Option<Vec<PathBuf>> {
+    std::env::var_os("EDUFUSION_OCR_MODEL_DIR")
+        .filter(|value| !value.is_empty())
+        .map(|value| std::env::split_paths(&value).collect())
+}
+
+fn push_unique_roots(roots: &mut Vec<PathBuf>, candidates: Vec<PathBuf>) {
+    for candidate in candidates {
+        push_unique_root(roots, candidate);
     }
-    if let Ok(upstream_cache) = franken_ocr::dist::cache_models_dir() {
-        if !roots.iter().any(|root| root == &upstream_cache) {
-            roots.push(upstream_cache);
-        }
+}
+
+fn push_unique_root(roots: &mut Vec<PathBuf>, candidate: PathBuf) {
+    if !roots.iter().any(|root| root == &candidate) {
+        roots.push(candidate);
     }
-    if let Some(home) = std::env::var_os("HOME") {
-        let legacy_cache = PathBuf::from(home)
-            .join(".cache")
-            .join("franken_ocr")
-            .join("models");
-        if !roots.iter().any(|root| root == &legacy_cache) {
-            roots.push(legacy_cache);
-        }
+}
+
+fn platform_default_model_root() -> Option<PathBuf> {
+    #[cfg(target_os = "linux")]
+    {
+        Some(PathBuf::from("/var/lib/edufusion/models/ocr"))
     }
-    roots
+    #[cfg(target_os = "macos")]
+    {
+        std::env::var_os("HOME").map(|home| {
+            PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("EduFusion")
+                .join("models")
+                .join("ocr")
+        })
+    }
+    #[cfg(target_os = "windows")]
+    {
+        std::env::var_os("ProgramData")
+            .map(PathBuf::from)
+            .map(|root| root.join("EduFusion").join("models").join("ocr"))
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
+    {
+        None
+    }
 }
 
 fn upstream_manifest_entry(model_id: &str, quant: &str) -> Option<ManifestEntry> {

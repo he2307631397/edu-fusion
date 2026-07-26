@@ -1,0 +1,64 @@
+{
+  "request_id": "req-region-demo-001",
+  "template_id": "template-demo-v1",
+  "recognition_rules": {
+    "student_name": {
+      "method": "ocr",
+      "ocr_profile": "printed_name"
+    },
+    "choice_block": {
+      "method": "omr",
+      "layout": {
+        "question_count": 5,
+        "options": ["A", "B", "C", "D"],
+        "orientation": "vertical",
+        "multi_select": false,
+        "question_order": "top_to_bottom",
+        "option_order": "left_to_right",
+        "threshold_policy": "auto"
+      }
+    }
+  },
+  "sheets": [
+    {
+      "sheet_id": "sheet-001",
+      "business_id": "exam-room-7-seat-12",
+      "oss_key": "incoming/exam-2026-07-26/sheet-001.png",
+      "regions": [
+        {
+          "region_id": "student_name",
+          "region_type": "student_name",
+          "method": "ocr",
+          "region": {
+            "x": 120.0,
+            "y": 80.0,
+            "width": 260.0,
+            "height": 72.0
+          }
+        },
+        {
+          "region_id": "choice_block_1",
+          "region_type": "choice_block",
+          "method": "omr",
+          "region": {
+            "x": 90.0,
+            "y": 240.0,
+            "width": 420.0,
+            "height": 520.0
+          }
+        },
+        {
+          "region_id": "essay_missing_rule",
+          "region_type": "essay",
+          "method": "ocr",
+          "region": {
+            "x": 80.0,
+            "y": 820.0,
+            "width": 760.0,
+            "height": 220.0
+          }
+        }
+      ]
+    }
+  ]
+}

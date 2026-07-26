@@ -44,6 +44,7 @@ tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal
 tower = "0.5"
 toml = "0.8"
 tempfile = "3"
+async-trait = "0.1"
 cos-rust-sdk = "0.1.2"
 
 # Root-only Cargo patch required by the non-default `ocr-runtime/franken-ocr`

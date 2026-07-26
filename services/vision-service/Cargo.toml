@@ -7,7 +7,9 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+async-trait = { workspace = true }
 axum = { workspace = true }
+cos-rust-sdk = { workspace = true }
 fusion-api = { path = "../../crates/fusion-api", default-features = true }
 ocr-runtime = { path = "../../crates/ocr-runtime", features = ["franken-ocr"] }
 serde = { workspace = true }

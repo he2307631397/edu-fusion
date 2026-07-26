@@ -5,11 +5,15 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[features]
+default = ["service"]
+service = ["dep:answer-sheet-engine", "dep:exam-runtime", "dep:omr-engine"]
+
 [dependencies]
-answer-sheet-engine = { path = "../answer-sheet-engine" }
-exam-runtime = { path = "../exam-runtime" }
+answer-sheet-engine = { path = "../answer-sheet-engine", optional = true }
+exam-runtime = { path = "../exam-runtime", optional = true }
 fusion-core = { path = "../fusion-core" }
-omr-engine = { path = "../omr-engine" }
+omr-engine = { path = "../omr-engine", optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

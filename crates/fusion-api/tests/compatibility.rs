@@ -1,13 +1,18 @@
+#[cfg(feature = "service")]
 use answer_sheet_engine::aggregate::{FieldAnswer, FieldAnswerStatus};
+#[cfg(feature = "service")]
 use exam_runtime::answer_sheet::{AnswerSheetRecognitionResult, AnswerSheetRecognitionStatus};
+#[cfg(feature = "service")]
+use fusion_api::answer_sheet::map_answer_sheet_runtime_result;
 use fusion_api::answer_sheet::{
-    map_answer_sheet_runtime_result, RecognizeAnswerSheetApiEnvelope,
-    RecognizeAnswerSheetApiOptions, RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetOcrApiMode,
+    RecognizeAnswerSheetApiEnvelope, RecognizeAnswerSheetApiOptions,
+    RecognizeAnswerSheetApiRequest, RecognizeAnswerSheetOcrApiMode,
     RecognizeAnswerSheetOcrApiOptions,
 };
 use fusion_api::error::{ApiError, ApiErrorCode, ApiErrorDetail};
 use fusion_api::version::{ApiVersion, RECOGNIZE_ANSWER_SHEET_PATH};
 use fusion_api::TaskStatus;
+#[cfg(feature = "service")]
 use fusion_core::{
     Confidence, Evidence, EvidenceMetric, EvidenceType, ImageArtifact, ImageArtifactType, Region,
 };
@@ -173,6 +178,7 @@ fn error_codes_serialize_as_stable_snake_case() {
     );
 }
 
+#[cfg(feature = "service")]
 #[test]
 fn runtime_success_maps_to_stable_api_result_json() {
     let runtime = AnswerSheetRecognitionResult {
@@ -220,6 +226,7 @@ fn runtime_success_maps_to_stable_api_result_json() {
     assert_eq!(value["result"]["ocr_text"], json!([]));
 }
 
+#[cfg(feature = "service")]
 #[test]
 fn runtime_mapper_locks_status_defaults_warnings_and_metrics_json() {
     let runtime = AnswerSheetRecognitionResult {

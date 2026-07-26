@@ -278,6 +278,7 @@ version = "0.1.0"
 dependencies = [
  "fusion-api",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

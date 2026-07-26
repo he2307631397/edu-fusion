@@ -1,3 +1,5 @@
+#![cfg(feature = "service")]
+
 use fusion_api::answer_sheet::{RecognizeAnswerSheetApiOptions, RecognizeAnswerSheetApiRequest};
 use fusion_api::error::ApiErrorCode;
 use fusion_api::service::AnswerSheetApiService;

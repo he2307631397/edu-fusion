@@ -2,6 +2,7 @@
 
 pub mod answer_sheet;
 pub mod error;
+#[cfg(feature = "service")]
 pub mod service;
 pub mod version;
 

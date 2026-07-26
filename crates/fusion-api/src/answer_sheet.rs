@@ -1,4 +1,6 @@
-use fusion_core::{Confidence, EvidenceMetric, ImageArtifact, ImageSize, Region};
+#[cfg(feature = "service")]
+use fusion_core::{Confidence, EvidenceMetric};
+use fusion_core::{ImageArtifact, ImageSize, Region};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ApiError;
@@ -168,6 +170,7 @@ impl RecognizeAnswerSheetApiEnvelope {
 /// This adapter belongs to the API integration shell. It intentionally depends on the
 /// runtime crate here so transport layers can share one stable JSON projection without
 /// adding runtime dependencies to `fusion-sdk`.
+#[cfg(feature = "service")]
 pub fn map_answer_sheet_runtime_result(
     api_version: ApiVersion,
     request_id: impl Into<String>,
@@ -222,6 +225,7 @@ pub fn map_answer_sheet_runtime_result(
     RecognizeAnswerSheetApiEnvelope::success(api_version, request_id, status, api_result)
 }
 
+#[cfg(feature = "service")]
 fn map_runtime_status(
     status: exam_runtime::answer_sheet::AnswerSheetRecognitionStatus,
 ) -> (TaskStatus, &'static str) {
@@ -247,6 +251,7 @@ fn map_runtime_status(
     }
 }
 
+#[cfg(feature = "service")]
 fn map_field_answer_status(
     status: answer_sheet_engine::aggregate::FieldAnswerStatus,
 ) -> &'static str {
@@ -259,6 +264,7 @@ fn map_field_answer_status(
     }
 }
 
+#[cfg(feature = "service")]
 fn metric_value(metrics: &[EvidenceMetric], name: &str) -> Option<f32> {
     metrics
         .iter()
@@ -266,6 +272,7 @@ fn metric_value(metrics: &[EvidenceMetric], name: &str) -> Option<f32> {
         .map(|metric| metric.value)
 }
 
+#[cfg(feature = "service")]
 fn confidence_value(confidence: Confidence) -> f32 {
     confidence.value()
 }
@@ -273,8 +280,11 @@ fn confidence_value(confidence: Confidence) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "service")]
     use answer_sheet_engine::aggregate::FieldAnswerStatus;
+    #[cfg(feature = "service")]
     use exam_runtime::answer_sheet::AnswerSheetRecognitionStatus;
+    #[cfg(feature = "service")]
     use fusion_core::{Confidence, EvidenceMetric};
 
     #[test]
@@ -291,6 +301,7 @@ mod tests {
         assert!(json.contains("review_confidence_threshold"));
     }
 
+    #[cfg(feature = "service")]
     #[test]
     fn runtime_status_mapping_is_explicit_and_stable() {
         assert_eq!(
@@ -319,6 +330,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "service")]
     #[test]
     fn field_answer_status_mapping_is_explicit_and_stable() {
         assert_eq!(
@@ -340,6 +352,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "service")]
     #[test]
     fn evidence_metric_mapping_uses_named_metrics_only() {
         let metrics = vec![
@@ -362,6 +375,7 @@ mod tests {
         assert_eq!(metric_value(&metrics, "missing"), None);
     }
 
+    #[cfg(feature = "service")]
     #[test]
     fn confidence_mapping_uses_core_confidence_value() {
         assert_eq!(confidence_value(Confidence::new(0.42).unwrap()), 0.42);

@@ -7,6 +7,7 @@ pub struct ServiceConfig {
     pub http: HttpConfig,
     pub cos: CosConfig,
     pub models: ModelConfig,
+    pub region_recognition: RegionRecognitionConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,6 +30,21 @@ pub struct CosConfig {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelConfig {
     pub ocr: OcrModelConfig,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegionRecognitionConfig {
+    pub enabled: bool,
+    pub max_sheets_per_request: usize,
+    pub max_regions_per_sheet: usize,
+    pub max_source_image_bytes_in_memory: usize,
+    pub max_batch_bytes_in_memory: usize,
+    pub max_concurrent_sheets: usize,
+    pub temp_dir: PathBuf,
+    pub archive_prefix: String,
+    pub rule_registry_path: Option<PathBuf>,
+    pub allow_request_rules: bool,
+    pub prefer_request_rules: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -150,6 +166,43 @@ impl ServiceConfig {
                 "cos.timeout_secs must be greater than zero".to_string(),
             ));
         }
+        if self.region_recognition.enabled {
+            if self.region_recognition.max_sheets_per_request == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.max_sheets_per_request must be greater than zero"
+                        .to_string(),
+                ));
+            }
+            if self.region_recognition.max_regions_per_sheet == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.max_regions_per_sheet must be greater than zero"
+                        .to_string(),
+                ));
+            }
+            if self.region_recognition.max_source_image_bytes_in_memory == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.max_source_image_bytes_in_memory must be greater than zero"
+                        .to_string(),
+                ));
+            }
+            if self.region_recognition.max_batch_bytes_in_memory == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.max_batch_bytes_in_memory must be greater than zero"
+                        .to_string(),
+                ));
+            }
+            if self.region_recognition.max_concurrent_sheets == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.max_concurrent_sheets must be greater than zero"
+                        .to_string(),
+                ));
+            }
+            if self.region_recognition.archive_prefix.trim().is_empty() {
+                return Err(ConfigError::Validation(
+                    "region_recognition.archive_prefix must not be empty".to_string(),
+                ));
+            }
+        }
         Ok(())
     }
 
@@ -192,6 +245,28 @@ impl Default for ServiceConfig {
             http: HttpConfig::default(),
             cos: CosConfig::default(),
             models: ModelConfig::default(),
+            region_recognition: RegionRecognitionConfig::default(),
+        }
+    }
+}
+
+impl Default for RegionRecognitionConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            max_sheets_per_request: 50,
+            max_regions_per_sheet: 100,
+            max_source_image_bytes_in_memory: 10 * 1024 * 1024,
+            max_batch_bytes_in_memory: 64 * 1024 * 1024,
+            max_concurrent_sheets: 4,
+            temp_dir: std::env::temp_dir()
+                .join("edufusion")
+                .join("vision-service")
+                .join("regions"),
+            archive_prefix: "vision/region-archive/".to_string(),
+            rule_registry_path: None,
+            allow_request_rules: true,
+            prefer_request_rules: true,
         }
     }
 }
@@ -260,6 +335,7 @@ struct FileConfig {
     http: Option<FileHttpConfig>,
     cos: Option<FileCosConfig>,
     models: Option<FileModelConfig>,
+    region_recognition: Option<FileRegionRecognitionConfig>,
 }
 
 impl FileConfig {
@@ -272,6 +348,63 @@ impl FileConfig {
         }
         if let Some(models) = self.models {
             models.apply_to(&mut config.models);
+        }
+        if let Some(region_recognition) = self.region_recognition {
+            region_recognition.apply_to(&mut config.region_recognition);
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileRegionRecognitionConfig {
+    enabled: Option<bool>,
+    max_sheets_per_request: Option<usize>,
+    max_regions_per_sheet: Option<usize>,
+    max_source_image_bytes_in_memory: Option<usize>,
+    max_batch_bytes_in_memory: Option<usize>,
+    max_concurrent_sheets: Option<usize>,
+    temp_dir: Option<PathBuf>,
+    archive_prefix: Option<String>,
+    rule_registry_path: Option<PathBuf>,
+    allow_request_rules: Option<bool>,
+    prefer_request_rules: Option<bool>,
+}
+
+impl FileRegionRecognitionConfig {
+    fn apply_to(self, config: &mut RegionRecognitionConfig) {
+        if let Some(enabled) = self.enabled {
+            config.enabled = enabled;
+        }
+        if let Some(value) = self.max_sheets_per_request {
+            config.max_sheets_per_request = value;
+        }
+        if let Some(value) = self.max_regions_per_sheet {
+            config.max_regions_per_sheet = value;
+        }
+        if let Some(value) = self.max_source_image_bytes_in_memory {
+            config.max_source_image_bytes_in_memory = value;
+        }
+        if let Some(value) = self.max_batch_bytes_in_memory {
+            config.max_batch_bytes_in_memory = value;
+        }
+        if let Some(value) = self.max_concurrent_sheets {
+            config.max_concurrent_sheets = value;
+        }
+        if let Some(value) = self.temp_dir {
+            config.temp_dir = value;
+        }
+        if let Some(value) = self.archive_prefix {
+            config.archive_prefix = normalize_cos_prefix(&value);
+        }
+        if let Some(value) = self.rule_registry_path {
+            config.rule_registry_path = Some(value);
+        }
+        if let Some(value) = self.allow_request_rules {
+            config.allow_request_rules = value;
+        }
+        if let Some(value) = self.prefer_request_rules {
+            config.prefer_request_rules = value;
         }
     }
 }

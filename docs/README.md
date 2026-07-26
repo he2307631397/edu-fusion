@@ -55,6 +55,7 @@ docs/
 - [Phase 1.11 COS, Configuration, and Docker Deployment Design](superpowers/specs/2026-07-26-phase1-11-cos-config-docker-design.md)
 - [Phase 1.11 COS, Configuration, and Docker Deployment Implementation Plan](superpowers/plans/2026-07-26-phase1-11-cos-config-docker.md)
 - [Phase 1.12 Batch Region Recognition Design](superpowers/specs/2026-07-26-phase1-12-batch-region-recognition-design.md)
+- [Phase 1.12 Batch Region Recognition Implementation Plan](superpowers/plans/2026-07-26-phase1-12-batch-region-recognition.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
 ### 模块设计

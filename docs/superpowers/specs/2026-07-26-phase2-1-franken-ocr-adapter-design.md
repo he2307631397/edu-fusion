@@ -16,7 +16,7 @@ Local investigation found the adapter is technically feasible with conditions:
    - `RecognizedDocument { markdown, layout }` carries model text plus layout spans.
 2. The upstream `focr models --json` manifest reports `unlimited-ocr` as `ready`, implemented, and pullable with the `int8` quant.
 3. The default document OCR artifact is `unlimited-ocr.v0.7.0.int8.focrq`, about 4.16 GB, with release-bound SHA256 verification.
-4. Source builds are possible only when sibling path dependencies are present beside `franken_ocr`: `../asupersync`, `../frankentorch`, and `../frankensqlite`. The local feasibility check reproduced upstream CI's pinned sibling layout and `rtk cargo build --locked --bin focr` passed.
+4. Source builds are possible only when sibling path dependencies are present beside `franken_ocr`: `../asupersync`, `../frankentorch`, and `../frankensqlite`. The local development environment has that sibling layout under `/Volumes/wdata/work/tech/`, so Phase 2.1 may use a non-default path dependency for the `franken-ocr` feature.
 5. Current network conditions prevented completing a model download in-session. `focr pull` started correctly and failed only by timeout. Phase 2.1 therefore treats model files as explicit local prerequisites for real-OCR tests and runtime use.
 
 ## Scope
@@ -118,6 +118,8 @@ impl FrankenOcrBackend {
 ## Model management architecture
 
 Phase 2.1 should introduce an EduFusion-owned model registry abstraction instead of treating the model as a raw path hidden inside the backend. The recognition backend should only consume a verified `FrankenModelFile`. Model discovery, integrity checking, lifecycle metadata, and operator-facing status belong to the registry.
+
+When the `franken-ocr` feature is enabled, the registry should adapt `franken_ocr`'s public model-management API instead of duplicating stale constants. It may read `franken_ocr::dist::builtin_manifest()` for filename, size, SHA256, recipe, and license metadata, and `franken_ocr::dist::cache_models_dir()` for the upstream cache convention. EduFusion still owns the policy: it reports readiness, verifies local files, and fails closed, but it must not call `franken_ocr::dist::pull` during recognition or status checks.
 
 ```text
 operator or deployment automation
@@ -228,6 +230,8 @@ Model maintenance rules:
 5. If a local manifest is provided, it should be treated as the source of expected filename, size, SHA256, tokenizer, sidecars, and license metadata.
 6. If no manifest is available, an explicit model path may still be accepted as `PresentUnchecked` unless `require_sha256` is true.
 7. The default real OCR model should be declared as `unlimited-ocr/int8`, but the registry must not hard-code recognition logic to only that model.
+8. Feature-enabled registry code should prefer `franken_ocr::dist` metadata when available, so EduFusion follows upstream artifact names, hashes, and cache roots without changing upstream behavior.
+9. EduFusion must not modify the sibling `franken_ocr` checkout, change its global feature behavior, set or clear `FOCR_*` environment variables behind the operator's back, or call downloader APIs from request handling.
 
 Phase 2.1 should include a small operator-facing CLI under `ocr-runtime` examples or a crate-local test utility only if it remains feature-gated and non-default. The minimum useful command shape is:
 
@@ -250,9 +254,10 @@ Default build rules:
 
 Feature build rules:
 
-1. `ocr-runtime --features franken-ocr` may depend on `franken_ocr` via a path dependency or later a git dependency once source packaging is stable.
+1. `ocr-runtime --features franken-ocr` may depend on `franken_ocr` via a local path dependency or later a git dependency once source packaging is stable.
 2. The plan must support the current upstream source reality: `franken_ocr` is not a simple crates.io dependency because it requires sibling path dependencies.
 3. If EduFusion uses a path dependency for local development, the path must be non-default and documented.
+4. EduFusion must consume `franken_ocr` as an external crate through public APIs only. No EduFusion task may patch upstream source or rely on private modules.
 
 ## Testing strategy
 

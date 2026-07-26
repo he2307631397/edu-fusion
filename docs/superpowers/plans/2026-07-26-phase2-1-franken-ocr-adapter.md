@@ -530,16 +530,51 @@ rtk git commit -m "feat(ocr): adapt OCR regions to franken PNG inputs"
 ## Task 5: Real `franken_ocr::OcrEngine` backend and ignored smoke test
 
 **Files:**
+- Modify: `crates/ocr-runtime/Cargo.toml`
+- Modify: `crates/ocr-runtime/src/models.rs`
 - Modify: `crates/ocr-runtime/src/backend/franken.rs`
 - Create: `fixtures/ocr/text-region/simple-name.png`
 - Create: `crates/ocr-runtime/tests/franken_real_ocr.rs`
 - Modify: `docs/20-modules/ocr-runtime/README.md`
 
-- [ ] **Step 1: Generate a small OCR fixture**
+- [ ] **Step 1: Add the non-default local path dependency**
+
+In `crates/ocr-runtime/Cargo.toml`, add `dep:franken_ocr` to the `franken-ocr` feature and add a path dependency to the local sibling checkout:
+
+```toml
+[features]
+default = []
+franken-ocr = ["dep:image", "dep:serde_json", "dep:sha2", "dep:franken_ocr"]
+
+[dependencies]
+franken_ocr = { path = "../../../../franken_ocr", optional = true }
+```
+
+This dependency is non-default. Do not add any root `[patch.crates-io]` section in EduFusion. Do not modify the sibling `franken_ocr`, `frankentorch`, `frankensqlite`, or `asupersync` repositories.
+
+- [ ] **Step 2: Adapt model registry metadata from `franken_ocr::dist`**
+
+In `crates/ocr-runtime/src/models.rs`, keep the existing EduFusion registry policy, but under `#[cfg(feature = "franken-ocr")]` use public upstream metadata:
+
+```rust
+#[cfg(feature = "franken-ocr")]
+fn upstream_cache_models_dir() -> Option<PathBuf> {
+    franken_ocr::dist::cache_models_dir().ok()
+}
+
+#[cfg(not(feature = "franken-ocr"))]
+fn upstream_cache_models_dir() -> Option<PathBuf> {
+    None
+}
+```
+
+Add a feature-enabled manifest lookup helper that calls `franken_ocr::dist::builtin_manifest()` and extracts the selected model's `focrq` file and license notice. If the upstream manifest cannot be parsed, fall back to the existing EduFusion manifest/default filename behavior and return normal `Missing` or `Invalid` statuses. Never call `franken_ocr::dist::pull`.
+
+- [ ] **Step 3: Generate a small OCR fixture**
 
 Create `fixtures/ocr/text-region/simple-name.png` with high-contrast text such as `Alice`. Prefer a deterministic Rust helper or a simple committed asset generated once. Do not commit model files.
 
-- [ ] **Step 2: Write ignored real OCR test**
+- [ ] **Step 4: Write ignored real OCR test**
 
 Create `crates/ocr-runtime/tests/franken_real_ocr.rs`:
 
@@ -591,7 +626,7 @@ fn recognizes_text_from_committed_png_fixture() {
 }
 ```
 
-- [ ] **Step 3: Run RED or blocked feature test**
+- [ ] **Step 5: Run RED or blocked feature test**
 
 Run without a model to prove the test is safely ignored:
 
@@ -609,24 +644,34 @@ EDUFUSION_FRANKEN_OCR_MODEL=/path/to/unlimited-ocr.v0.7.0.int8.focrq PATH=/opt/h
 
 Expected after model provisioning: PASS with non-empty OCR output.
 
-- [ ] **Step 4: Implement real backend recognition**
+- [ ] **Step 6: Implement real backend recognition**
 
-`FrankenOcrBackend` should hold `std::sync::Mutex<franken_ocr::OcrEngine>` or `std::sync::Arc<std::sync::Mutex<_>>`. For each region, write cropped PNG bytes to a unique temp file under `std::env::temp_dir()`, call `recognize_with_model(&temp_path, self.resolved_model_path())`, trim output, remove the temp file best-effort, and map the output to `OcrTextResult`.
+`FrankenOcrBackend` should hold `std::sync::Mutex<franken_ocr::OcrEngine>` or `std::sync::Arc<std::sync::Mutex<_>>`. Construct the engine with `franken_ocr::OcrEngine::new()` in `FrankenOcrBackend::new` after EduFusion has resolved and verified `FrankenModelFile`.
 
-- [ ] **Step 5: Run GREEN feature tests and commit**
+For each region, crop through the existing adapter, decode the crop PNG back into `image::DynamicImage`, and call:
+
+```rust
+engine.recognize_dynamic_with_model(self.resolved_model_path(), dynamic_image)
+```
+
+Prefer this in-memory API over temporary files so EduFusion does not alter franken_ocr's file-path behavior or cache state. Trim output and map non-empty text to `OcrTextStatus::Recognized`, empty text to `OcrTextStatus::Blank`, with confidence `1.0` for recognized text because franken_ocr does not expose calibrated per-region confidence. Map upstream model/config/load errors to `FusionError::invalid_input` when they indicate configuration/model readiness, and to `FusionError::recognition_failed` for OCR execution failures.
+
+Do not set or clear `FOCR_MODEL_PATH`, `FOCR_MODEL_DIR`, `FOCR_MANIFEST_URL`, or other `FOCR_*` environment variables. Do not call `franken_ocr::dist::pull`. Do not modify the upstream repositories.
+
+- [ ] **Step 7: Run GREEN feature tests and commit**
 
 Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p ocr-runtime --features franken-ocr --test franken_backend_config --locked
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p ocr-runtime --features franken-ocr --test franken_image_adapter --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p ocr-runtime --features franken-ocr --locked
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p ocr-runtime --features franken-ocr --test franken_real_ocr --locked
 ```
 
 Commit:
 
 ```bash
-rtk git add crates/ocr-runtime/src/backend/franken.rs crates/ocr-runtime/tests/franken_real_ocr.rs fixtures/ocr/text-region/simple-name.png docs/20-modules/ocr-runtime/README.md
+rtk git add crates/ocr-runtime/Cargo.toml crates/ocr-runtime/src/models.rs crates/ocr-runtime/src/backend/franken.rs crates/ocr-runtime/tests/franken_real_ocr.rs fixtures/ocr/text-region/simple-name.png docs/20-modules/ocr-runtime/README.md
 rtk git commit -m "feat(ocr): recognize regions with franken OCR backend"
 ```
 

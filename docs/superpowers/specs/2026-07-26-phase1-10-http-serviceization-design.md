@@ -28,14 +28,14 @@ This phase does not implement:
 
 ## Recommended architecture
 
-Add a new workspace crate named `fusion-http`.
+Add a new workspace service package named `vision-service` under `services/`.
 
 ```text
 application client
   |
   | HTTP JSON
   v
-fusion-http
+vision-service
   | parses transport JSON
   | maps route to service call
   v
@@ -45,7 +45,7 @@ fusion-api::service::AnswerSheetApiService::local_files()
 exam-runtime / answer-sheet-engine / omr-engine
 ```
 
-`fusion-http` is a transport shell only. It must not duplicate OMR, OCR, template, or answer-sheet recognition logic. It should depend on `fusion-api` with the `service` feature and reuse the public v1 DTOs.
+`vision-service` is a service deployment shell only. It must not duplicate OMR, OCR, template, or answer-sheet recognition logic. It should depend on `fusion-api` with the `service` feature and reuse the public v1 DTOs.
 
 The implementation should follow the structure of the user's reference service at `/Volumes/wdata/mountainsea-lab/mountquant/services/hmds-server` where applicable. The relevant patterns are:
 
@@ -56,16 +56,16 @@ The implementation should follow the structure of the user's reference service a
 - `error.rs` owns the service-local error type and `IntoResponse` mapping.
 - `config.rs` owns listen-address configuration.
 
-EduFusion should borrow this shape, not its database/model/runtime-specific code. The Phase 1.10 crate should stay much smaller because it has no database, global model manager, background sync runtime, or external exchange clients.
+EduFusion should borrow this shape, not its database/model/runtime-specific code. The Phase 1.10 service should stay much smaller because it has no database, global model manager, background sync runtime, or external exchange clients.
 
-For request and response model encapsulation, Phase 1.10 should use a layered approach. `fusion-api` should own only public, stable, cross-business DTOs and errors. Business-facing HTTP request parameters can change with application requirements, so `fusion-http::server::reqsp` should own route-specific request and response wrapper models. Each wrapper must explicitly convert into the stable `fusion-api` request DTO or call shape before invoking `AnswerSheetApiService`. This keeps the public API reusable while allowing the HTTP business contract to evolve independently.
+For request and response model encapsulation, Phase 1.10 should use a layered approach. `fusion-api` should own only public, stable, cross-business DTOs and errors. Business-facing HTTP request parameters can change with application requirements, so `vision-service::server::reqsp` should own route-specific request and response wrapper models. Each wrapper must explicitly convert into the stable `fusion-api` request DTO or call shape before invoking `AnswerSheetApiService`. This keeps the public API reusable while allowing the HTTP business contract to evolve independently.
 
-## Crate boundaries
+## Service and crate boundaries
 
-### Proposed `fusion-http` file layout
+### Proposed `vision-service` file layout
 
 ```text
-crates/fusion-http/
+services/vision-service/
 ├── Cargo.toml
 ├── src/
 │   ├── main.rs              # thin tokio entry point
@@ -82,7 +82,7 @@ crates/fusion-http/
 
 This mirrors the reference service's separation between bootstrap, route construction, handlers, config, and transport errors while avoiding unused submodules until they are needed.
 
-### `fusion-http`
+### `services/vision-service`
 
 Responsibilities:
 
@@ -106,7 +106,7 @@ Responsibilities remain unchanged:
 - Own local-file service adapter.
 - Map runtime results into public JSON envelopes.
 
-It should not absorb every application-specific HTTP parameter. If an HTTP field exists only because of a current business workflow, that field belongs in `fusion-http::server::reqsp` and should be converted into the public DTO or service call explicitly.
+It should not absorb every application-specific HTTP parameter. If an HTTP field exists only because of a current business workflow, that field belongs in `vision-service::server::reqsp` and should be converted into the public DTO or service call explicitly.
 
 No HTTP framework dependency should be added to `fusion-api` in this phase.
 
@@ -125,7 +125,7 @@ Example response:
 ```json
 {
   "status": "ok",
-  "service": "fusion-http"
+  "service": "vision-service"
 }
 ```
 
@@ -133,7 +133,7 @@ Expected HTTP status: `200 OK`.
 
 ### `POST /v1/answer-sheets:recognize`
 
-Consumes a Phase 1.10 HTTP recognition request wrapper and returns a recognition response envelope. For the first local-file slice, the wrapper can be intentionally close to the existing public DTO, but it remains owned by `fusion-http::server::reqsp` so later business-specific parameters do not have to be pushed into `fusion-api`.
+Consumes a Phase 1.10 HTTP recognition request wrapper and returns a recognition response envelope. For the first local-file slice, the wrapper can be intentionally close to the existing public DTO, but it remains owned by `vision-service::server::reqsp` so later business-specific parameters do not have to be pushed into `fusion-api`.
 
 Example Phase 1.10 HTTP request wrapper:
 
@@ -156,7 +156,7 @@ Example Phase 1.10 HTTP request wrapper:
 }
 ```
 
-The wrapper intentionally omits `api_version` from the external HTTP body because the URL already carries `/v1`. `fusion-http::server::reqsp::RecognizeAnswerSheetHttpRequest` should convert this into `fusion_api::answer_sheet::RecognizeAnswerSheetApiRequest` by setting `api_version` to `ApiVersion::V1`.
+The wrapper intentionally omits `api_version` from the external HTTP body because the URL already carries `/v1`. `vision-service::server::reqsp::RecognizeAnswerSheetHttpRequest` should convert this into `fusion_api::answer_sheet::RecognizeAnswerSheetApiRequest` by setting `api_version` to `ApiVersion::V1`.
 
 Equivalent public DTO after conversion:
 
@@ -233,7 +233,7 @@ The binary should accept a listen address.
 Recommended command:
 
 ```bash
-cargo run -p fusion-http -- --listen 127.0.0.1:3000
+cargo run -p vision-service -- --listen 127.0.0.1:3000
 ```
 
 Default listen address may be `127.0.0.1:3000`.
@@ -256,7 +256,7 @@ Recommended future request model:
 }
 ```
 
-The HTTP service should not implement this now. If the current string `template_ref` and `image_ref` are later replaced or extended, the change should happen through versioned DTO design rather than ad-hoc parsing in `fusion-http`.
+The HTTP service should not implement this now. If the current string `template_ref` and `image_ref` are later replaced or extended, the change should happen through versioned DTO design rather than ad-hoc parsing in `vision-service`.
 
 ## Testing strategy
 
@@ -275,7 +275,7 @@ Verification commands should include:
 
 ```bash
 rtk cargo fmt --check
-rtk cargo test -p fusion-http --locked
+rtk cargo test -p vision-service --locked
 rtk cargo test --workspace --locked
 git diff --check
 ```
@@ -286,12 +286,12 @@ If dependency downloads are required because `axum` or `tokio` are new, the lock
 
 Phase 1.10 is complete when:
 
-- `fusion-http` is a workspace member.
+- `vision-service` is a workspace member.
 - `GET /healthz` works.
 - `POST /v1/answer-sheets:recognize` works with local files.
-- The HTTP route uses `fusion-http::server::reqsp` wrappers and explicitly converts to reusable `fusion-api` DTOs or service call shapes before invoking `AnswerSheetApiService::local_files()`.
+- The HTTP route uses `vision-service::server::reqsp` wrappers and explicitly converts to reusable `fusion-api` DTOs or service call shapes before invoking `AnswerSheetApiService::local_files()`.
 - No COS, upload, auth, database, queue, or OCR model download behavior is added.
-- Targeted `fusion-http` tests pass.
+- Targeted `vision-service` tests pass.
 - Default workspace tests pass.
 - Formatting and diff checks pass.
 - The final commit leaves only the pre-existing untracked `.codegraph/` ignored by this task.

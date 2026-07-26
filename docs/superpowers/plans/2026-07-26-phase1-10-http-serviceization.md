@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build a minimal local-file-only HTTP service crate exposing health and answer-sheet recognition over the existing public v1 recognition path.
+**Goal:** Build a minimal local-file-only HTTP service package exposing health and answer-sheet recognition over the existing public v1 recognition path.
 
-**Architecture:** Add a new `fusion-http` transport crate that owns axum routing, route-specific request/response wrappers, and transport errors. Handlers convert HTTP wrappers into stable `fusion-api` DTOs and delegate recognition to `AnswerSheetApiService::local_files()`.
+**Architecture:** Add a new `vision-service` HTTP service package that owns axum routing, route-specific request/response wrappers, and transport errors. Handlers convert HTTP wrappers into stable `fusion-api` DTOs and delegate recognition to `AnswerSheetApiService::local_files()`.
 
 **Tech Stack:** Rust 2021, axum, tokio, tower test utilities, serde, serde_json, fusion-api service feature.
 
@@ -35,57 +35,57 @@ Do not implement:
 
 Create:
 
-- `crates/fusion-http/Cargo.toml`
-  - Owns HTTP crate metadata and dependencies.
-- `crates/fusion-http/src/lib.rs`
+- `services/vision-service/Cargo.toml`
+  - Owns HTTP service package metadata and dependencies.
+- `services/vision-service/src/lib.rs`
   - Exports `config`, `error`, and `server`.
-- `crates/fusion-http/src/main.rs`
+- `services/vision-service/src/main.rs`
   - Thin tokio entry point that parses `--listen` and runs the server.
-- `crates/fusion-http/src/config.rs`
+- `services/vision-service/src/config.rs`
   - Defines `HttpConfig` and CLI parsing helper.
-- `crates/fusion-http/src/error.rs`
+- `services/vision-service/src/error.rs`
   - Defines `HttpError`, JSON error body, and axum response mapping.
-- `crates/fusion-http/src/server/mod.rs`
+- `services/vision-service/src/server/mod.rs`
   - Builds the router and runs the TCP listener.
-- `crates/fusion-http/src/server/handlers.rs`
+- `services/vision-service/src/server/handlers.rs`
   - Defines `healthz` and recognition route handlers.
-- `crates/fusion-http/src/server/reqsp.rs`
+- `services/vision-service/src/server/reqsp.rs`
   - Defines route-specific HTTP request/response wrapper types and conversion into `fusion-api` DTOs.
-- `crates/fusion-http/tests/http_routes.rs`
+- `services/vision-service/tests/http_routes.rs`
   - Route-level tests using `tower::ServiceExt`.
 
 Modify:
 
 - `Cargo.toml`
-  - Add `crates/fusion-http` to workspace members.
+  - Add `services/vision-service` to workspace members.
   - Add workspace dependencies for `axum`, `tokio`, and `tower`.
-- `docs/20-modules/fusion-http/README.md`
-  - Already created before this plan. Update if implementation names differ.
+- `docs/40-services/vision-service/README.md`
+  - Documents the service deployment boundary and file layout.
 - `docs/README.md`
   - Already linked before this plan. Keep link valid.
 
-## Task 1: Add `fusion-http` crate scaffold and health route test
+## Task 1: Add `vision-service` service scaffold and health route test
 
 **Files:**
 
 - Modify: `Cargo.toml`
-- Create: `crates/fusion-http/Cargo.toml`
-- Create: `crates/fusion-http/src/lib.rs`
-- Create: `crates/fusion-http/src/config.rs`
-- Create: `crates/fusion-http/src/error.rs`
-- Create: `crates/fusion-http/src/server/mod.rs`
-- Create: `crates/fusion-http/src/server/handlers.rs`
-- Create: `crates/fusion-http/src/server/reqsp.rs`
-- Create: `crates/fusion-http/tests/http_routes.rs`
+- Create: `services/vision-service/Cargo.toml`
+- Create: `services/vision-service/src/lib.rs`
+- Create: `services/vision-service/src/config.rs`
+- Create: `services/vision-service/src/error.rs`
+- Create: `services/vision-service/src/server/mod.rs`
+- Create: `services/vision-service/src/server/handlers.rs`
+- Create: `services/vision-service/src/server/reqsp.rs`
+- Create: `services/vision-service/tests/http_routes.rs`
 
 - [ ] **Step 1: Write the failing health route test**
 
-Create `crates/fusion-http/tests/http_routes.rs` with:
+Create `services/vision-service/tests/http_routes.rs` with:
 
 ```rust
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
-use fusion_http::server::build_router;
+use vision_service::server::build_router;
 use serde_json::Value;
 use tower::ServiceExt;
 
@@ -108,7 +108,7 @@ async fn healthz_returns_ok_json() {
         .unwrap();
     let json: Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(json["status"], "ok");
-    assert_eq!(json["service"], "fusion-http");
+    assert_eq!(json["service"], "vision-service");
 }
 ```
 
@@ -117,10 +117,10 @@ async fn healthz_returns_ok_json() {
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes healthz_returns_ok_json --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes healthz_returns_ok_json --locked
 ```
 
-Expected: FAIL because package `fusion-http` does not exist.
+Expected: FAIL because package `vision-service` does not exist.
 
 - [ ] **Step 3: Add workspace member and dependencies**
 
@@ -137,7 +137,7 @@ members = [
     "crates/exam-runtime",
     "crates/fusion-api",
     "crates/fusion-sdk",
-    "crates/fusion-http",
+    "services/vision-service",
     "crates/template-tools",
 ]
 
@@ -157,11 +157,11 @@ Keep all existing non-shown package metadata and patches unchanged.
 
 - [ ] **Step 4: Create crate manifest**
 
-Create `crates/fusion-http/Cargo.toml`:
+Create `services/vision-service/Cargo.toml`:
 
 ```toml
 [package]
-name = "fusion-http"
+name = "vision-service"
 version = "0.1.0"
 edition.workspace = true
 license.workspace = true
@@ -169,7 +169,7 @@ repository.workspace = true
 
 [dependencies]
 axum = { workspace = true }
-fusion-api = { path = "../fusion-api", default-features = true }
+fusion-api = { path = "../../crates/fusion-api", default-features = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -184,17 +184,17 @@ workspace = true
 
 - [ ] **Step 5: Add minimal library modules**
 
-Create `crates/fusion-http/src/lib.rs`:
+Create `services/vision-service/src/lib.rs`:
 
 ```rust
-//! HTTP transport shell for EduFusion services.
+//! HTTP service deployment shell for EduFusion vision capabilities.
 
 pub mod config;
 pub mod error;
 pub mod server;
 ```
 
-Create `crates/fusion-http/src/config.rs`:
+Create `services/vision-service/src/config.rs`:
 
 ```rust
 use std::net::SocketAddr;
@@ -213,7 +213,7 @@ impl Default for HttpConfig {
 }
 ```
 
-Create `crates/fusion-http/src/error.rs`:
+Create `services/vision-service/src/error.rs`:
 
 ```rust
 use axum::http::StatusCode;
@@ -258,7 +258,7 @@ impl IntoResponse for HttpError {
 }
 ```
 
-Create `crates/fusion-http/src/server/mod.rs`:
+Create `services/vision-service/src/server/mod.rs`:
 
 ```rust
 pub mod handlers;
@@ -272,7 +272,7 @@ pub fn build_router() -> Router {
 }
 ```
 
-Create `crates/fusion-http/src/server/handlers.rs`:
+Create `services/vision-service/src/server/handlers.rs`:
 
 ```rust
 use axum::Json;
@@ -282,12 +282,12 @@ use crate::server::reqsp::HealthResponse;
 pub async fn healthz() -> Json<HealthResponse> {
     Json(HealthResponse {
         status: "ok".to_string(),
-        service: "fusion-http".to_string(),
+        service: "vision-service".to_string(),
     })
 }
 ```
 
-Create `crates/fusion-http/src/server/reqsp.rs`:
+Create `services/vision-service/src/server/reqsp.rs`:
 
 ```rust
 use serde::{Deserialize, Serialize};
@@ -305,7 +305,7 @@ pub struct HealthResponse {
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes healthz_returns_ok_json --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes healthz_returns_ok_json --locked
 ```
 
 Expected: PASS with `1 passed`.
@@ -316,7 +316,7 @@ Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo fmt
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add Cargo.toml Cargo.lock crates/fusion-http
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add Cargo.toml Cargo.lock services/vision-service
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git commit -m "feat: add fusion HTTP service scaffold"
 ```
 
@@ -326,19 +326,19 @@ Expected: commit succeeds.
 
 **Files:**
 
-- Modify: `crates/fusion-http/src/server/reqsp.rs`
-- Modify: `crates/fusion-http/tests/http_routes.rs`
+- Modify: `services/vision-service/src/server/reqsp.rs`
+- Modify: `services/vision-service/tests/http_routes.rs`
 
 - [ ] **Step 1: Write failing reqsp conversion tests**
 
-Append to `crates/fusion-http/tests/http_routes.rs`:
+Append to `services/vision-service/tests/http_routes.rs`:
 
 ```rust
 use fusion_api::answer_sheet::{
     RecognizeAnswerSheetApiOptions, RecognizeAnswerSheetOcrApiMode,
 };
 use fusion_api::version::ApiVersion;
-use fusion_http::server::reqsp::RecognizeAnswerSheetHttpRequest;
+use vision_service::server::reqsp::RecognizeAnswerSheetHttpRequest;
 
 #[test]
 fn http_request_wrapper_sets_v1_from_route_path() {
@@ -386,14 +386,14 @@ fn http_request_wrapper_rejects_unknown_top_level_fields() {
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes http_request_wrapper --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes http_request_wrapper --locked
 ```
 
 Expected: FAIL because `RecognizeAnswerSheetHttpRequest` is not defined.
 
 - [ ] **Step 3: Implement the request wrapper conversion**
 
-Replace `crates/fusion-http/src/server/reqsp.rs` with:
+Replace `services/vision-service/src/server/reqsp.rs` with:
 
 ```rust
 use fusion_api::answer_sheet::{
@@ -436,7 +436,7 @@ impl RecognizeAnswerSheetHttpRequest {
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes http_request_wrapper --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes http_request_wrapper --locked
 ```
 
 Expected: PASS with `2 passed`.
@@ -447,7 +447,7 @@ Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo fmt
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add crates/fusion-http/src/server/reqsp.rs crates/fusion-http/tests/http_routes.rs
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add services/vision-service/src/server/reqsp.rs services/vision-service/tests/http_routes.rs
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git commit -m "feat: add HTTP recognition request wrapper"
 ```
 
@@ -457,13 +457,13 @@ Expected: commit succeeds.
 
 **Files:**
 
-- Modify: `crates/fusion-http/src/server/mod.rs`
-- Modify: `crates/fusion-http/src/server/handlers.rs`
-- Modify: `crates/fusion-http/tests/http_routes.rs`
+- Modify: `services/vision-service/src/server/mod.rs`
+- Modify: `services/vision-service/src/server/handlers.rs`
+- Modify: `services/vision-service/tests/http_routes.rs`
 
 - [ ] **Step 1: Write failing route tests**
 
-Append to `crates/fusion-http/tests/http_routes.rs`:
+Append to `services/vision-service/tests/http_routes.rs`:
 
 ```rust
 use axum::http::header::CONTENT_TYPE;
@@ -556,14 +556,14 @@ async fn recognition_route_returns_api_failure_envelope_for_missing_image_file()
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes recognition_route --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes recognition_route --locked
 ```
 
 Expected: FAIL with `404 Not Found` or missing route handler.
 
 - [ ] **Step 3: Implement recognition route**
 
-Replace `crates/fusion-http/src/server/mod.rs` with:
+Replace `services/vision-service/src/server/mod.rs` with:
 
 ```rust
 pub mod handlers;
@@ -580,7 +580,7 @@ pub fn build_router() -> Router {
 }
 ```
 
-Replace `crates/fusion-http/src/server/handlers.rs` with:
+Replace `services/vision-service/src/server/handlers.rs` with:
 
 ```rust
 use axum::Json;
@@ -592,7 +592,7 @@ use crate::server::reqsp::{HealthResponse, RecognizeAnswerSheetHttpRequest};
 pub async fn healthz() -> Json<HealthResponse> {
     Json(HealthResponse {
         status: "ok".to_string(),
-        service: "fusion-http".to_string(),
+        service: "vision-service".to_string(),
     })
 }
 
@@ -609,7 +609,7 @@ pub async fn recognize_answer_sheet(
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes recognition_route --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes recognition_route --locked
 ```
 
 Expected: PASS with `3 passed`.
@@ -620,7 +620,7 @@ Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo fmt
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add crates/fusion-http/src/server/mod.rs crates/fusion-http/src/server/handlers.rs crates/fusion-http/tests/http_routes.rs
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add services/vision-service/src/server/mod.rs services/vision-service/src/server/handlers.rs services/vision-service/tests/http_routes.rs
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git commit -m "feat: expose answer sheet recognition over HTTP"
 ```
 
@@ -630,13 +630,13 @@ Expected: commit succeeds.
 
 **Files:**
 
-- Modify: `crates/fusion-http/src/error.rs`
-- Modify: `crates/fusion-http/src/server/handlers.rs`
-- Modify: `crates/fusion-http/tests/http_routes.rs`
+- Modify: `services/vision-service/src/error.rs`
+- Modify: `services/vision-service/src/server/handlers.rs`
+- Modify: `services/vision-service/tests/http_routes.rs`
 
 - [ ] **Step 1: Write failing transport error tests**
 
-Append to `crates/fusion-http/tests/http_routes.rs`:
+Append to `services/vision-service/tests/http_routes.rs`:
 
 ```rust
 #[tokio::test]
@@ -668,14 +668,14 @@ async fn recognition_route_returns_400_for_unknown_http_field() {
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes 'recognition_route_returns_400' --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes 'recognition_route_returns_400' --locked
 ```
 
-Expected: FAIL because the body is not the `fusion-http` error response shape.
+Expected: FAIL because the body is not the `vision-service` error response shape.
 
 - [ ] **Step 3: Add custom JSON extractor wrapper**
 
-Append to `crates/fusion-http/src/error.rs`:
+Append to `services/vision-service/src/error.rs`:
 
 ```rust
 use axum::extract::{FromRequest, Request};
@@ -703,7 +703,7 @@ where
 }
 ```
 
-Update `crates/fusion-http/src/server/handlers.rs` recognition extractor:
+Update `services/vision-service/src/server/handlers.rs` recognition extractor:
 
 ```rust
 use axum::Json;
@@ -716,7 +716,7 @@ use crate::server::reqsp::{HealthResponse, RecognizeAnswerSheetHttpRequest};
 pub async fn healthz() -> Json<HealthResponse> {
     Json(HealthResponse {
         status: "ok".to_string(),
-        service: "fusion-http".to_string(),
+        service: "vision-service".to_string(),
     })
 }
 
@@ -733,7 +733,7 @@ pub async fn recognize_answer_sheet(
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test http_routes 'recognition_route_returns_400' --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test http_routes 'recognition_route_returns_400' --locked
 ```
 
 Expected: PASS with `2 passed`.
@@ -744,7 +744,7 @@ Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo fmt
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add crates/fusion-http/src/error.rs crates/fusion-http/src/server/handlers.rs crates/fusion-http/tests/http_routes.rs
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add services/vision-service/src/error.rs services/vision-service/src/server/handlers.rs services/vision-service/tests/http_routes.rs
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git commit -m "feat: map HTTP JSON errors"
 ```
 
@@ -754,18 +754,18 @@ Expected: commit succeeds.
 
 **Files:**
 
-- Modify: `crates/fusion-http/src/config.rs`
-- Modify: `crates/fusion-http/src/error.rs`
-- Modify: `crates/fusion-http/src/server/mod.rs`
-- Create: `crates/fusion-http/src/main.rs`
-- Create: `crates/fusion-http/tests/config_cli.rs`
+- Modify: `services/vision-service/src/config.rs`
+- Modify: `services/vision-service/src/error.rs`
+- Modify: `services/vision-service/src/server/mod.rs`
+- Create: `services/vision-service/src/main.rs`
+- Create: `services/vision-service/tests/config_cli.rs`
 
 - [ ] **Step 1: Write failing config parse tests**
 
-Create `crates/fusion-http/tests/config_cli.rs`:
+Create `services/vision-service/tests/config_cli.rs`:
 
 ```rust
-use fusion_http::config::HttpConfig;
+use vision_service::config::HttpConfig;
 
 #[test]
 fn default_http_config_listens_on_localhost_3000() {
@@ -775,7 +775,7 @@ fn default_http_config_listens_on_localhost_3000() {
 #[test]
 fn parse_args_accepts_listen_flag() {
     let config = HttpConfig::from_args([
-        "fusion-http".to_string(),
+        "vision-service".to_string(),
         "--listen".to_string(),
         "127.0.0.1:3999".to_string(),
     ])
@@ -786,7 +786,7 @@ fn parse_args_accepts_listen_flag() {
 
 #[test]
 fn parse_args_rejects_unknown_flags() {
-    let error = HttpConfig::from_args(["fusion-http".to_string(), "--cos-bucket".to_string()])
+    let error = HttpConfig::from_args(["vision-service".to_string(), "--cos-bucket".to_string()])
         .expect_err("COS config is not part of Phase 1.10");
 
     assert!(error.contains("unknown argument: --cos-bucket"));
@@ -798,14 +798,14 @@ fn parse_args_rejects_unknown_flags() {
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test config_cli --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test config_cli --locked
 ```
 
 Expected: FAIL because `HttpConfig::from_args` is not defined.
 
 - [ ] **Step 3: Implement argument parsing**
 
-Replace `crates/fusion-http/src/config.rs` with:
+Replace `services/vision-service/src/config.rs` with:
 
 ```rust
 use std::net::SocketAddr;
@@ -851,14 +851,14 @@ impl HttpConfig {
     }
 
     pub fn usage() -> String {
-        "Usage: fusion-http [--listen HOST:PORT]".to_string()
+        "Usage: vision-service [--listen HOST:PORT]".to_string()
     }
 }
 ```
 
 - [ ] **Step 4: Add server runner and main**
 
-Append startup error variants to `crates/fusion-http/src/error.rs` enum and `IntoResponse` match stays for `BadRequest` only:
+Append startup error variants to `services/vision-service/src/error.rs` enum and `IntoResponse` match stays for `BadRequest` only:
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -906,7 +906,7 @@ impl IntoResponse for HttpError {
 }
 ```
 
-Append to `crates/fusion-http/src/server/mod.rs`:
+Append to `services/vision-service/src/server/mod.rs`:
 
 ```rust
 use crate::config::HttpConfig;
@@ -926,11 +926,11 @@ pub async fn run_server(config: HttpConfig) -> Result<(), HttpError> {
 }
 ```
 
-Create `crates/fusion-http/src/main.rs`:
+Create `services/vision-service/src/main.rs`:
 
 ```rust
-use fusion_http::config::HttpConfig;
-use fusion_http::server::run_server;
+use vision_service::config::HttpConfig;
+use vision_service::server::run_server;
 
 #[tokio::main]
 async fn main() {
@@ -954,8 +954,8 @@ async fn main() {
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --test config_cli --locked
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo check -p fusion-http --bin fusion-http --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --test config_cli --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo check -p vision-service --bin vision-service --locked
 ```
 
 Expected: config tests PASS with `3 passed`; binary check PASS.
@@ -966,7 +966,7 @@ Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo fmt
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add crates/fusion-http/src/config.rs crates/fusion-http/src/error.rs crates/fusion-http/src/server/mod.rs crates/fusion-http/src/main.rs crates/fusion-http/tests/config_cli.rs
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add services/vision-service/src/config.rs services/vision-service/src/error.rs services/vision-service/src/server/mod.rs services/vision-service/src/main.rs services/vision-service/tests/config_cli.rs
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git commit -m "feat: add HTTP service runner"
 ```
 
@@ -976,7 +976,7 @@ Expected: commit succeeds.
 
 **Files:**
 
-- Modify: `docs/20-modules/fusion-http/README.md`
+- Modify: `docs/20-modules/vision-service/README.md`
 - Modify: `docs/superpowers/specs/2026-07-26-phase1-10-http-serviceization-design.md`
 - Modify: `docs/README.md` if links need adjustment
 
@@ -985,7 +985,7 @@ Expected: commit succeeds.
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk grep '/v1/answer-sheets' docs/20-modules/fusion-http docs/superpowers/specs/2026-07-26-phase1-10-http-serviceization-design.md crates/fusion-http/src
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk grep '/v1/answer-sheets' docs/20-modules/vision-service docs/superpowers/specs/2026-07-26-phase1-10-http-serviceization-design.md services/vision-service/src
 ```
 
 Expected: docs mention the colon-style v1 recognition path; implementation uses `RECOGNIZE_ANSWER_SHEET_PATH`; the superseded plural `recognitions` path does not appear.
@@ -996,7 +996,7 @@ Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo fmt --check
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p fusion-http --locked
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test -p vision-service --locked
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk cargo test --workspace --locked
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH python3 - <<'PY'
 from pathlib import Path
@@ -1023,7 +1023,7 @@ PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH git diff --check
 Expected:
 
 - fmt check PASS
-- `fusion-http` tests PASS
+- `vision-service` tests PASS
 - workspace tests PASS
 - docs link checker prints `markdown_links=ok`
 - `git diff --check` exits 0
@@ -1033,14 +1033,14 @@ Expected:
 Run:
 
 ```bash
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH cargo tree -p fusion-http --locked | grep -E 'axum|tokio|fusion-api'
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH cargo tree -p vision-service --locked | grep -E 'axum|tokio|fusion-api'
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH cargo tree -p fusion-sdk --locked | grep -E 'exam-runtime|answer-sheet-engine|ocr-runtime|omr-engine' && exit 1 || echo 'sdk_runtime_boundary=ok'
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH cargo tree -p omr-engine --locked | grep -E 'fusion-api|fusion-sdk|answer-sheet-engine|ocr-runtime|exam-runtime' && exit 1 || echo 'omr_dependency_boundary=ok'
 ```
 
 Expected:
 
-- `fusion-http` tree includes `axum`, `tokio`, and `fusion-api`.
+- `vision-service` tree includes `axum`, `tokio`, and `fusion-api`.
 - SDK boundary prints `sdk_runtime_boundary=ok`.
 - OMR boundary prints `omr_dependency_boundary=ok`.
 
@@ -1050,7 +1050,7 @@ Run:
 
 ```bash
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git status --short
-PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add docs/20-modules/fusion-http/README.md docs/superpowers/specs/2026-07-26-phase1-10-http-serviceization-design.md docs/README.md
+PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git add docs/20-modules/vision-service/README.md docs/superpowers/specs/2026-07-26-phase1-10-http-serviceization-design.md docs/README.md
 PATH=/opt/homebrew/bin:/Volumes/wdata/rust/.cargo/bin:$PATH rtk git commit -m "docs: document HTTP service module"
 ```
 
@@ -1075,7 +1075,7 @@ Spec coverage:
 - COS deferred: Scope boundaries and config tests rejecting `--cos-bucket`.
 - No upload/auth/DB/queue/remote URL/model download: Scope boundaries and no files/tasks add those features.
 - `fusion-api` stable DTO boundary: Task 2 conversion, module docs.
-- `fusion-http::server::reqsp` route-specific wrappers: Tasks 2 and 4.
+- `vision-service::server::reqsp` route-specific wrappers: Tasks 2 and 4.
 - `/v1` version carried by path: Task 2 conversion sets `ApiVersion::V1`.
 - Health endpoint: Task 1.
 - Existing public recognition path: Task 3 uses `RECOGNIZE_ANSWER_SHEET_PATH`.
@@ -1087,7 +1087,7 @@ Placeholder scan targets:
 
 Type consistency:
 
-- `RecognizeAnswerSheetHttpRequest` is defined in `fusion_http::server::reqsp` before route usage.
+- `RecognizeAnswerSheetHttpRequest` is defined in `vision_service::server::reqsp` before route usage.
 - `into_api_request()` returns `fusion_api::answer_sheet::RecognizeAnswerSheetApiRequest`.
 - `build_router()` returns `axum::Router` and is used directly in tests.
 - `run_server(HttpConfig)` is called only by `main.rs`.

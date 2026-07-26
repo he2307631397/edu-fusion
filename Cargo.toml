@@ -18,6 +18,7 @@ members = [
     "crates/fusion-api",
     "crates/fusion-sdk",
     "crates/template-tools",
+    "services/vision-service",
 ]
 
 [workspace.package]
@@ -38,6 +39,9 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 opencv = { version = "0.92", default-features = false, features = ["imgcodecs", "imgproc"] }
 thiserror = "1"
 pdfium-bundled = { version = "0.1.1+pdfium-7881", default-features = false }
+axum = "0.7"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal"] }
+tower = "0.5"
 
 # Root-only Cargo patch required by the non-default `ocr-runtime/franken-ocr`
 # integration. Cargo does not inherit `[patch.crates-io]` entries from the

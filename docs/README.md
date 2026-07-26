@@ -10,6 +10,7 @@ docs/
 ├── 10-references/      # 外部项目分析、技术调研、参考资料
 ├── 20-modules/         # 与 crates 一一对应的长期模块设计
 ├── 30-phases/          # 按阶段组织的交付设计、计划和验收材料
+├── 40-services/        # 与 services 一一对应的服务部署设计
 ├── 90-archive/         # 过期、废弃或历史版本文档
 └── superpowers/        # 研发过程计划和技能工作流产物
 ```
@@ -59,12 +60,15 @@ docs/
 - [OCR runtime module](20-modules/ocr-runtime/README.md)
 - [Answer Sheet Engine](20-modules/answer-sheet-engine/README.md)
 - [fusion-api](20-modules/fusion-api/README.md)
-- [fusion-http](20-modules/fusion-http/README.md)
 - [fusion-sdk](20-modules/fusion-sdk/README.md)
+
+### 服务设计
+
+- [vision-service](40-services/vision-service/README.md)
 
 ## 模块文档归属规则
 
-`20-modules/` 与 `crates/` 保持同名映射：
+`20-modules/` 与 `crates/` 保持同名映射。`crates/` 只放公共模块和基础功能，不放服务进程入口：
 
 | 代码模块 | 文档目录 | 放置内容 |
 | --- | --- | --- |
@@ -75,6 +79,10 @@ docs/
 | `crates/exam-runtime` | `20-modules/exam-runtime/` | 考试任务编排、批处理、复核状态 |
 | `crates/fusion-api` | `20-modules/fusion-api/` | HTTP/gRPC/API schema、错误码、任务状态 |
 | `crates/fusion-sdk` | `20-modules/fusion-sdk/` | SDK 调用方式、客户端封装 |
+
+## 服务文档归属规则
+
+`40-services/` 与 `services/` 保持同名映射。服务文档描述进程启动、部署配置、路由组装、HTTP handler wiring 和服务本地 transport wrapper。不要把服务文档放入 `20-modules/`。
 
 ## 阶段文档归属规则
 

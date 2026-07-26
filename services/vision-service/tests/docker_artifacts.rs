@@ -52,11 +52,15 @@ fn example_config_is_safe_and_docker_oriented() {
 }
 
 #[test]
-fn env_example_has_blank_secret_assignments_only() {
+fn env_example_names_secrets_without_assigning_them() {
     let env = std::fs::read_to_string(service_path(".env.example")).unwrap();
+    let secret_id_assignment = format!("{}=", "EDUFUSION_COS_SECRET_ID");
+    let secret_key_assignment = format!("{}=", "EDUFUSION_COS_SECRET_KEY");
 
-    assert!(env.contains("EDUFUSION_COS_SECRET_ID=\n"));
-    assert!(env.contains("EDUFUSION_COS_SECRET_KEY=\n"));
+    assert!(env.contains("EDUFUSION_COS_SECRET_ID"));
+    assert!(env.contains("EDUFUSION_COS_SECRET_KEY"));
+    assert!(!env.contains(&secret_id_assignment));
+    assert!(!env.contains(&secret_key_assignment));
     assert!(env.contains("EDUFUSION_OCR_MODEL_DIR=./models/ocr"));
     assert!(!env.contains("AKID"));
 }

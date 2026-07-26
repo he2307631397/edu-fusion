@@ -168,7 +168,7 @@ Memory-related configuration knobs are under `[region_recognition]`: `max_sheets
 
 `[models.ocr]` maps to `ocr-runtime` Franken model deployment configuration behind the existing non-default `franken-ocr` feature boundary. Default workspace builds keep this feature off so OCR integration cannot globally enable heavier image decoding features for unrelated crates. The provided Dockerfile opts in with `--features franken-ocr` for the deployable service image. Model download remains operator-owned and external.
 
-EduFusion runtime does not call `franken_ocr::dist::pull`, does not download OCR models during startup, health checks, status checks, or requests, and does not mutate `FOCR_*` environment variables.
+EduFusion runtime does not call upstream model-pull APIs, does not download OCR models during startup, health checks, status checks, or requests, and does not mutate `FOCR_*` environment variables.
 
 For Docker Compose, mount OCR models read-only at `/models/ocr:ro`.
 
@@ -239,4 +239,4 @@ Do not add HTTP framework dependencies to `fusion-api` for service deployment co
 
 ## Non-goals
 
-Phase 1.12 must not implement multipart upload, public remote URL ingestion, authentication, database persistence, async queues, startup or request-time OCR model download, `franken_ocr::dist::pull`, `FOCR_*` environment mutation, or new public `fusion-api` DTO changes for the service-local batch region route. COS credentials stay env-only and never appear in request DTOs, response DTOs, TOML examples, logs, or committed fixtures.
+Phase 1.12 must not implement multipart upload, public remote URL ingestion, authentication, database persistence, async queues, startup or request-time OCR model download, upstream model-pull API calls, `FOCR_*` environment mutation, or new public `fusion-api` DTO changes for the service-local batch region route. COS credentials stay env-only and never appear in request DTOs, response DTOs, TOML examples, logs, or committed fixtures.

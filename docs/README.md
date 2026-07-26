@@ -52,6 +52,7 @@ docs/
 - [OCR Model Deployment Config Implementation Plan](superpowers/plans/2026-07-26-ocr-model-deployment-config.md)
 - [Phase 1.10 HTTP Serviceization Design](superpowers/specs/2026-07-26-phase1-10-http-serviceization-design.md)
 - [Phase 1.10 HTTP Serviceization Implementation Plan](superpowers/plans/2026-07-26-phase1-10-http-serviceization.md)
+- [Phase 1.11 COS, Configuration, and Docker Deployment Design](superpowers/specs/2026-07-26-phase1-11-cos-config-docker-design.md)
 - [Phase 1 Rust Workspace Scaffold Plan](superpowers/plans/2026-07-25-phase1-answer-sheet-scaffold.md)
 
 ### 模块设计

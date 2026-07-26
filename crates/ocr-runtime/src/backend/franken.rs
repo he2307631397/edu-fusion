@@ -1,8 +1,9 @@
 use crate::{
     FrankenModelFile, FrankenModelRegistry, FrankenModelRegistryConfig, FrankenModelStatus,
-    OcrRequest, OcrTextResult,
+    OcrImage, OcrRegion, OcrRequest, OcrTextResult,
 };
 use fusion_core::{FusionError, FusionResult};
+use image::{codecs::png::PngEncoder, ColorType, ImageBuffer, ImageEncoder, Luma};
 use std::path::{Path, PathBuf};
 
 use super::OcrBackend;
@@ -94,6 +95,76 @@ fn resolve_model_status(status: FrankenModelStatus) -> FusionResult<FrankenModel
     }
 }
 
+pub(crate) fn crop_region_to_png_bytes(
+    image: &OcrImage,
+    region: &OcrRegion,
+) -> FusionResult<Vec<u8>> {
+    let expected_pixels = image.size.width as usize * image.size.height as usize;
+    if image.pixels.len() != expected_pixels {
+        return Err(FusionError::invalid_input(format!(
+            "OCR image pixel count must be {expected_pixels}, got {}",
+            image.pixels.len()
+        )));
+    }
+
+    if !region.rect.x.is_finite()
+        || !region.rect.y.is_finite()
+        || !region.rect.width.is_finite()
+        || !region.rect.height.is_finite()
+        || region.rect.width <= 0.0
+        || region.rect.height <= 0.0
+    {
+        return Err(FusionError::invalid_input(format!(
+            "OCR region {} coordinates must be finite with positive width and height",
+            region.region_id
+        )));
+    }
+
+    if region.rect.x < 0.0
+        || region.rect.y < 0.0
+        || region.rect.right() > image.size.width as f32
+        || region.rect.bottom() > image.size.height as f32
+    {
+        return Err(FusionError::invalid_input(format!(
+            "OCR region {} is outside image bounds",
+            region.region_id
+        )));
+    }
+
+    let left = region.rect.x.floor() as u32;
+    let top = region.rect.y.floor() as u32;
+    let right = region.rect.right().ceil() as u32;
+    let bottom = region.rect.bottom().ceil() as u32;
+    let width = right.saturating_sub(left);
+    let height = bottom.saturating_sub(top);
+
+    let mut cropped = Vec::with_capacity(width as usize * height as usize);
+    let source_width = image.size.width as usize;
+    for y in top..bottom {
+        let row_start = y as usize * source_width;
+        for x in left..right {
+            let source_index = row_start + x as usize;
+            let pixel = image.pixels.get(source_index).copied().ok_or_else(|| {
+                FusionError::invalid_input(format!(
+                    "OCR region {} is outside image pixel data",
+                    region.region_id
+                ))
+            })?;
+            cropped.push(pixel);
+        }
+    }
+
+    let buffer: ImageBuffer<Luma<u8>, Vec<u8>> = ImageBuffer::from_vec(width, height, cropped)
+        .ok_or_else(|| FusionError::invalid_input("failed to construct OCR region crop"))?;
+    let mut png = Vec::new();
+    PngEncoder::new(&mut png)
+        .write_image(buffer.as_raw(), width, height, ColorType::L8.into())
+        .map_err(|error| {
+            FusionError::invalid_input(format!("failed to encode OCR crop PNG: {error}"))
+        })?;
+    Ok(png)
+}
+
 #[derive(Debug, Clone)]
 pub struct FrankenOcrBackend {
     config: FrankenOcrConfig,
@@ -128,5 +199,135 @@ impl OcrBackend for FrankenOcrBackend {
         Err(FusionError::invalid_input(
             "franken OCR engine construction is not enabled in this configuration-only adapter",
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::crop_region_to_png_bytes;
+    use crate::{OcrImage, OcrOptions, OcrRegion, OcrRegionKind, OcrRequest, OcrRuntime};
+    use fusion_core::{ImageSize, Region};
+    use std::collections::BTreeMap;
+
+    fn image_4x3() -> OcrImage {
+        OcrImage {
+            image_id: "distinct-4x3".to_string(),
+            size: ImageSize::new(4, 3).expect("image size"),
+            pixels: vec![
+                0, 1, 2, 3, // y=0
+                10, 11, 12, 13, // y=1
+                20, 21, 22, 23, // y=2
+            ],
+        }
+    }
+
+    fn region(rect: Region) -> OcrRegion {
+        OcrRegion {
+            region_id: "target".to_string(),
+            label: "Target".to_string(),
+            kind: OcrRegionKind::Other,
+            rect,
+            expected_language: None,
+            metadata: BTreeMap::new(),
+        }
+    }
+
+    fn decode_grayscale_png(bytes: &[u8]) -> (u32, u32, Vec<u8>) {
+        let decoded = image::load_from_memory(bytes)
+            .expect("adapter should emit a decodable PNG")
+            .to_luma8();
+        let (width, height) = decoded.dimensions();
+        (width, height, decoded.into_raw())
+    }
+
+    #[test]
+    fn crops_integral_region_to_grayscale_png_bytes() {
+        let image = image_4x3();
+        let region = region(Region::new(1.0, 1.0, 2.0, 1.0).expect("region"));
+
+        let png = crop_region_to_png_bytes(&image, &region).expect("crop png");
+
+        assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+        assert_eq!(decode_grayscale_png(&png), (2, 1, vec![11, 12]));
+    }
+
+    #[test]
+    fn rounds_fractional_region_outward_after_runtime_validation_accepts_it() {
+        let image = image_4x3();
+        let region = region(Region::new(0.25, 0.25, 2.5, 1.5).expect("region"));
+        let request = OcrRequest {
+            image: image.clone(),
+            regions: vec![region.clone()],
+            options: OcrOptions::default(),
+            source_image: None,
+        };
+        OcrRuntime::validate_request(&request).expect("fractional region fits in source image");
+
+        let png = crop_region_to_png_bytes(&image, &region).expect("crop png");
+
+        assert_eq!(
+            decode_grayscale_png(&png),
+            (
+                3,
+                2,
+                vec![
+                    0, 1, 2, // y=0, x=0..=2
+                    10, 11, 12, // y=1, x=0..=2
+                ],
+            )
+        );
+    }
+
+    #[test]
+    fn rejects_negative_region_coordinates_when_helper_is_called_directly() {
+        let image = image_4x3();
+        let region = region(Region {
+            x: -0.25,
+            y: 0.0,
+            width: 1.0,
+            height: 1.0,
+        });
+
+        let error = crop_region_to_png_bytes(&image, &region)
+            .expect_err("negative direct helper coordinates must fail closed");
+
+        assert!(
+            error.to_string().contains("outside image bounds"),
+            "unexpected error: {error}"
+        );
+    }
+
+    #[test]
+    fn rejects_right_or_bottom_overflow_when_helper_is_called_directly() {
+        let image = image_4x3();
+        let region = region(Region {
+            x: 3.5,
+            y: 2.5,
+            width: 1.0,
+            height: 1.0,
+        });
+
+        let error = crop_region_to_png_bytes(&image, &region)
+            .expect_err("overflowing direct helper coordinates must fail closed");
+
+        assert!(
+            error.to_string().contains("outside image bounds"),
+            "unexpected error: {error}"
+        );
+    }
+
+    #[test]
+    fn rejects_mismatched_pixel_data_length_before_cropping() {
+        let mut image = image_4x3();
+        image.pixels.pop();
+        let region = region(Region::new(1.0, 1.0, 1.0, 1.0).expect("region"));
+
+        let error = crop_region_to_png_bytes(&image, &region)
+            .expect_err("malformed image pixel data must fail closed");
+
+        assert!(
+            error.to_string().contains("pixel count"),
+            "unexpected error: {error}"
+        );
     }
 }

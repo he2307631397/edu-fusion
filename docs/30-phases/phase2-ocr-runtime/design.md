@@ -17,11 +17,11 @@ Phase 2 introduces an optional OCR runtime boundary for text regions while prese
 - Production PDF ingestion remains out of scope.
 - `omr-engine` must not depend on `ocr-runtime`.
 
-## Deferred Phase 1.8 backlog
+## Delivered Phase 1.8 prerequisites
 
 Phase 1.8 has now been delivered after the original Phase 2 boundary plan was written. Its template schema and tooling contracts are preserved as prerequisites for future OCR-aware template extensions.
 
-## Deferred Phase 1.9 backlog
+## Delivered Phase 1.9 prerequisites
 
 Phase 1.9 has now been delivered after the original Phase 2 boundary plan was written. Its public API and SDK shell remain separate from `ocr-runtime`; future OCR API exposure should reuse the same strict DTO and compatibility-test discipline.
 

@@ -141,3 +141,52 @@ fn validates_low_confidence_threshold() {
             .contains("OCR low confidence threshold must be finite and between 0.0 and 1.0"));
     }
 }
+
+#[test]
+fn rejects_semantically_invalid_deserialized_regions() {
+    let mut request = request();
+    request.regions = vec![OcrRegion {
+        region_id: "student_name".to_string(),
+        label: "student_name".to_string(),
+        kind: OcrRegionKind::StudentName,
+        rect: serde_json::from_value(serde_json::json!({
+            "x": 1.0,
+            "y": 1.0,
+            "width": -20.0,
+            "height": 10.0
+        }))
+        .expect("deserialize raw invalid region"),
+        expected_language: Some("zh-Hans".to_string()),
+        metadata: BTreeMap::new(),
+    }];
+
+    let error = OcrRuntime::validate_request(&request).expect_err("negative width is invalid");
+
+    assert_eq!(error.kind(), &FusionErrorKind::InvalidInput);
+    assert!(error.message().contains(
+        "OCR region student_name coordinates must be finite with positive width and height"
+    ));
+}
+
+#[test]
+fn rejects_unknown_ocr_request_fields() {
+    let payload = serde_json::json!({
+        "image": {
+            "image_id": "normalized-page-1",
+            "size": { "width": 100, "height": 80 },
+            "pixels": [240],
+            "unexpected": true
+        },
+        "regions": [],
+        "options": {
+            "low_confidence_threshold": 0.85,
+            "expected_language": null
+        },
+        "source_image": null
+    });
+
+    let error = serde_json::from_value::<OcrRequest>(payload)
+        .expect_err("unknown nested OCR image fields must be rejected");
+
+    assert!(error.to_string().contains("unknown field"));
+}

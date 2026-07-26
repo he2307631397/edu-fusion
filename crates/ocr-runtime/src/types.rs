@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrImage {
     pub image_id: String,
     pub size: ImageSize,
@@ -10,6 +11,7 @@ pub struct OcrImage {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrRequest {
     pub image: OcrImage,
     pub regions: Vec<OcrRegion>,
@@ -18,6 +20,7 @@ pub struct OcrRequest {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrOptions {
     pub low_confidence_threshold: f32,
     pub expected_language: Option<String>,
@@ -33,6 +36,7 @@ impl Default for OcrOptions {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrRegion {
     pub region_id: String,
     pub label: String,
@@ -53,6 +57,7 @@ pub enum OcrRegionKind {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrTextResult {
     pub region_id: String,
     pub text: String,
@@ -74,6 +79,7 @@ pub enum OcrTextStatus {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct OcrEvidence {
     pub region: Region,
     pub source_image: Option<ImageArtifact>,

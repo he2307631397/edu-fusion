@@ -1,26 +1,31 @@
 # OCR Boundary for EduFusion Runtime
 
-EduFusion Phase 1 answer-sheet recognition does not implement OCR in the OMR path. Fixed-layout answer bubbles are recognized by the OMR pipeline documented in `../../30-phases/phase1-answer-sheet-recognition/design.md` and implemented through `omr-engine`.
+EduFusion Phase 2 includes a lightweight OCR runtime crate and an explicit `exam-runtime` composition path. Fixed-layout answer bubbles remain recognized by the OMR pipeline documented in `../../30-phases/phase1-answer-sheet-recognition/design.md` and implemented through `omr-engine`.
 
-Future OCR features should enter EduFusion through a narrow adapter boundary:
+The current OCR boundary is:
 
 ```text
 exam-runtime
-  -> OcrRuntimePort
-      -> franken_ocr adapter
-          -> concrete OCR model backend
+  -> ocr-runtime::OcrBackend
+      -> NoopOcrBackend | StaticFixtureOcrBackend | future non-default franken-ocr adapter
 ```
 
 Rules:
 
-1. EduFusion should call OCR through an adapter interface instead of embedding model-specific logic into answer-sheet recognition.
-2. If more OCR models are needed, the preferred contribution path is to extend the open-source `franken_ocr` ecosystem and consume it from EduFusion.
-3. OCR output should be treated as evidence for upper-layer applications, not as a school-specific business workflow.
-4. OCR must remain optional for Phase 1 OMR. Marker alignment, ROI sampling, and threshold classification must work without OCR.
+1. OMR stays independent. `omr-engine` must not depend on `ocr-runtime` or answer-sheet OCR composition.
+2. OCR is optional and explicit. Callers opt into `exam-runtime` answer-sheet OCR composition when they need text-region evidence.
+3. The default OCR runtime remains lightweight and deterministic. It contains DTOs, validation, `NoopOcrBackend`, and `StaticFixtureOcrBackend` only.
+4. Real OCR engines, OpenCV/Tesseract/PDF/model/server/database dependencies, and the reserved `franken-ocr` adapter are non-default future work.
+5. OCR output is evidence for upper layers: text, confidence, backend ID, source region, source image, status, and warnings. Business workflow decisions stay outside the OCR runtime.
 
-Initial future OCR use cases:
+Initial OCR use cases:
 
 - student name region extraction
 - admission number fallback when digit bubbles are unavailable
 - subjective-answer crop transcription
 - scanned exam document parsing
+
+See also:
+
+- `../ocr-runtime/README.md`
+- `../../30-phases/phase2-ocr-runtime/design.md`

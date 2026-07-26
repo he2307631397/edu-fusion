@@ -65,6 +65,19 @@ impl OcrRuntime {
                 )));
             }
 
+            if !region.rect.x.is_finite()
+                || !region.rect.y.is_finite()
+                || !region.rect.width.is_finite()
+                || !region.rect.height.is_finite()
+                || region.rect.width <= 0.0
+                || region.rect.height <= 0.0
+            {
+                return Err(FusionError::invalid_input(format!(
+                    "OCR region {} coordinates must be finite with positive width and height",
+                    region.region_id
+                )));
+            }
+
             if !region.rect.fits_in(request.image.size) {
                 return Err(FusionError::invalid_input(format!(
                     "OCR region {} is outside image bounds",

@@ -2,8 +2,15 @@ use crate::{OcrEvidence, OcrRequest, OcrTextResult, OcrTextStatus, OcrWarning};
 use fusion_core::{Confidence, FusionError, FusionResult};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg(feature = "franken-ocr")]
+#[path = "backend/franken.rs"]
+mod franken;
+
+#[cfg(feature = "franken-ocr")]
+pub use franken::{FrankenModelSource, FrankenOcrBackend, FrankenOcrConfig};
+
 pub trait OcrBackend {
-    fn backend_id(&self) -> &'static str;
+    fn backend_id(&self) -> &str;
     fn recognize_text(&self, request: &OcrRequest) -> FusionResult<Vec<OcrTextResult>>;
 }
 
@@ -17,7 +24,7 @@ impl NoopOcrBackend {
 }
 
 impl OcrBackend for NoopOcrBackend {
-    fn backend_id(&self) -> &'static str {
+    fn backend_id(&self) -> &str {
         "noop"
     }
 
@@ -86,7 +93,7 @@ impl StaticFixtureOcrBackend {
 }
 
 impl OcrBackend for StaticFixtureOcrBackend {
-    fn backend_id(&self) -> &'static str {
+    fn backend_id(&self) -> &str {
         "static-fixture"
     }
 

@@ -116,7 +116,7 @@ fn optional_ocr_warning_does_not_fail_successful_omr() {
 struct FailingOcrBackend;
 
 impl OcrBackend for FailingOcrBackend {
-    fn backend_id(&self) -> &'static str {
+    fn backend_id(&self) -> &str {
         "failing-test"
     }
 

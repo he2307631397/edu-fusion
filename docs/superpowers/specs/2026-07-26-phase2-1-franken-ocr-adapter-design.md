@@ -102,7 +102,7 @@ Expected constructors:
 ```rust
 impl FrankenOcrConfig {
     pub fn explicit_model(path: impl Into<PathBuf>) -> Self;
-    pub fn from_environment() -> Self;
+    pub fn from_environment() -> FusionResult<Self>;
     pub fn registry_default_model() -> Self;
 }
 

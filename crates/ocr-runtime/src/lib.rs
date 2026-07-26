@@ -5,6 +5,8 @@ pub mod backend;
 pub mod models;
 pub mod types;
 
+#[cfg(feature = "franken-ocr")]
+pub use backend::{FrankenModelSource, FrankenOcrBackend, FrankenOcrConfig};
 pub use backend::{NoopOcrBackend, OcrBackend, StaticFixtureOcrBackend, StaticFixtureText};
 use fusion_core::{FusionError, FusionResult};
 #[cfg(feature = "franken-ocr")]

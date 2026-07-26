@@ -130,6 +130,74 @@ fn file_service_maps_missing_image_to_image_not_found() {
 }
 
 #[test]
+fn file_service_does_not_map_unreadable_template_directory_to_not_found() {
+    let template_dir = temp_path("template-dir");
+    let image_path = write_png();
+    fs::create_dir(&template_dir).unwrap();
+
+    let envelope = AnswerSheetApiService::local_files()
+        .recognize_answer_sheet(request(&template_dir, &image_path));
+
+    fs::remove_dir(template_dir).unwrap();
+    fs::remove_file(image_path).unwrap();
+
+    assert_eq!(envelope.status, TaskStatus::Failed);
+    let error = envelope.error.expect("error");
+    assert_eq!(error.code, ApiErrorCode::InvalidRequest);
+}
+
+#[test]
+fn file_service_does_not_map_unreadable_image_directory_to_not_found() {
+    let template_path = write_template();
+    let image_dir = temp_path("image-dir");
+    fs::create_dir(&image_dir).unwrap();
+
+    let envelope = AnswerSheetApiService::local_files()
+        .recognize_answer_sheet(request(&template_path, &image_dir));
+
+    fs::remove_file(template_path).unwrap();
+    fs::remove_dir(image_dir).unwrap();
+
+    assert_eq!(envelope.status, TaskStatus::Failed);
+    let error = envelope.error.expect("error");
+    assert_eq!(error.code, ApiErrorCode::InvalidRequest);
+}
+
+#[test]
+fn file_service_does_not_map_existing_template_directory_with_not_found_in_path() {
+    let template_dir = temp_path("not found template-dir");
+    let image_path = write_png();
+    fs::create_dir(&template_dir).unwrap();
+
+    let envelope = AnswerSheetApiService::local_files()
+        .recognize_answer_sheet(request(&template_dir, &image_path));
+
+    fs::remove_dir(template_dir).unwrap();
+    fs::remove_file(image_path).unwrap();
+
+    assert_eq!(envelope.status, TaskStatus::Failed);
+    let error = envelope.error.expect("error");
+    assert_eq!(error.code, ApiErrorCode::InvalidRequest);
+}
+
+#[test]
+fn file_service_does_not_map_existing_image_directory_with_not_found_in_path() {
+    let template_path = write_template();
+    let image_dir = temp_path("not found image-dir");
+    fs::create_dir(&image_dir).unwrap();
+
+    let envelope = AnswerSheetApiService::local_files()
+        .recognize_answer_sheet(request(&template_path, &image_dir));
+
+    fs::remove_file(template_path).unwrap();
+    fs::remove_dir(image_dir).unwrap();
+
+    assert_eq!(envelope.status, TaskStatus::Failed);
+    let error = envelope.error.expect("error");
+    assert_eq!(error.code, ApiErrorCode::InvalidRequest);
+}
+
+#[test]
 fn file_service_rejects_blank_request_id_before_runtime_dispatch() {
     let template_path = temp_path("unused-template.json");
     let image_path = temp_path("unused-image.png");

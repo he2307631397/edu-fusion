@@ -50,12 +50,10 @@ impl ApiError {
 pub fn map_runtime_error(error: FusionError, template_ref: &str, image_ref: &str) -> ApiError {
     let message = error.message().to_string();
     let code = match error.kind() {
-        FusionErrorKind::InvalidInput
-            if !template_ref.is_empty() && message.contains(template_ref) =>
-        {
+        FusionErrorKind::InvalidInput if is_file_not_found(&message, template_ref) => {
             ApiErrorCode::TemplateNotFound
         }
-        FusionErrorKind::InvalidInput if !image_ref.is_empty() && message.contains(image_ref) => {
+        FusionErrorKind::InvalidInput if is_file_not_found(&message, image_ref) => {
             ApiErrorCode::ImageNotFound
         }
         FusionErrorKind::TemplateInvalid | FusionErrorKind::TemplateMismatch => {
@@ -74,6 +72,13 @@ pub fn map_runtime_error(error: FusionError, template_ref: &str, image_ref: &str
     };
 
     ApiError::new(code, message)
+}
+
+fn is_file_not_found(message: &str, path_ref: &str) -> bool {
+    !path_ref.is_empty()
+        && message.contains(path_ref)
+        && (message.contains("No such file or directory")
+            || message.contains("The system cannot find the file specified"))
 }
 
 #[cfg(test)]

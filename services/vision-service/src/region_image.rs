@@ -1,11 +1,44 @@
 use crate::region_api::RegionRect;
 use fusion_core::{FusionError, FusionResult, ImageSize};
 use image::{ImageBuffer, ImageFormat, Luma};
-use omr_engine::{image_io::decode_gray_image_bytes, GrayImageBuffer};
+use omr_engine::{
+    image_io::decode_gray_image_bytes,
+    pdf_render::{render_pdf_page_bytes, PdfRenderMetadata, PdfRenderOptions},
+    GrayImageBuffer,
+};
 use std::io::Cursor;
 
-pub fn decode_source_image(bytes: &[u8]) -> FusionResult<GrayImageBuffer> {
-    decode_gray_image_bytes(bytes)
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SourceImageKind {
+    Image,
+    Pdf,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DecodedSourceImage {
+    pub image: GrayImageBuffer,
+    pub kind: SourceImageKind,
+    pub pdf_metadata: Option<PdfRenderMetadata>,
+}
+
+pub fn decode_source_image(
+    bytes: &[u8],
+    pdf_options: PdfRenderOptions,
+) -> FusionResult<DecodedSourceImage> {
+    if bytes.starts_with(b"%PDF-") {
+        let rendered = render_pdf_page_bytes(bytes, pdf_options)?;
+        return Ok(DecodedSourceImage {
+            image: rendered.image,
+            kind: SourceImageKind::Pdf,
+            pdf_metadata: Some(rendered.metadata),
+        });
+    }
+
+    Ok(DecodedSourceImage {
+        image: decode_gray_image_bytes(bytes)?,
+        kind: SourceImageKind::Image,
+        pdf_metadata: None,
+    })
 }
 
 pub fn crop_gray_region(

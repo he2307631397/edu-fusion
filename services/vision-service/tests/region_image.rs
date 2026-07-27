@@ -1,7 +1,48 @@
 use fusion_core::ImageSize;
+use image::{ImageBuffer, ImageFormat, Luma};
+use omr_engine::pdf_render::PdfRenderOptions;
 use omr_engine::GrayImageBuffer;
+use std::io::Cursor;
 use vision_service::region_api::RegionRect;
-use vision_service::region_image::{crop_gray_region, decode_source_image, encode_gray_png_bytes};
+use vision_service::region_image::{
+    crop_gray_region, decode_source_image, encode_gray_png_bytes, SourceImageKind,
+};
+
+fn pdf_options() -> PdfRenderOptions {
+    PdfRenderOptions {
+        page_number: 1,
+        dpi: 150,
+    }
+}
+
+fn tiny_png_bytes() -> Vec<u8> {
+    let buffer = ImageBuffer::<Luma<u8>, Vec<u8>>::from_raw(2, 2, vec![1, 2, 3, 4]).unwrap();
+    let mut bytes = Cursor::new(Vec::new());
+    buffer.write_to(&mut bytes, ImageFormat::Png).unwrap();
+    bytes.into_inner()
+}
+
+#[test]
+fn decode_source_image_routes_pdf_header_bytes_through_pdf_renderer() {
+    let error = decode_source_image(b"%PDF-not-a-real-pdf", pdf_options()).unwrap_err();
+
+    assert!(error.to_string().contains("PDF bytes could not be loaded"));
+}
+
+#[test]
+fn decode_source_image_decodes_png_bytes_as_image_source() {
+    let decoded = decode_source_image(&tiny_png_bytes(), pdf_options()).unwrap();
+
+    assert_eq!(decoded.kind, SourceImageKind::Image);
+    assert_eq!(decoded.pdf_metadata, None);
+    assert_eq!(
+        decoded.image.size(),
+        ImageSize {
+            width: 2,
+            height: 2
+        }
+    );
+}
 
 #[test]
 fn crops_requested_region_pixels() {
@@ -119,14 +160,14 @@ fn encoded_crop_png_round_trips() {
     let image = GrayImageBuffer::filled(2, 2, 88).unwrap();
 
     let bytes = encode_gray_png_bytes(&image).unwrap();
-    let decoded = decode_source_image(&bytes).unwrap();
+    let decoded = decode_source_image(&bytes, pdf_options()).unwrap();
 
     assert_eq!(
-        decoded.size(),
+        decoded.image.size(),
         ImageSize {
             width: 2,
             height: 2
         }
     );
-    assert_eq!(decoded.pixels(), &[88, 88, 88, 88]);
+    assert_eq!(decoded.image.pixels(), &[88, 88, 88, 88]);
 }

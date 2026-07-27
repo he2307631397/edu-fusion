@@ -6,7 +6,7 @@ use crate::region_image::{crop_gray_region, decode_source_image, encode_gray_png
 use crate::region_rules::{resolve_region_rule, RegionRuleRegistry, RuleSource};
 use async_trait::async_trait;
 use fusion_core::{FusionError, FusionResult};
-use omr_engine::GrayImageBuffer;
+use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use serde::{Deserialize, Serialize};
 
 pub(crate) const SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX: &str = "source_image_too_large:";
@@ -184,8 +184,8 @@ where
             }
             batch_bytes_in_memory = next_batch_bytes;
 
-            let image = match decode_source_image(&bytes) {
-                Ok(image) => image,
+            let image = match decode_source_image(&bytes, PdfRenderOptions::default()) {
+                Ok(decoded) => decoded.image,
                 Err(error) => {
                     sheets.push(RegionSheetResponse {
                         sheet_id: sheet.sheet_id.clone(),

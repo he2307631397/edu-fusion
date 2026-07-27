@@ -107,6 +107,31 @@ pub enum FrankenModelStatus {
     },
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrankenModelDownloadSpec {
+    pub model: Option<String>,
+    pub quant: String,
+    pub store_dir: PathBuf,
+}
+
+pub type FrankenModelDownloadProgress = franken_ocr::dist::PullProgressEvent;
+
+pub fn pull_franken_model_to_dir(
+    spec: FrankenModelDownloadSpec,
+    progress: impl FnMut(FrankenModelDownloadProgress),
+) -> Result<franken_ocr::dist::PullOutcome, franken_ocr::error::FocrError> {
+    franken_ocr::dist::pull_with_options(
+        franken_ocr::dist::PullOptions {
+            model: spec.model.as_deref(),
+            quant: &spec.quant,
+            manifest_source: franken_ocr::dist::DEFAULT_MANIFEST_SOURCE,
+            quiet: true,
+            models_dir: Some(spec.store_dir),
+        },
+        progress,
+    )
+}
+
 #[derive(Debug, Clone)]
 pub struct FrankenModelRegistry {
     config: FrankenModelRegistryConfig,

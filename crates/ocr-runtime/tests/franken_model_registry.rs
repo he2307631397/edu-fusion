@@ -2,8 +2,8 @@
 
 use fusion_core::FusionErrorKind;
 use ocr_runtime::{
-    FrankenModelDeploymentConfig, FrankenModelRegistry, FrankenModelRegistryConfig,
-    FrankenModelStatus, FrankenModelVerification,
+    FrankenModelDeploymentConfig, FrankenModelDownloadSpec, FrankenModelRegistry,
+    FrankenModelRegistryConfig, FrankenModelStatus, FrankenModelVerification,
 };
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -15,6 +15,23 @@ fn temp_root(name: &str) -> PathBuf {
     let _ = fs::remove_dir_all(&root);
     fs::create_dir_all(&root).expect("create temp root");
     root
+}
+
+#[test]
+fn download_spec_rejects_unknown_model_before_network() {
+    let root = temp_root("download-unknown-model");
+
+    let error = ocr_runtime::pull_franken_model_to_dir(
+        FrankenModelDownloadSpec {
+            model: Some("unknown-model".to_string()),
+            quant: "int8".to_string(),
+            store_dir: root,
+        },
+        |_| {},
+    )
+    .expect_err("unknown model must fail");
+
+    assert!(error.to_string().contains("manifest has no model"));
 }
 
 #[test]

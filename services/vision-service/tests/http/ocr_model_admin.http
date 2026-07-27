@@ -1,11 +1,41 @@
-### OCR model admin status
-# Expected when disabled: 200 with { "enabled": false, "active_job": null, "restart_required": false }
+# OCR model admin manual validation
+#
+# Suggested http-client variables:
+# @vision_service_base_url = http://127.0.0.1:3000
+# @ocr_model_download_job_id = ocr-model-download-1
+#
+# Configuration expectations:
+# - Disabled scenario: models.ocr_download.enabled = false, which is the default.
+# - Enabled scenario: models.ocr_download.enabled = true and models.ocr_download.store_dir is set.
+# - The API only accepts official Franken OCR manifest model names. It does not accept arbitrary URLs.
+
+### 1. Status when OCR model download admin is disabled
+# Expected: 200 OK
+# Expected body includes: enabled=false, active_job=null, restart_required=false
 GET {{vision_service_base_url}}/admin/ocr-model
 Accept: application/json
 
-### Start official Franken OCR model download
-# Requires models.ocr_download.enabled = true and models.ocr_download.store_dir set.
-# Response: 202 with a job_id. The model/quant fields are optional and default to unlimited-ocr/int8.
+### 2. Status when OCR model download admin is enabled
+# Expected: 200 OK
+# Before any job: active_job=null, restart_required=false
+# During/after a job: active_job contains the latest job snapshot.
+GET {{vision_service_base_url}}/admin/ocr-model
+Accept: application/json
+
+### 3. Start official Franken OCR model download with defaults
+# Requires enabled=true and store_dir configured.
+# Expected: 202 Accepted
+# Defaults: model=unlimited-ocr, quant=int8
+# Save response.job_id into {{ocr_model_download_job_id}} for polling.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+### 4. Start official Franken OCR model download explicitly
+# Requires enabled=true and store_dir configured.
+# Expected: 202 Accepted when no other job is running.
 POST {{vision_service_base_url}}/admin/ocr-model:download
 Content-Type: application/json
 Accept: application/json
@@ -15,15 +45,79 @@ Accept: application/json
   "quant": "int8"
 }
 
-### Poll OCR model download job
-# Set ocr_model_download_job_id from the POST response.
+### 5. Poll OCR model download job
+# Expected: 200 OK
+# Running body includes status=running and progress.
+# Success body includes status=succeeded and restart_required=true.
+# Failed body includes status=failed and error.
 GET {{vision_service_base_url}}/admin/ocr-model/jobs/{{ocr_model_download_job_id}}
 Accept: application/json
 
-### Disabled-mode download check
-# With models.ocr_download.enabled = false, this should return 503 service_unavailable.
+### 6. Conflict when a download job is already running
+# Requires request 3 or 4 to still be running.
+# Expected: 409 Conflict with error.code=conflict.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{
+  "model": "unlimited-ocr",
+  "quant": "int8"
+}
+
+### 7. Disabled-mode download check
+# With models.ocr_download.enabled=false.
+# Expected: 503 Service Unavailable with error.code=service_unavailable.
 POST {{vision_service_base_url}}/admin/ocr-model:download
 Content-Type: application/json
 Accept: application/json
 
 {}
+
+### 8. Enabled but missing store_dir check
+# With models.ocr_download.enabled=true and models.ocr_download.store_dir unset.
+# Expected: service startup/config validation should fail before serving.
+# If a router is constructed without validation in a test harness, this endpoint returns 503 service_unavailable.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+### 9. Unknown job lookup
+# Expected: 404 Not Found with error.code=not_found.
+GET {{vision_service_base_url}}/admin/ocr-model/jobs/not-a-real-ocr-model-job
+Accept: application/json
+
+### 10. Invalid JSON body
+# Expected: 400 Bad Request with error.code=bad_request.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{"model": "unlimited-ocr",
+
+### 11. Unknown request field is rejected
+# Expected: 400 Bad Request because the request DTO denies unknown fields.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{
+  "model": "unlimited-ocr",
+  "quant": "int8",
+  "source_url": "https://example.invalid/not-allowed"
+}
+
+### 12. Unknown official-manifest model fails as an async job
+# Requires enabled=true and store_dir configured.
+# Expected start response: 202 Accepted.
+# Then poll returned job_id until status=failed and error mentions the manifest has no model.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{
+  "model": "unknown-model",
+  "quant": "int8"
+}

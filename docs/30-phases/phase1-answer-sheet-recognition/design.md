@@ -728,6 +728,26 @@ tests/fixtures/answer-sheets/
 
 验收：外部开发者能按文档运行一次本地答题卡识别。
 
+### M6：OMRChecker 启发的下一步优化
+
+Phase 1 已经形成 Rust 服务化 OMR 主链路，后续优化应继续沿用“参考 OMRChecker 算法，避免复刻批处理副作用”的原则。当前固定 PDF、标准扫描图和已归一化图片可以进入模板 ROI 识别链路，下一步重点是把更多真实采集场景稳定归一化到模板坐标系。
+
+交付物：
+
+- marker/page alignment：四角 marker 检测、页面轮廓兜底和四点透视矫正。
+- normalized artifact：输出矫正后的 normalized image 引用和定位诊断。
+- review overlays：输出 marked overlay 或等价复核资产。
+- alignment fixtures：新增标准扫描、轻微偏移/缩放、拍照/透视、marker 缺失和模板不匹配样例。
+- regression metrics：记录 expected JSON 匹配率、`needs_review` 题数、定位失败率和 overlay 生成状态。
+
+验收：
+
+1. 标准扫描/PDF 样例 expected JSON 100% 匹配。
+2. 轻微偏移或缩放样例可识别，状态不低于 `recognized_with_warnings`，并能统计 `needs_review` 题数。
+3. 拍照或透视样例在 marker/page 矫正后输出 normalized overlay 和定位诊断。
+4. marker 缺失、模板不匹配或页面定位不可信时，不输出成功答案。
+5. 每题输出 region、confidence 和 evidence，便于人工复核和后续模板校准。
+
 ---
 
 ## 13. 依赖建议

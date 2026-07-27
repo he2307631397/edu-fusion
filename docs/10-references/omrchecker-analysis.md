@@ -774,6 +774,40 @@ ScoringService
 2. 前端提供人工复核页面，展示原图、标注图、识别结果和每题灰度。
 3. 将识别结果接入 edu-fusion 自有试卷、题库、标准答案和评分规则。
 
+### 当前项目落地状态和下一步优化重点
+
+截至当前实现，edu-fusion 已经完成了 OMRChecker 思路中的“模板驱动 + ROI 采样 + 自适应阈值 + 结构化聚合”主链路。固定模板 PDF、标准扫描图或已经归一化到模板坐标系的图片，可以通过 `exam-runtime` 的文件/PDF 入口进入识别流程，并用真实样例 fixture 对 expected JSON 做回归验证。
+
+当前仍需要从 OMRChecker 继续吸收的能力主要集中在图像标准化层，而不是批处理输出层：
+
+1. **marker/page 对齐和透视矫正**
+   - 优先把四角 marker 检测、页面外轮廓裁切和四点透视变换接入 `omr-engine`。
+   - 对手机拍照、轻微旋转、扫描缩放和裁边样例，先产出 normalized image 和定位诊断，再进入 ROI 采样。
+   - marker 不足、匹配分数过低或页面轮廓不可信时，应返回 `marker_not_found` 或 `template_mismatch`，不要伪装成成功识别。
+
+2. **复核资产和诊断输出**
+   - 在结果中保留每个气泡的 region、mean gray、threshold、marked、confidence。
+   - 生成 normalized overlay 和 marked overlay，便于人工复核和模板校准。
+   - 对低置信度、单选多涂、空题、ROI 边界异常给出可追踪 warning。
+
+3. **模板校准工具链**
+   - 继续使用 Rust 模板结构，不直接复用 OMRChecker 的 `template.json` 运行时。
+   - 借鉴 OMRChecker 的模板预览和布局调试能力，为 edu-fusion 模板管理提供 overlay、候选气泡检测和 golden fixture。
+
+4. **批量和评分作为服务层能力**
+   - 不复刻 OMRChecker 的目录递归、CSV 追加和文件移动副作用。
+   - 后续批量识别应由 `exam-runtime` 或业务服务编排，评分应基于 edu-fusion 自有试卷、题目和标准答案模型。
+
+建议下一阶段的可量化反馈指标：
+
+| 指标 | 目标 |
+| --- | --- |
+| 标准扫描/PDF 样例 | expected JSON 100% 匹配 |
+| 轻微偏移/缩放样例 | 状态不低于 `recognized_with_warnings`，并统计 `needs_review` 题数 |
+| 拍照/透视样例 | 接入 marker/page 矫正后能输出 normalized overlay 和定位诊断 |
+| 失败样例 | marker 缺失、模板不匹配不得输出成功答案 |
+| 复核资产 | 每题有 region、confidence、evidence，整页有 normalized/marked overlay |
+
 ---
 
 ## 13. 关键代码阅读索引

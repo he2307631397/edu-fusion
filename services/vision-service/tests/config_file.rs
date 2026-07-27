@@ -36,6 +36,23 @@ fn region_recognition_pdf_defaults_are_set() {
 }
 
 #[test]
+fn region_recognition_ocr_startup_defaults_are_set() {
+    let config =
+        vision_service::config::ServiceConfig::from_args_and_env(["vision-service"], |_| None)
+            .expect("default config");
+
+    assert_eq!(
+        config.region_recognition.ocr_region_timeout_ms,
+        10 * 60 * 1000
+    );
+    assert!(config.region_recognition.ocr_warmup_on_startup);
+    assert_eq!(
+        config.region_recognition.ocr_warmup_timeout_ms,
+        15 * 60 * 1000
+    );
+}
+
+#[test]
 fn config_file_overrides_region_recognition_pdf_render_options() {
     let file = tempfile::NamedTempFile::new().expect("temp config");
     std::fs::write(
@@ -61,6 +78,36 @@ pdf_dpi = 300
 
     assert_eq!(config.region_recognition.pdf_page_number, 2);
     assert_eq!(config.region_recognition.pdf_dpi, 300);
+}
+
+#[test]
+fn config_file_overrides_region_recognition_ocr_startup_options() {
+    let file = tempfile::NamedTempFile::new().expect("temp config");
+    std::fs::write(
+        file.path(),
+        r#"
+[region_recognition]
+enabled = false
+ocr_region_timeout_ms = 120000
+ocr_warmup_on_startup = false
+ocr_warmup_timeout_ms = 180000
+"#,
+    )
+    .expect("write config");
+
+    let config = vision_service::config::ServiceConfig::from_args_and_env(
+        [
+            "vision-service".to_string(),
+            "--config".to_string(),
+            file.path().display().to_string(),
+        ],
+        |_| None,
+    )
+    .expect("config parses");
+
+    assert_eq!(config.region_recognition.ocr_region_timeout_ms, 120000);
+    assert!(!config.region_recognition.ocr_warmup_on_startup);
+    assert_eq!(config.region_recognition.ocr_warmup_timeout_ms, 180000);
 }
 
 #[test]

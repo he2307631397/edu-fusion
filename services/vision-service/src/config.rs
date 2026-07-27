@@ -47,6 +47,9 @@ pub struct RegionRecognitionConfig {
     pub prefer_request_rules: bool,
     pub pdf_page_number: u16,
     pub pdf_dpi: u16,
+    pub ocr_region_timeout_ms: u64,
+    pub ocr_warmup_on_startup: bool,
+    pub ocr_warmup_timeout_ms: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -199,6 +202,18 @@ impl ServiceConfig {
                         .to_string(),
                 ));
             }
+            if self.region_recognition.ocr_region_timeout_ms == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.ocr_region_timeout_ms must be greater than zero"
+                        .to_string(),
+                ));
+            }
+            if self.region_recognition.ocr_warmup_timeout_ms == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.ocr_warmup_timeout_ms must be greater than zero"
+                        .to_string(),
+                ));
+            }
             if self.region_recognition.archive_prefix.trim().is_empty() {
                 return Err(ConfigError::Validation(
                     "region_recognition.archive_prefix must not be empty".to_string(),
@@ -281,6 +296,9 @@ impl Default for RegionRecognitionConfig {
             prefer_request_rules: true,
             pdf_page_number: 1,
             pdf_dpi: 200,
+            ocr_region_timeout_ms: 10 * 60 * 1000,
+            ocr_warmup_on_startup: true,
+            ocr_warmup_timeout_ms: 15 * 60 * 1000,
         }
     }
 }
@@ -385,6 +403,9 @@ struct FileRegionRecognitionConfig {
     prefer_request_rules: Option<bool>,
     pdf_page_number: Option<u16>,
     pdf_dpi: Option<u16>,
+    ocr_region_timeout_ms: Option<u64>,
+    ocr_warmup_on_startup: Option<bool>,
+    ocr_warmup_timeout_ms: Option<u64>,
 }
 
 impl FileRegionRecognitionConfig {
@@ -427,6 +448,15 @@ impl FileRegionRecognitionConfig {
         }
         if let Some(value) = self.pdf_dpi {
             config.pdf_dpi = value;
+        }
+        if let Some(value) = self.ocr_region_timeout_ms {
+            config.ocr_region_timeout_ms = value;
+        }
+        if let Some(value) = self.ocr_warmup_on_startup {
+            config.ocr_warmup_on_startup = value;
+        }
+        if let Some(value) = self.ocr_warmup_timeout_ms {
+            config.ocr_warmup_timeout_ms = value;
         }
     }
 }

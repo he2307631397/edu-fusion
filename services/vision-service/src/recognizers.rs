@@ -8,18 +8,27 @@ use ocr_runtime::{NoopOcrBackend, OcrBackend, OcrRuntime, OcrTextStatus};
 use omr_engine::GrayImageBuffer;
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Duration;
+
+const DEFAULT_OCR_REGION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 
 #[derive(Clone, Default)]
 pub struct PixelOmrRecognizer;
 
 pub struct BackendRegionOcrRecognizer<B> {
     backend: Arc<B>,
+    timeout: Duration,
 }
 
 impl<B> BackendRegionOcrRecognizer<B> {
     pub fn new(backend: B) -> Self {
+        Self::new_with_timeout(backend, DEFAULT_OCR_REGION_TIMEOUT)
+    }
+
+    pub fn new_with_timeout(backend: B, timeout: Duration) -> Self {
         Self {
             backend: Arc::new(backend),
+            timeout,
         }
     }
 }
@@ -28,6 +37,7 @@ impl<B> Clone for BackendRegionOcrRecognizer<B> {
     fn clone(&self) -> Self {
         Self {
             backend: Arc::clone(&self.backend),
+            timeout: self.timeout,
         }
     }
 }
@@ -53,6 +63,12 @@ pub enum FrankenRegionOcrRecognizer {
 impl FrankenRegionOcrRecognizer {
     pub fn new(backend: ocr_runtime::FrankenOcrBackend) -> Self {
         Self::Franken(BackendRegionOcrRecognizer::new(backend))
+    }
+
+    pub fn new_with_timeout(backend: ocr_runtime::FrankenOcrBackend, timeout: Duration) -> Self {
+        Self::Franken(BackendRegionOcrRecognizer::new_with_timeout(
+            backend, timeout,
+        ))
     }
 }
 
@@ -150,6 +166,13 @@ where
         profile: Option<&str>,
         crop: &GrayImageBuffer,
     ) -> Result<OcrRecognitionOutput, String> {
+        if is_blank_ocr_crop(crop) {
+            return Ok(OcrRecognitionOutput {
+                text: String::new(),
+                confidence: 0.0,
+            });
+        }
+
         let size = crop.size();
         let request = ocr_runtime::OcrRequest {
             image: ocr_runtime::OcrImage {
@@ -176,9 +199,25 @@ where
             source_image: None,
         };
 
-        let results = OcrRuntime::new()
-            .recognize(self.backend.as_ref(), request)
-            .map_err(|error| error.to_string())?;
+        let backend = Arc::clone(&self.backend);
+        let timeout = self.timeout;
+        let region_id_for_error = region_id.to_string();
+        let results = tokio::time::timeout(
+            timeout,
+            tokio::task::spawn_blocking(move || {
+                OcrRuntime::new()
+                    .recognize(backend.as_ref(), request)
+                    .map_err(|error| error.to_string())
+            }),
+        )
+        .await
+        .map_err(|_| {
+            format!(
+                "OCR runtime timed out for region {region_id_for_error} after {} ms",
+                timeout.as_millis()
+            )
+        })?
+        .map_err(|error| format!("OCR runtime worker failed for region {region_id}: {error}"))??;
         let result = results
             .into_iter()
             .find(|result| result.region_id == region_id)
@@ -195,6 +234,16 @@ where
             OcrTextStatus::Failed => Err(format!("OCR runtime failed for region {region_id}")),
         }
     }
+}
+
+fn is_blank_ocr_crop(crop: &GrayImageBuffer) -> bool {
+    let pixels = crop.pixels();
+    if pixels.is_empty() {
+        return true;
+    }
+    let dark_pixels = pixels.iter().filter(|pixel| **pixel < 245).count();
+    let dark_ratio = dark_pixels as f32 / pixels.len() as f32;
+    dark_ratio < 0.001
 }
 
 #[derive(Clone, Copy)]
@@ -282,8 +331,9 @@ fn ocr_region_kind(profile: Option<&str>) -> ocr_runtime::OcrRegionKind {
 mod tests {
     use super::*;
     use crate::region_api::{OptionOrder, QuestionOrder, ThresholdPolicy};
-    use fusion_core::Confidence;
-    use fusion_core::ImageSize;
+    use fusion_core::{Confidence, FusionResult, ImageSize};
+    use ocr_runtime::OcrTextResult;
+    use std::time::Duration;
 
     #[tokio::test]
     async fn pixel_omr_selects_darkest_horizontal_option() {
@@ -418,6 +468,80 @@ mod tests {
         assert_eq!(output.confidence, Confidence::clamp(0.82).value());
     }
 
+    #[derive(Clone)]
+    struct PanicIfCalledOcrBackend;
+
+    impl OcrBackend for PanicIfCalledOcrBackend {
+        fn backend_id(&self) -> &str {
+            "panic-if-called"
+        }
+
+        fn recognize_text(
+            &self,
+            _request: &ocr_runtime::OcrRequest,
+        ) -> FusionResult<Vec<OcrTextResult>> {
+            panic!("blank crops should not call the OCR backend")
+        }
+    }
+
+    #[derive(Clone)]
+    struct SlowOcrBackend;
+
+    impl OcrBackend for SlowOcrBackend {
+        fn backend_id(&self) -> &str {
+            "slow"
+        }
+
+        fn recognize_text(
+            &self,
+            _request: &ocr_runtime::OcrRequest,
+        ) -> FusionResult<Vec<OcrTextResult>> {
+            std::thread::sleep(Duration::from_millis(200));
+            Ok(Vec::new())
+        }
+    }
+
+    #[tokio::test]
+    async fn backend_region_ocr_recognizer_times_out_slow_backend() {
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 2,
+                height: 2,
+            },
+            vec![0, 0, 0, 0],
+        )
+        .unwrap();
+
+        let error =
+            BackendRegionOcrRecognizer::new_with_timeout(SlowOcrBackend, Duration::from_millis(25))
+                .recognize_ocr("slow_region", Some("subjective_answer"), &crop)
+                .await
+                .expect_err("slow backend should be bounded by OCR timeout");
+
+        assert!(error.contains("timed out"), "{error}");
+        assert!(error.contains("slow_region"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn backend_region_ocr_recognizer_returns_blank_without_backend_for_near_white_crop() {
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 527,
+                height: 36,
+            },
+            vec![255; 527 * 36],
+        )
+        .unwrap();
+
+        let output = BackendRegionOcrRecognizer::new(PanicIfCalledOcrBackend)
+            .recognize_ocr("blank_name_area", Some("printed_name"), &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.text, "");
+        assert_eq!(output.confidence, 0.0);
+    }
+
     #[tokio::test]
     async fn runtime_ocr_reports_backend_unavailable_with_clear_message() {
         let crop = GrayImageBuffer::new(
@@ -425,7 +549,7 @@ mod tests {
                 width: 2,
                 height: 2,
             },
-            vec![255; 4],
+            vec![0, 255, 255, 255],
         )
         .unwrap();
         let error = RuntimeOcrRecognizer::default()

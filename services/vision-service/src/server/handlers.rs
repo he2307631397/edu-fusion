@@ -8,15 +8,38 @@ use fusion_core::FusionErrorKind;
 use crate::error::HttpError;
 use crate::region_recognition::{
     RegionBatchResponse, RegionObjectStore, RegionOcrRecognizer, RegionOmrRecognizer,
-    RegionRecognitionService,
 };
-use crate::server::reqsp::{HealthResponse, RecognizeAnswerSheetHttpRequest};
+use crate::server::reqsp::{HealthResponse, ReadinessResponse, RecognizeAnswerSheetHttpRequest};
+use crate::server::{AppState, ReadinessStatus};
 
 pub async fn healthz() -> Json<HealthResponse> {
     Json(HealthResponse {
         status: "ok".to_string(),
         service: "vision-service".to_string(),
     })
+}
+
+pub async fn readyz<S, OCR, OMR>(
+    State(state): State<AppState<S, OCR, OMR>>,
+) -> (axum::http::StatusCode, Json<ReadinessResponse>)
+where
+    S: RegionObjectStore,
+    OCR: RegionOcrRecognizer,
+    OMR: RegionOmrRecognizer,
+{
+    let (status_code, status) = match state.readiness.status() {
+        ReadinessStatus::Ready => (axum::http::StatusCode::OK, "ready"),
+        ReadinessStatus::Warming => (axum::http::StatusCode::SERVICE_UNAVAILABLE, "warming"),
+    };
+
+    (
+        status_code,
+        Json(ReadinessResponse {
+            status: status.to_string(),
+            service: "vision-service".to_string(),
+            message: state.readiness.message().map(str::to_string),
+        }),
+    )
 }
 
 pub async fn recognize_answer_sheet(
@@ -31,7 +54,7 @@ pub async fn recognize_answer_sheet(
 }
 
 pub async fn recognize_answer_sheet_regions<S, OCR, OMR>(
-    State(service): State<RegionRecognitionService<S, OCR, OMR>>,
+    State(state): State<AppState<S, OCR, OMR>>,
     request: Result<Json<crate::region_api::RegionBatchRequest>, JsonRejection>,
 ) -> Result<Json<RegionBatchResponse>, HttpError>
 where
@@ -43,16 +66,20 @@ where
         message: format!("invalid JSON request body: {}", rejection.body_text()),
     })?;
 
-    let response = service.recognize(request).await.map_err(|error| {
-        if error.kind() == &FusionErrorKind::InvalidInput {
-            HttpError::BadRequest {
-                message: error.message().to_string(),
+    let response = state
+        .region_service
+        .recognize(request)
+        .await
+        .map_err(|error| {
+            if error.kind() == &FusionErrorKind::InvalidInput {
+                HttpError::BadRequest {
+                    message: error.message().to_string(),
+                }
+            } else {
+                HttpError::BadRequest {
+                    message: error.to_string(),
+                }
             }
-        } else {
-            HttpError::BadRequest {
-                message: error.to_string(),
-            }
-        }
-    })?;
+        })?;
     Ok(Json(response))
 }

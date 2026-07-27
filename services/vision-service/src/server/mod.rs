@@ -5,9 +5,13 @@ use async_trait::async_trait;
 use axum::routing::{get, post};
 use axum::Router;
 use fusion_api::version::RECOGNIZE_ANSWER_SHEET_PATH;
+#[cfg(feature = "franken-ocr")]
+use fusion_core::{ImageSize, Region};
 use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
+#[cfg(feature = "franken-ocr")]
+use std::sync::mpsc;
+use std::time::Duration;
 use tokio::net::TcpListener;
 
 use crate::config::{RegionRecognitionConfig, ServiceConfig};
@@ -26,6 +30,54 @@ use crate::region_recognition::{
 use crate::region_rules::RegionRuleRegistry;
 
 pub const RECOGNIZE_ANSWER_SHEET_REGIONS_PATH: &str = "/v1/answer-sheet-regions:recognize";
+pub const READYZ_PATH: &str = "/readyz";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReadinessState {
+    status: ReadinessStatus,
+    message: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ReadinessStatus {
+    Ready,
+    Warming,
+}
+
+impl ReadinessState {
+    pub fn ready() -> Self {
+        Self {
+            status: ReadinessStatus::Ready,
+            message: None,
+        }
+    }
+
+    pub fn warming(message: impl Into<String>) -> Self {
+        Self {
+            status: ReadinessStatus::Warming,
+            message: Some(message.into()),
+        }
+    }
+
+    pub fn status(&self) -> &ReadinessStatus {
+        &self.status
+    }
+
+    pub fn message(&self) -> Option<&str> {
+        self.message.as_deref()
+    }
+}
+
+#[derive(Clone)]
+pub struct AppState<S, OCR, OMR>
+where
+    S: RegionObjectStore,
+    OCR: RegionOcrRecognizer,
+    OMR: RegionOmrRecognizer,
+{
+    pub region_service: RegionRecognitionService<S, OCR, OMR>,
+    pub readiness: ReadinessState,
+}
 
 pub fn build_router() -> Router {
     build_router_with_region_recognition(default_region_recognition_service())
@@ -45,8 +97,26 @@ where
     OCR: RegionOcrRecognizer,
     OMR: RegionOmrRecognizer,
 {
+    build_router_with_region_recognition_and_readiness(service, ReadinessState::ready())
+}
+
+pub fn build_router_with_region_recognition_and_readiness<S, OCR, OMR>(
+    service: RegionRecognitionService<S, OCR, OMR>,
+    readiness: ReadinessState,
+) -> Router
+where
+    S: RegionObjectStore,
+    OCR: RegionOcrRecognizer,
+    OMR: RegionOmrRecognizer,
+{
+    let state = AppState {
+        region_service: service,
+        readiness,
+    };
+
     Router::new()
         .route("/healthz", get(handlers::healthz))
+        .route(READYZ_PATH, get(handlers::readyz::<S, OCR, OMR>))
         .route(
             RECOGNIZE_ANSWER_SHEET_PATH,
             post(handlers::recognize_answer_sheet),
@@ -55,7 +125,7 @@ where
             RECOGNIZE_ANSWER_SHEET_REGIONS_PATH,
             post(handlers::recognize_answer_sheet_regions::<S, OCR, OMR>),
         )
-        .with_state(service)
+        .with_state(state)
 }
 
 fn default_region_recognition_service() -> RegionRecognitionService<
@@ -155,9 +225,100 @@ fn configured_region_ocr_recognizer(
     deployment.use_upstream_cache_fallback = false;
     let mut franken = ocr_runtime::FrankenOcrConfig::registry_default_model();
     franken.registry = deployment.into_registry_config();
+    let region_timeout = Duration::from_millis(config.region_recognition.ocr_region_timeout_ms);
+    let warmup_timeout = Duration::from_millis(config.region_recognition.ocr_warmup_timeout_ms);
     ocr_runtime::FrankenOcrBackend::new(franken)
-        .map(ConfiguredRegionOcrRecognizer::new)
+        .and_then(|backend| {
+            if config.region_recognition.ocr_warmup_on_startup {
+                warm_up_franken_ocr_backend(backend, warmup_timeout)
+            } else {
+                Ok(backend)
+            }
+        })
+        .map(|backend| ConfiguredRegionOcrRecognizer::new_with_timeout(backend, region_timeout))
         .map_err(|error| format!("failed to configure local Franken OCR model: {error}"))
+}
+
+#[cfg(feature = "franken-ocr")]
+fn warm_up_franken_ocr_backend(
+    backend: ocr_runtime::FrankenOcrBackend,
+    timeout: Duration,
+) -> fusion_core::FusionResult<ocr_runtime::FrankenOcrBackend> {
+    let (sender, receiver) = mpsc::channel();
+    std::thread::Builder::new()
+        .name("franken-ocr-startup-warmup".to_string())
+        .spawn(move || {
+            let result = run_franken_ocr_warmup(&backend);
+            let _ = sender.send((backend, result));
+        })
+        .map_err(|error| {
+            fusion_core::FusionError::recognition_failed(format!(
+                "failed to start Franken OCR warmup worker: {error}"
+            ))
+        })?;
+
+    match receiver.recv_timeout(timeout) {
+        Ok((backend, Ok(()))) => Ok(backend),
+        Ok((_backend, Err(error))) => Err(fusion_core::FusionError::recognition_failed(format!(
+            "Franken OCR startup warmup failed: {}",
+            error.message()
+        ))),
+        Err(mpsc::RecvTimeoutError::Timeout) => {
+            Err(fusion_core::FusionError::recognition_failed(format!(
+                "Franken OCR startup warmup timed out after {} ms",
+                timeout.as_millis()
+            )))
+        }
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            Err(fusion_core::FusionError::recognition_failed(
+                "Franken OCR startup warmup worker exited without reporting a result",
+            ))
+        }
+    }
+}
+
+#[cfg(feature = "franken-ocr")]
+fn run_franken_ocr_warmup(
+    backend: &ocr_runtime::FrankenOcrBackend,
+) -> fusion_core::FusionResult<()> {
+    let width = 64;
+    let height = 24;
+    let mut pixels = vec![255u8; width * height];
+    for y in 8..16 {
+        for x in 8..56 {
+            if x % 3 != 0 {
+                pixels[y * width + x] = 0;
+            }
+        }
+    }
+    let request = ocr_runtime::OcrRequest {
+        image: ocr_runtime::OcrImage {
+            image_id: "startup-warmup".to_string(),
+            size: ImageSize {
+                width: width as u32,
+                height: height as u32,
+            },
+            pixels,
+        },
+        regions: vec![ocr_runtime::OcrRegion {
+            region_id: "startup-warmup-region".to_string(),
+            label: "Startup warmup".to_string(),
+            kind: ocr_runtime::OcrRegionKind::Other,
+            rect: Region {
+                x: 0.0,
+                y: 0.0,
+                width: width as f32,
+                height: height as f32,
+            },
+            expected_language: None,
+            metadata: std::collections::BTreeMap::new(),
+        }],
+        options: ocr_runtime::OcrOptions::default(),
+        source_image: None,
+    };
+    ocr_runtime::OcrRuntime::new()
+        .recognize(backend, request)
+        .map(|_| ())
 }
 
 fn region_recognition_options_from_config(
@@ -178,6 +339,7 @@ fn region_recognition_options_from_config(
             page_number: config.pdf_page_number,
             dpi: config.pdf_dpi,
         },
+        ocr_region_timeout: Duration::from_millis(config.ocr_region_timeout_ms),
     }
 }
 
@@ -233,34 +395,17 @@ async fn get_process_object_bytes_limited(
             temp_dir.display()
         )
     })?;
-    let path = temp_dir.join(format!("source-{}.bin", unique_temp_suffix()));
-    let result = async {
-        store
-            .get_object_to_file(key, &path)
-            .await
-            .map_err(|error| error.to_string())?;
-        let len = std::fs::metadata(&path)
-            .map_err(|error| format!("failed to stat downloaded COS object: {error}"))?
-            .len() as usize;
-        if len > max_source_image_bytes {
-            return Err(format!(
-                "{SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX} source image is {len} bytes, limit is {max_source_image_bytes}"
-            ));
-        }
-        std::fs::read(&path)
-            .map_err(|error| format!("failed to read downloaded COS object: {error}"))
+    let bytes = store
+        .get_object(key)
+        .await
+        .map_err(|error| error.to_string())?;
+    let len = bytes.len();
+    if len > max_source_image_bytes {
+        return Err(format!(
+            "{SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX} source image is {len} bytes, limit is {max_source_image_bytes}"
+        ));
     }
-    .await;
-    let _ = std::fs::remove_file(&path);
-    result
-}
-
-fn unique_temp_suffix() -> String {
-    let nanos = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos())
-        .unwrap_or_default();
-    format!("{}-{nanos}", std::process::id())
+    Ok(bytes)
 }
 
 #[async_trait]

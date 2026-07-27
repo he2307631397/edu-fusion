@@ -18,6 +18,7 @@ use vision_service::region_recognition::{
 use vision_service::region_rules::RegionRuleRegistry;
 use vision_service::server::{
     build_router, build_router_from_config, build_router_with_region_recognition,
+    build_router_with_region_recognition_and_readiness, ReadinessState, READYZ_PATH,
     RECOGNIZE_ANSWER_SHEET_REGIONS_PATH,
 };
 
@@ -68,6 +69,59 @@ async fn recognize_regions_route_returns_batch_response_from_injected_service() 
         store.put_keys(),
         vec!["archive/req-http-001/template-http-v1/sheet-001/answer-1.png"]
     );
+}
+
+#[tokio::test]
+async fn readyz_returns_ready_for_ready_router() {
+    let response = build_router()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri(READYZ_PATH)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(json["status"], "ready");
+    assert_eq!(json["service"], "vision-service");
+}
+
+#[tokio::test]
+async fn readyz_returns_service_unavailable_while_warming() {
+    let service = RegionRecognitionService::new(
+        FakeRegionStore::default(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions::default(),
+    );
+
+    let response = build_router_with_region_recognition_and_readiness(
+        service,
+        ReadinessState::warming("ocr warmup pending"),
+    )
+    .oneshot(
+        Request::builder()
+            .method("GET")
+            .uri(READYZ_PATH)
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let json = response_json(response).await;
+    assert_eq!(json["status"], "warming");
+    assert_eq!(json["service"], "vision-service");
+    assert!(json["message"]
+        .as_str()
+        .unwrap()
+        .contains("ocr warmup pending"));
 }
 
 #[tokio::test]

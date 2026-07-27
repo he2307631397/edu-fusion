@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use fusion_core::{FusionError, FusionResult};
 use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use serde::{Deserialize, Serialize};
+use std::time::Duration;
 
 pub(crate) const SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX: &str = "source_image_too_large:";
 
@@ -47,6 +48,7 @@ pub struct RegionRecognitionOptions {
     pub allow_request_rules: bool,
     pub prefer_request_rules: bool,
     pub pdf_render: PdfRenderOptions,
+    pub ocr_region_timeout: Duration,
 }
 
 impl Default for RegionRecognitionOptions {
@@ -60,6 +62,7 @@ impl Default for RegionRecognitionOptions {
             allow_request_rules: true,
             prefer_request_rules: true,
             pdf_render: PdfRenderOptions::default(),
+            ocr_region_timeout: Duration::from_secs(10 * 60),
         }
     }
 }

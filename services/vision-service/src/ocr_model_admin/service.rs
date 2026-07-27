@@ -1,8 +1,14 @@
-use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use crate::config::OcrModelDownloadConfig;
+
+use super::downloader::pull_franken_model;
+use super::dto::{
+    OcrModelAdminStatusResponse, OcrModelDownloadJob, OcrModelDownloadJobStatus,
+    OcrModelDownloadProgressResponse, StartOcrModelDownloadRequest,
+};
+use super::error::OcrModelAdminError;
 
 #[derive(Debug, Clone)]
 pub struct OcrModelAdminState {
@@ -14,60 +20,6 @@ struct OcrModelAdminInner {
     config: OcrModelDownloadConfig,
     active_job: Option<OcrModelDownloadJob>,
     restart_required: bool,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum OcrModelDownloadJobStatus {
-    Running,
-    Succeeded,
-    Failed,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-pub struct OcrModelDownloadProgressResponse {
-    pub phase: String,
-    pub message: String,
-    pub downloaded_bytes: Option<u64>,
-    pub total_bytes: Option<u64>,
-    pub percent: Option<u8>,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-pub struct OcrModelDownloadJob {
-    pub job_id: String,
-    pub model: String,
-    pub quant: String,
-    pub status: OcrModelDownloadJobStatus,
-    pub progress: Option<OcrModelDownloadProgressResponse>,
-    pub error: Option<String>,
-    pub restart_required: bool,
-}
-
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
-pub struct OcrModelAdminStatusResponse {
-    pub enabled: bool,
-    pub active_job: Option<OcrModelDownloadJob>,
-    pub restart_required: bool,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct StartOcrModelDownloadRequest {
-    pub model: Option<String>,
-    pub quant: Option<String>,
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum OcrModelAdminError {
-    #[error("OCR model download administration is disabled")]
-    Disabled,
-    #[error("OCR model download store_dir is not configured")]
-    MissingStoreDir,
-    #[error("an OCR model download job is already running")]
-    Conflict,
-    #[error("OCR model download job not found")]
-    NotFound,
 }
 
 impl OcrModelAdminState {
@@ -227,52 +179,6 @@ fn next_job_id() -> String {
         "ocr-model-download-{}",
         NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     )
-}
-
-#[cfg(feature = "franken-ocr")]
-fn pull_franken_model(
-    model: &str,
-    quant: &str,
-    store_dir: PathBuf,
-    mut progress: impl FnMut(OcrModelDownloadProgressResponse),
-) -> Result<(), String> {
-    ocr_runtime::pull_franken_model_to_dir(
-        ocr_runtime::FrankenModelDownloadSpec {
-            model: Some(model.to_string()),
-            quant: quant.to_string(),
-            store_dir,
-        },
-        |event| progress(progress_from_franken(event)),
-    )
-    .map(|_| ())
-    .map_err(|error| error.to_string())
-}
-
-#[cfg(not(feature = "franken-ocr"))]
-fn pull_franken_model(
-    _model: &str,
-    _quant: &str,
-    _store_dir: PathBuf,
-    _progress: impl FnMut(OcrModelDownloadProgressResponse),
-) -> Result<(), String> {
-    Err("franken-ocr feature is disabled".to_string())
-}
-
-#[cfg(feature = "franken-ocr")]
-fn progress_from_franken(
-    event: ocr_runtime::FrankenModelDownloadProgress,
-) -> OcrModelDownloadProgressResponse {
-    let percent = match (event.downloaded_bytes, event.total_bytes) {
-        (Some(done), Some(total)) if total > 0 => Some(((done.saturating_mul(100)) / total) as u8),
-        _ => None,
-    };
-    OcrModelDownloadProgressResponse {
-        phase: format!("{:?}", event.phase).to_ascii_lowercase(),
-        message: event.message,
-        downloaded_bytes: event.downloaded_bytes,
-        total_bytes: event.total_bytes,
-        percent,
-    }
 }
 
 #[cfg(test)]

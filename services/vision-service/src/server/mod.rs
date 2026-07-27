@@ -16,7 +16,10 @@ use tokio::net::TcpListener;
 
 use crate::config::{RegionRecognitionConfig, ServiceConfig};
 use crate::cos::ProcessCosObjectStore;
-use crate::ocr_model_admin::OcrModelAdminState;
+use crate::ocr_model_admin::{handlers as ocr_model_admin_handlers, OcrModelAdminState};
+pub use crate::ocr_model_admin::{
+    ADMIN_OCR_MODEL_DOWNLOAD_JOB_PATH, ADMIN_OCR_MODEL_DOWNLOAD_PATH, ADMIN_OCR_MODEL_PATH,
+};
 #[cfg(feature = "franken-ocr")]
 use crate::recognizers::FrankenRegionOcrRecognizer as ConfiguredRegionOcrRecognizer;
 use crate::recognizers::PixelOmrRecognizer;
@@ -32,8 +35,6 @@ use crate::region_rules::RegionRuleRegistry;
 
 pub const RECOGNIZE_ANSWER_SHEET_REGIONS_PATH: &str = "/v1/answer-sheet-regions:recognize";
 pub const READYZ_PATH: &str = "/readyz";
-pub const ADMIN_OCR_MODEL_PATH: &str = "/admin/ocr-model";
-pub const ADMIN_OCR_MODEL_DOWNLOAD_PATH: &str = "/admin/ocr-model:download";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReadinessState {
@@ -222,15 +223,15 @@ where
         .route(READYZ_PATH, get(handlers::readyz::<S, OCR, OMR>))
         .route(
             ADMIN_OCR_MODEL_PATH,
-            get(handlers::get_ocr_model_admin::<S, OCR, OMR>),
+            get(ocr_model_admin_handlers::get_ocr_model_admin::<S, OCR, OMR>),
         )
         .route(
             ADMIN_OCR_MODEL_DOWNLOAD_PATH,
-            post(handlers::start_ocr_model_download::<S, OCR, OMR>),
+            post(ocr_model_admin_handlers::start_ocr_model_download::<S, OCR, OMR>),
         )
         .route(
-            "/admin/ocr-model/jobs/:job_id",
-            get(handlers::get_ocr_model_download_job::<S, OCR, OMR>),
+            ADMIN_OCR_MODEL_DOWNLOAD_JOB_PATH,
+            get(ocr_model_admin_handlers::get_ocr_model_download_job::<S, OCR, OMR>),
         )
         .route(
             RECOGNIZE_ANSWER_SHEET_PATH,

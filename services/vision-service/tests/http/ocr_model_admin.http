@@ -1,0 +1,29 @@
+### OCR model admin status
+# Expected when disabled: 200 with { "enabled": false, "active_job": null, "restart_required": false }
+GET {{vision_service_base_url}}/admin/ocr-model
+Accept: application/json
+
+### Start official Franken OCR model download
+# Requires models.ocr_download.enabled = true and models.ocr_download.store_dir set.
+# Response: 202 with a job_id. The model/quant fields are optional and default to unlimited-ocr/int8.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{
+  "model": "unlimited-ocr",
+  "quant": "int8"
+}
+
+### Poll OCR model download job
+# Set ocr_model_download_job_id from the POST response.
+GET {{vision_service_base_url}}/admin/ocr-model/jobs/{{ocr_model_download_job_id}}
+Accept: application/json
+
+### Disabled-mode download check
+# With models.ocr_download.enabled = false, this should return 503 service_unavailable.
+POST {{vision_service_base_url}}/admin/ocr-model:download
+Content-Type: application/json
+Accept: application/json
+
+{}

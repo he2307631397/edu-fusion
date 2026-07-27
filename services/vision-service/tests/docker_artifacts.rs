@@ -12,9 +12,24 @@ fn docker_artifacts_exist() {
         ".env.example",
         ".gitignore",
         "config/vision-service.example.toml",
+        "examples/vision-service.http",
     ] {
         assert!(service_path(path).exists(), "missing {path}");
     }
+}
+
+#[test]
+fn http_client_file_covers_public_routes_without_secrets() {
+    let http = std::fs::read_to_string(service_path("examples/vision-service.http")).unwrap();
+
+    assert!(http.contains("GET {{baseUrl}}/healthz"));
+    assert!(http.contains("GET {{baseUrl}}/readyz"));
+    assert!(http.contains("POST {{baseUrl}}/v1/answer-sheets:recognize"));
+    assert!(http.contains("POST {{baseUrl}}/v1/answer-sheet-regions:recognize"));
+    assert!(http.contains("{{regionRecognitionBody}}"));
+    assert!(!http.contains("EDUFUSION_COS_SECRET_ID="));
+    assert!(!http.contains("EDUFUSION_COS_SECRET_KEY="));
+    assert!(!http.contains("AKID"));
 }
 
 #[test]

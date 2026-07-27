@@ -1,0 +1,61 @@
+# vision-service HTTP client requests
+#
+# Development startup from the repository root:
+#   cargo run -p vision-service
+#
+# Debug builds automatically try to load services/vision-service/.env.
+# Keep real .env files uncommitted. Do not put COS secrets in this file.
+
+@baseUrl = http://127.0.0.1:3000
+@regionRecognitionBody = ./region-recognition-request.json
+
+### Health check
+GET {{baseUrl}}/healthz
+Accept: application/json
+
+### Readiness check
+GET {{baseUrl}}/readyz
+Accept: application/json
+
+### Recognize answer sheet, expected runtime envelope for missing local files
+# This exercises the legacy /v1/answer-sheets:recognize contract without requiring
+# real local fixtures or COS credentials. A healthy service returns HTTP 200 with
+# status=failed and error.code=template_not_found.
+POST {{baseUrl}}/v1/answer-sheets:recognize
+Content-Type: application/json
+Accept: application/json
+
+{
+  "request_id": "req-http-client-missing-files",
+  "template_ref": "fixtures/does-not-exist/template.json",
+  "image_ref": "fixtures/does-not-exist/sheet.png",
+  "options": {
+    "save_marked_image": false,
+    "save_normalized_image": false,
+    "include_debug": false,
+    "review_confidence_threshold": 0.85,
+    "ocr": {
+      "mode": "disabled",
+      "required": false,
+      "regions": []
+    }
+  }
+}
+
+### Recognize answer sheet regions from example request
+# Uses services/vision-service/examples/region-recognition-request.json.
+# The example references object keys only. COS credentials must come from the
+# process environment or the local uncommitted .env file.
+POST {{baseUrl}}/v1/answer-sheet-regions:recognize
+Content-Type: application/json
+Accept: application/json
+
+< {{regionRecognitionBody}}
+
+### Malformed JSON transport error for region recognition
+# Expected: HTTP 400 with error.code=bad_request.
+POST {{baseUrl}}/v1/answer-sheet-regions:recognize
+Content-Type: application/json
+Accept: application/json
+
+{

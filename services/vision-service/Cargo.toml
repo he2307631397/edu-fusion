@@ -7,7 +7,7 @@ repository.workspace = true
 publish = false
 
 [features]
-default = []
+default = ["franken-ocr"]
 franken-ocr = ["ocr-runtime/franken-ocr"]
 
 [dependencies]

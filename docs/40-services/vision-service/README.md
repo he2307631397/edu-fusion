@@ -56,13 +56,10 @@ cargo run --release -p vision-service --locked -- \
   --config services/vision-service/config/vision-service.toml
 ```
 
-If the local dev TOML enables COS, export the COS secret environment variables before the release run. Release builds do not auto-load `.env`:
+If the local dev TOML enables COS and you keep local COS secrets in `services/vision-service/.env`, opt in to release `.env` loading explicitly:
 
 ```bash
-set -a
-source services/vision-service/.env
-set +a
-
+EDUFUSION_VISION_LOAD_DOTENV=1 \
 RUST_LOG=vision_service=info \
 FOCR_TIMING=1 \
 FOCR_THREADS=8 \
@@ -73,7 +70,7 @@ cargo run --release -p vision-service --locked -- \
 
 `FOCR_TIMING=1` prints Franken OCR stage timings so startup can distinguish model load, vision, and decode costs. `FOCR_THREADS=8` gives Franken OCR a fixed local CPU budget. `FOCR_MMAP=1` is only for trusted, immutable local model files; omit it if the model path can be modified while the service is running.
 
-The binary discovers `services/vision-service/config/vision-service.toml` automatically from common repo and binary roots, but the explicit `--config` form is preferred for repeatable local debugging. In debug builds only, the binary also attempts to load `services/vision-service/.env` for local development convenience. Keep the real `.env` and `config/vision-service.toml` uncommitted. Production and release deployments must inject secrets through the environment and should not depend on local `.env` loading.
+The binary discovers `services/vision-service/config/vision-service.toml` automatically from common repo and binary roots, but the explicit `--config` form is preferred for repeatable local debugging. Debug builds attempt to load `services/vision-service/.env` for local development convenience. Release builds only load that `.env` when `EDUFUSION_VISION_LOAD_DOTENV=1` is set. Keep the real `.env` and `config/vision-service.toml` uncommitted. Production and release deployments must inject secrets through the environment and should not depend on local `.env` loading.
 
 After the log reaches `vision-service listening`, verify the HTTP interface:
 

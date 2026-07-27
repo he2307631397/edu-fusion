@@ -305,8 +305,11 @@ where
     )
 }
 
-#[cfg(debug_assertions)]
 pub fn load_development_dotenv() {
+    if !should_load_dotenv(cfg!(debug_assertions), |name| std::env::var(name).ok()) {
+        return;
+    }
+
     let roots = std::env::current_dir().ok().into_iter().chain(
         std::env::current_exe()
             .ok()
@@ -318,8 +321,23 @@ pub fn load_development_dotenv() {
     let _ = dotenvy::from_path(path);
 }
 
-#[cfg(not(debug_assertions))]
-pub fn load_development_dotenv() {}
+fn should_load_dotenv<F>(debug_assertions: bool, get_env: F) -> bool
+where
+    F: Fn(&str) -> Option<String>,
+{
+    if debug_assertions {
+        return true;
+    }
+
+    get_env("EDUFUSION_VISION_LOAD_DOTENV")
+        .map(|value| {
+            matches!(
+                value.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "yes" | "on"
+            )
+        })
+        .unwrap_or(false)
+}
 
 fn discover_development_dotenv_path_from_roots<I>(roots: I) -> Option<PathBuf>
 where
@@ -398,7 +416,7 @@ where
 mod tests {
     use super::{
         apply_dotenv_assignments, discover_default_config_path_from_roots,
-        discover_development_dotenv_path_from_roots, parse_dotenv_assignments,
+        discover_development_dotenv_path_from_roots, parse_dotenv_assignments, should_load_dotenv,
     };
     use std::cell::RefCell;
     use std::collections::HashMap;
@@ -496,6 +514,34 @@ EDUFUSION_OCR_MODEL_DIR='./models/ocr'
         let env = env.borrow();
         assert_eq!(env["EDUFUSION_COS_SECRET_ID"], "from-process");
         assert_eq!(env["EDUFUSION_COS_SECRET_KEY"], "from-dotenv");
+    }
+
+    #[test]
+    fn dotenv_loading_is_enabled_for_debug_builds_without_opt_in() {
+        assert!(should_load_dotenv(true, |_| None));
+    }
+
+    #[test]
+    fn dotenv_loading_is_disabled_for_release_builds_without_opt_in() {
+        assert!(!should_load_dotenv(false, |_| None));
+    }
+
+    #[test]
+    fn dotenv_loading_is_enabled_for_release_builds_with_explicit_opt_in() {
+        for value in ["1", "true", "yes", "on"] {
+            assert!(should_load_dotenv(false, |name| {
+                (name == "EDUFUSION_VISION_LOAD_DOTENV").then_some(value.to_string())
+            }));
+        }
+    }
+
+    #[test]
+    fn dotenv_loading_rejects_non_truthy_release_opt_in_values() {
+        for value in ["", "0", "false", "no", "off", "maybe"] {
+            assert!(!should_load_dotenv(false, |name| {
+                (name == "EDUFUSION_VISION_LOAD_DOTENV").then_some(value.to_string())
+            }));
+        }
     }
 }
 

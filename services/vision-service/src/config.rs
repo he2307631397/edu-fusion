@@ -30,6 +30,7 @@ pub struct CosConfig {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelConfig {
     pub ocr: OcrModelConfig,
+    pub ocr_download: OcrModelDownloadConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,6 +60,12 @@ pub struct OcrModelConfig {
     pub require_sha256: bool,
     pub use_platform_defaults: bool,
     pub use_upstream_cache_fallback: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OcrModelDownloadConfig {
+    pub enabled: bool,
+    pub store_dir: Option<PathBuf>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -257,6 +264,12 @@ impl ServiceConfig {
                 "region_recognition.pdf_dpi must be greater than zero".to_string(),
             ));
         }
+        if self.models.ocr_download.enabled && self.models.ocr_download.store_dir.is_none() {
+            return Err(ConfigError::Validation(
+                "models.ocr_download.store_dir is required when models.ocr_download.enabled = true"
+                    .to_string(),
+            ));
+        }
         Ok(())
     }
 
@@ -417,6 +430,7 @@ mod tests {
     use super::{
         apply_dotenv_assignments, discover_default_config_path_from_roots,
         discover_development_dotenv_path_from_roots, parse_dotenv_assignments, should_load_dotenv,
+        ConfigError, ServiceConfig,
     };
     use std::cell::RefCell;
     use std::collections::HashMap;
@@ -543,6 +557,28 @@ EDUFUSION_OCR_MODEL_DIR='./models/ocr'
             }));
         }
     }
+
+    #[test]
+    fn ocr_model_download_is_disabled_by_default() {
+        let config = ServiceConfig::default();
+
+        assert!(!config.models.ocr_download.enabled);
+        assert!(config.models.ocr_download.store_dir.is_none());
+    }
+
+    #[test]
+    fn ocr_model_download_requires_store_dir_when_enabled() {
+        let mut config = ServiceConfig::default();
+        config.models.ocr_download.enabled = true;
+
+        let error = config
+            .validate()
+            .expect_err("enabled downloads need store_dir");
+
+        assert!(
+            matches!(error, ConfigError::Validation(message) if message.contains("models.ocr_download.store_dir"))
+        );
+    }
 }
 
 impl HttpConfig {
@@ -623,6 +659,16 @@ impl Default for ModelConfig {
     fn default() -> Self {
         Self {
             ocr: OcrModelConfig::default(),
+            ocr_download: OcrModelDownloadConfig::default(),
+        }
+    }
+}
+
+impl Default for OcrModelDownloadConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            store_dir: None,
         }
     }
 }
@@ -812,12 +858,34 @@ impl FileCosConfig {
 #[serde(deny_unknown_fields)]
 struct FileModelConfig {
     ocr: Option<FileOcrModelConfig>,
+    ocr_download: Option<FileOcrModelDownloadConfig>,
 }
 
 impl FileModelConfig {
     fn apply_to(self, config: &mut ModelConfig) {
         if let Some(ocr) = self.ocr {
             ocr.apply_to(&mut config.ocr);
+        }
+        if let Some(ocr_download) = self.ocr_download {
+            ocr_download.apply_to(&mut config.ocr_download);
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct FileOcrModelDownloadConfig {
+    enabled: Option<bool>,
+    store_dir: Option<PathBuf>,
+}
+
+impl FileOcrModelDownloadConfig {
+    fn apply_to(self, config: &mut OcrModelDownloadConfig) {
+        if let Some(enabled) = self.enabled {
+            config.enabled = enabled;
+        }
+        if let Some(store_dir) = self.store_dir {
+            config.store_dir = Some(store_dir);
         }
     }
 }

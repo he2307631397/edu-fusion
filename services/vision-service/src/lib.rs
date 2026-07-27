@@ -3,6 +3,7 @@
 pub mod config;
 pub mod cos;
 pub mod error;
+pub mod ocr_model_admin;
 pub mod recognizers;
 pub mod region_api;
 pub mod region_image;

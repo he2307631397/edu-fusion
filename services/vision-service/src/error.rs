@@ -7,6 +7,12 @@ use serde::Serialize;
 pub enum HttpError {
     #[error("{message}")]
     BadRequest { message: String },
+    #[error("{message}")]
+    Conflict { message: String },
+    #[error("{message}")]
+    NotFound { message: String },
+    #[error("{message}")]
+    ServiceUnavailable { message: String },
 }
 
 #[derive(Debug, Serialize)]
@@ -30,6 +36,36 @@ impl IntoResponse for HttpError {
                 Json(HttpErrorResponse {
                     error: HttpErrorBody {
                         code: "bad_request",
+                        message,
+                    },
+                }),
+            )
+                .into_response(),
+            HttpError::Conflict { message } => (
+                StatusCode::CONFLICT,
+                Json(HttpErrorResponse {
+                    error: HttpErrorBody {
+                        code: "conflict",
+                        message,
+                    },
+                }),
+            )
+                .into_response(),
+            HttpError::NotFound { message } => (
+                StatusCode::NOT_FOUND,
+                Json(HttpErrorResponse {
+                    error: HttpErrorBody {
+                        code: "not_found",
+                        message,
+                    },
+                }),
+            )
+                .into_response(),
+            HttpError::ServiceUnavailable { message } => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                Json(HttpErrorResponse {
+                    error: HttpErrorBody {
+                        code: "service_unavailable",
                         message,
                     },
                 }),

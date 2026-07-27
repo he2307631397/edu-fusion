@@ -16,6 +16,7 @@ use tokio::net::TcpListener;
 
 use crate::config::{RegionRecognitionConfig, ServiceConfig};
 use crate::cos::ProcessCosObjectStore;
+use crate::ocr_model_admin::OcrModelAdminState;
 #[cfg(feature = "franken-ocr")]
 use crate::recognizers::FrankenRegionOcrRecognizer as ConfiguredRegionOcrRecognizer;
 use crate::recognizers::PixelOmrRecognizer;
@@ -31,6 +32,8 @@ use crate::region_rules::RegionRuleRegistry;
 
 pub const RECOGNIZE_ANSWER_SHEET_REGIONS_PATH: &str = "/v1/answer-sheet-regions:recognize";
 pub const READYZ_PATH: &str = "/readyz";
+pub const ADMIN_OCR_MODEL_PATH: &str = "/admin/ocr-model";
+pub const ADMIN_OCR_MODEL_DOWNLOAD_PATH: &str = "/admin/ocr-model:download";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReadinessState {
@@ -135,6 +138,7 @@ where
 {
     pub region_service: RegionRecognitionService<S, OCR, OMR>,
     pub readiness: ReadinessState,
+    pub ocr_model_admin: OcrModelAdminState,
 }
 
 pub fn build_router() -> Router {
@@ -148,9 +152,11 @@ pub fn build_router_from_config(config: ServiceConfig) -> Result<Router, String>
         "building vision-service router"
     );
     let readiness = ReadinessState::ready().with_ocr(ocr_readiness_status_from_config(&config));
-    let router = build_router_with_region_recognition_and_readiness(
+    let ocr_model_admin = OcrModelAdminState::new(config.models.ocr_download.clone());
+    let router = build_router_with_region_recognition_readiness_and_ocr_admin(
         configured_region_recognition_service(config)?,
         readiness,
+        ocr_model_admin,
     );
     tracing::info!("vision-service router ready");
     Ok(router)
@@ -188,14 +194,44 @@ where
     OCR: RegionOcrRecognizer,
     OMR: RegionOmrRecognizer,
 {
+    build_router_with_region_recognition_readiness_and_ocr_admin(
+        service,
+        readiness,
+        OcrModelAdminState::new(Default::default()),
+    )
+}
+
+fn build_router_with_region_recognition_readiness_and_ocr_admin<S, OCR, OMR>(
+    service: RegionRecognitionService<S, OCR, OMR>,
+    readiness: ReadinessState,
+    ocr_model_admin: OcrModelAdminState,
+) -> Router
+where
+    S: RegionObjectStore,
+    OCR: RegionOcrRecognizer,
+    OMR: RegionOmrRecognizer,
+{
     let state = AppState {
         region_service: service,
         readiness,
+        ocr_model_admin,
     };
 
     Router::new()
         .route("/healthz", get(handlers::healthz))
         .route(READYZ_PATH, get(handlers::readyz::<S, OCR, OMR>))
+        .route(
+            ADMIN_OCR_MODEL_PATH,
+            get(handlers::get_ocr_model_admin::<S, OCR, OMR>),
+        )
+        .route(
+            ADMIN_OCR_MODEL_DOWNLOAD_PATH,
+            post(handlers::start_ocr_model_download::<S, OCR, OMR>),
+        )
+        .route(
+            "/admin/ocr-model/jobs/:job_id",
+            get(handlers::get_ocr_model_download_job::<S, OCR, OMR>),
+        )
         .route(
             RECOGNIZE_ANSWER_SHEET_PATH,
             post(handlers::recognize_answer_sheet),

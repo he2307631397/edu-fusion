@@ -12,7 +12,11 @@ use tokio::net::TcpListener;
 
 use crate::config::{RegionRecognitionConfig, ServiceConfig};
 use crate::cos::ProcessCosObjectStore;
-use crate::recognizers::{PixelOmrRecognizer, RuntimeOcrRecognizer};
+#[cfg(feature = "franken-ocr")]
+use crate::recognizers::FrankenRegionOcrRecognizer as ConfiguredRegionOcrRecognizer;
+use crate::recognizers::PixelOmrRecognizer;
+#[cfg(not(feature = "franken-ocr"))]
+use crate::recognizers::RuntimeOcrRecognizer as ConfiguredRegionOcrRecognizer;
 use crate::region_api::{OmrLayoutRule, RegionBatchLimits};
 use crate::region_recognition::{
     OcrRecognitionOutput, OmrRecognitionOutput, RegionObjectStore, RegionOcrRecognizer,
@@ -77,7 +81,11 @@ fn default_region_recognition_service() -> RegionRecognitionService<
 fn configured_region_recognition_service(
     config: ServiceConfig,
 ) -> Result<
-    RegionRecognitionService<ConfiguredRegionObjectStore, RuntimeOcrRecognizer, PixelOmrRecognizer>,
+    RegionRecognitionService<
+        ConfiguredRegionObjectStore,
+        ConfiguredRegionOcrRecognizer,
+        PixelOmrRecognizer,
+    >,
     String,
 > {
     let registry = if let Some(path) = &config.region_recognition.rule_registry_path {
@@ -96,12 +104,13 @@ fn configured_region_recognition_service(
     } else {
         RegionRuleRegistry::empty()
     };
+    if config.region_recognition.enabled && !config.cos.enabled {
+        return Err("cos.enabled must be true when region_recognition.enabled = true".to_string());
+    }
+
+    let ocr = configured_region_ocr_recognizer(&config)?;
+
     let store = if config.region_recognition.enabled {
-        if !config.cos.enabled {
-            return Err(
-                "cos.enabled must be true when region_recognition.enabled = true".to_string(),
-            );
-        }
         ConfiguredRegionObjectStore::Process {
             store: ProcessCosObjectStore::from_process_env(config.cos.clone())
                 .map_err(|error| error.to_string())?,
@@ -115,10 +124,40 @@ fn configured_region_recognition_service(
     Ok(RegionRecognitionService::new(
         store,
         registry,
-        RuntimeOcrRecognizer,
+        ocr,
         PixelOmrRecognizer,
         region_recognition_options_from_config(&config.region_recognition),
     ))
+}
+
+#[cfg(not(feature = "franken-ocr"))]
+fn configured_region_ocr_recognizer(
+    config: &ServiceConfig,
+) -> Result<ConfiguredRegionOcrRecognizer, String> {
+    if config.region_recognition.enabled {
+        return Err(
+            "vision-service was built without franken-ocr; rebuild with --features franken-ocr for region OCR".to_string(),
+        );
+    }
+    Ok(ConfiguredRegionOcrRecognizer::default())
+}
+
+#[cfg(feature = "franken-ocr")]
+fn configured_region_ocr_recognizer(
+    config: &ServiceConfig,
+) -> Result<ConfiguredRegionOcrRecognizer, String> {
+    if !config.region_recognition.enabled {
+        return Ok(ConfiguredRegionOcrRecognizer::default());
+    }
+
+    let mut deployment = config.models.ocr.to_franken_deployment_config();
+    deployment.use_platform_defaults = false;
+    deployment.use_upstream_cache_fallback = false;
+    let mut franken = ocr_runtime::FrankenOcrConfig::registry_default_model();
+    franken.registry = deployment.into_registry_config();
+    ocr_runtime::FrankenOcrBackend::new(franken)
+        .map(ConfiguredRegionOcrRecognizer::new)
+        .map_err(|error| format!("failed to configure local Franken OCR model: {error}"))
 }
 
 fn region_recognition_options_from_config(

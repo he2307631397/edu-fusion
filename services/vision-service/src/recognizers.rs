@@ -4,15 +4,90 @@ use crate::region_recognition::{
 };
 use async_trait::async_trait;
 use fusion_core::Region;
-use ocr_runtime::{NoopOcrBackend, OcrRuntime, OcrTextStatus};
+use ocr_runtime::{NoopOcrBackend, OcrBackend, OcrRuntime, OcrTextStatus};
 use omr_engine::GrayImageBuffer;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 #[derive(Clone, Default)]
 pub struct PixelOmrRecognizer;
 
-#[derive(Clone, Default)]
-pub struct RuntimeOcrRecognizer;
+pub struct BackendRegionOcrRecognizer<B> {
+    backend: Arc<B>,
+}
+
+impl<B> BackendRegionOcrRecognizer<B> {
+    pub fn new(backend: B) -> Self {
+        Self {
+            backend: Arc::new(backend),
+        }
+    }
+}
+
+impl<B> Clone for BackendRegionOcrRecognizer<B> {
+    fn clone(&self) -> Self {
+        Self {
+            backend: Arc::clone(&self.backend),
+        }
+    }
+}
+
+impl<B> Default for BackendRegionOcrRecognizer<B>
+where
+    B: Default,
+{
+    fn default() -> Self {
+        Self::new(B::default())
+    }
+}
+
+pub type RuntimeOcrRecognizer = BackendRegionOcrRecognizer<NoopOcrBackend>;
+
+#[cfg(feature = "franken-ocr")]
+pub enum FrankenRegionOcrRecognizer {
+    Disabled(RuntimeOcrRecognizer),
+    Franken(BackendRegionOcrRecognizer<ocr_runtime::FrankenOcrBackend>),
+}
+
+#[cfg(feature = "franken-ocr")]
+impl FrankenRegionOcrRecognizer {
+    pub fn new(backend: ocr_runtime::FrankenOcrBackend) -> Self {
+        Self::Franken(BackendRegionOcrRecognizer::new(backend))
+    }
+}
+
+#[cfg(feature = "franken-ocr")]
+impl Clone for FrankenRegionOcrRecognizer {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Disabled(recognizer) => Self::Disabled(recognizer.clone()),
+            Self::Franken(recognizer) => Self::Franken(recognizer.clone()),
+        }
+    }
+}
+
+#[cfg(feature = "franken-ocr")]
+impl Default for FrankenRegionOcrRecognizer {
+    fn default() -> Self {
+        Self::Disabled(RuntimeOcrRecognizer::default())
+    }
+}
+
+#[cfg(feature = "franken-ocr")]
+#[async_trait]
+impl RegionOcrRecognizer for FrankenRegionOcrRecognizer {
+    async fn recognize_ocr(
+        &self,
+        region_id: &str,
+        profile: Option<&str>,
+        crop: &GrayImageBuffer,
+    ) -> Result<OcrRecognitionOutput, String> {
+        match self {
+            Self::Disabled(recognizer) => recognizer.recognize_ocr(region_id, profile, crop).await,
+            Self::Franken(recognizer) => recognizer.recognize_ocr(region_id, profile, crop).await,
+        }
+    }
+}
 
 #[async_trait]
 impl RegionOmrRecognizer for PixelOmrRecognizer {
@@ -65,7 +140,10 @@ impl RegionOmrRecognizer for PixelOmrRecognizer {
 }
 
 #[async_trait]
-impl RegionOcrRecognizer for RuntimeOcrRecognizer {
+impl<B> RegionOcrRecognizer for BackendRegionOcrRecognizer<B>
+where
+    B: OcrBackend + Send + Sync + 'static,
+{
     async fn recognize_ocr(
         &self,
         region_id: &str,
@@ -99,7 +177,7 @@ impl RegionOcrRecognizer for RuntimeOcrRecognizer {
         };
 
         let results = OcrRuntime::new()
-            .recognize(&NoopOcrBackend::new(), request)
+            .recognize(self.backend.as_ref(), request)
             .map_err(|error| error.to_string())?;
         let result = results
             .into_iter()
@@ -204,6 +282,7 @@ fn ocr_region_kind(profile: Option<&str>) -> ocr_runtime::OcrRegionKind {
 mod tests {
     use super::*;
     use crate::region_api::{OptionOrder, QuestionOrder, ThresholdPolicy};
+    use fusion_core::Confidence;
     use fusion_core::ImageSize;
 
     #[tokio::test]
@@ -313,6 +392,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn backend_region_ocr_recognizer_returns_fixture_text() {
+        let backend =
+            ocr_runtime::StaticFixtureOcrBackend::new(vec![ocr_runtime::StaticFixtureText {
+                region_id: "answer_text".to_string(),
+                text: "解答过程".to_string(),
+                confidence: Confidence::clamp(0.82),
+            }])
+            .unwrap();
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 8,
+                height: 4,
+            },
+            vec![240; 32],
+        )
+        .unwrap();
+
+        let output = BackendRegionOcrRecognizer::new(backend)
+            .recognize_ocr("answer_text", Some("subjective_answer"), &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.text, "解答过程");
+        assert_eq!(output.confidence, Confidence::clamp(0.82).value());
+    }
+
+    #[tokio::test]
     async fn runtime_ocr_reports_backend_unavailable_with_clear_message() {
         let crop = GrayImageBuffer::new(
             ImageSize {
@@ -322,7 +428,7 @@ mod tests {
             vec![255; 4],
         )
         .unwrap();
-        let error = RuntimeOcrRecognizer
+        let error = RuntimeOcrRecognizer::default()
             .recognize_ocr("student_name", Some("names"), &crop)
             .await
             .expect_err("backend is intentionally not configured");

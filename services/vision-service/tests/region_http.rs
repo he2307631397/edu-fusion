@@ -232,6 +232,45 @@ fn production_router_rejects_enabled_region_recognition_without_cos() {
     assert!(error.contains("cos.enabled must be true"));
 }
 
+#[test]
+#[cfg(not(feature = "franken-ocr"))]
+fn production_router_rejects_enabled_region_recognition_without_franken_ocr_feature() {
+    let mut config = ServiceConfig::default();
+    config.region_recognition.enabled = true;
+    config.cos.enabled = true;
+
+    let error = match build_router_from_config(config) {
+        Ok(_) => panic!("expected region recognition without franken-ocr to be rejected"),
+        Err(error) => error,
+    };
+
+    assert!(error.contains("--features franken-ocr"));
+}
+
+#[test]
+#[cfg(feature = "franken-ocr")]
+fn production_router_rejects_enabled_region_recognition_with_missing_local_ocr_model() {
+    let mut config = ServiceConfig::default();
+    config.region_recognition.enabled = true;
+    config.cos.enabled = true;
+    config.models.ocr.dirs = vec![std::env::temp_dir().join("edufusion-missing-ocr-model-dir")];
+    config.models.ocr.use_platform_defaults = false;
+    config.models.ocr.use_upstream_cache_fallback = false;
+
+    let error = match build_router_from_config(config) {
+        Ok(_) => panic!("expected missing local OCR model to be rejected"),
+        Err(error) => error,
+    };
+
+    assert!(error.contains("OCR model"), "{error}");
+    assert!(
+        error.contains("missing")
+            || error.contains("not found")
+            || error.contains("does not exist"),
+        "{error}"
+    );
+}
+
 #[tokio::test]
 async fn recognize_regions_route_returns_partial_response_for_missing_region_rule() {
     let store =

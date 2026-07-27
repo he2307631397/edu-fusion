@@ -41,6 +41,42 @@ Start with a TOML config file:
 cargo run -p vision-service --locked -- --config services/vision-service/config/vision-service.example.toml
 ```
 
+### Local real OCR startup
+
+For local debugging with real Franken OCR, prefer a release build. Debug builds can make the CPU-only model warmup look stuck.
+
+```bash
+RUST_LOG=vision_service=info \
+FOCR_TIMING=1 \
+FOCR_THREADS=8 \
+FOCR_MMAP=1 \
+cargo run --release -p vision-service --locked
+```
+
+If you want to force a specific local config file, pass it explicitly:
+
+```bash
+RUST_LOG=vision_service=info \
+FOCR_TIMING=1 \
+FOCR_THREADS=8 \
+FOCR_MMAP=1 \
+cargo run --release -p vision-service --locked -- \
+  --config services/vision-service/config/vision-service.toml
+```
+
+`FOCR_TIMING=1` prints Franken OCR stage timings so startup can distinguish model load, vision, and decode costs. `FOCR_THREADS=8` gives Franken OCR a fixed local CPU budget. `FOCR_MMAP=1` is only for trusted, immutable local model files; omit it if the model path can be modified while the service is running.
+
+In debug builds only, the binary also attempts to load `services/vision-service/.env` for local development convenience. Keep the real `.env` and `config/vision-service.toml` uncommitted. Production and release deployments must inject secrets through the environment and should not depend on local `.env` loading.
+
+After the log reaches `vision-service listening`, verify the HTTP interface:
+
+```bash
+curl --noproxy '*' -sS http://127.0.0.1:3000/healthz
+curl --noproxy '*' -sS http://127.0.0.1:3000/readyz
+```
+
+If startup remains at `starting local Franken OCR startup warmup`, keep waiting until the configured warmup timeout or inspect the `FOCR_TIMING=1` stage output. The service intentionally builds the router and completes OCR warmup before binding the HTTP listener, so an open port should now mean the HTTP server is actually serving.
+
 You can also set `EDUFUSION_VISION_CONFIG` to a TOML path. CLI `--config` wins over `EDUFUSION_VISION_CONFIG`, and CLI `--listen` wins over both TOML and defaults.
 
 ```bash

@@ -31,3 +31,5 @@ target
 !.env.example
 !.env.sample
 !.env.template
+
+.idea

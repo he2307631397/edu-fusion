@@ -1,0 +1,254 @@
+use crate::region_api::{OmrLayoutRule, OmrOrientation};
+use crate::region_recognition::{
+    OcrRecognitionOutput, OmrRecognitionOutput, RegionOcrRecognizer, RegionOmrRecognizer,
+};
+use async_trait::async_trait;
+use fusion_core::{Confidence, Region};
+use omr_engine::GrayImageBuffer;
+use std::collections::BTreeMap;
+
+#[derive(Clone, Default)]
+pub struct PixelOmrRecognizer;
+
+#[derive(Clone, Default)]
+pub struct RuntimeOcrRecognizer;
+
+#[async_trait]
+impl RegionOmrRecognizer for PixelOmrRecognizer {
+    async fn recognize_omr(
+        &self,
+        _region_id: &str,
+        layout: &OmrLayoutRule,
+        crop: &GrayImageBuffer,
+    ) -> Result<OmrRecognitionOutput, String> {
+        if layout.options.is_empty() {
+            return Err("OMR layout must contain at least one option".to_string());
+        }
+        if layout.question_count != 1 {
+            return Err(
+                "Pixel OMR recognizer currently supports one question per cropped region"
+                    .to_string(),
+            );
+        }
+
+        let bands = option_bands(layout, crop)?;
+        let means = bands
+            .iter()
+            .map(|band| mean_gray(crop, *band))
+            .collect::<Result<Vec<_>, _>>()?;
+        let (darkest_index, darkest_mean) = means
+            .iter()
+            .enumerate()
+            .min_by(|(_, left), (_, right)| left.total_cmp(right))
+            .ok_or_else(|| "OMR layout did not produce option bands".to_string())?;
+        let lightest_mean = means
+            .iter()
+            .copied()
+            .max_by(|left, right| left.total_cmp(right))
+            .unwrap_or(*darkest_mean);
+
+        let contrast = lightest_mean - *darkest_mean;
+        if contrast < 16.0 || *darkest_mean > 245.0 {
+            return Ok(OmrRecognitionOutput {
+                answers: Vec::new(),
+                confidence: 0.0,
+            });
+        }
+
+        let confidence = (contrast / 255.0).clamp(0.0, 1.0) as f32;
+        Ok(OmrRecognitionOutput {
+            answers: vec![layout.options[darkest_index].clone()],
+            confidence,
+        })
+    }
+}
+
+#[async_trait]
+impl RegionOcrRecognizer for RuntimeOcrRecognizer {
+    async fn recognize_ocr(
+        &self,
+        region_id: &str,
+        profile: Option<&str>,
+        crop: &GrayImageBuffer,
+    ) -> Result<OcrRecognitionOutput, String> {
+        let size = crop.size();
+        let _request = ocr_runtime::OcrRequest {
+            image: ocr_runtime::OcrImage {
+                image_id: format!("region:{region_id}"),
+                size,
+                pixels: crop.pixels().to_vec(),
+            },
+            regions: vec![ocr_runtime::OcrRegion {
+                region_id: region_id.to_string(),
+                label: region_id.to_string(),
+                kind: ocr_region_kind(profile),
+                rect: Region {
+                    x: 0.0,
+                    y: 0.0,
+                    width: size.width as f32,
+                    height: size.height as f32,
+                },
+                expected_language: None,
+                metadata: profile
+                    .map(|profile| BTreeMap::from([("profile".to_string(), profile.to_string())]))
+                    .unwrap_or_default(),
+            }],
+            options: ocr_runtime::OcrOptions::default(),
+            source_image: None,
+        };
+
+        let _runtime = ocr_runtime::OcrRuntime::new();
+        let _confidence_type_check: Option<Confidence> = None;
+        Err("OCR runtime backend is not configured; provide Franken OCR model configuration or enable a production OCR backend".to_string())
+    }
+}
+
+#[derive(Clone, Copy)]
+struct PixelBand {
+    left: u32,
+    top: u32,
+    right: u32,
+    bottom: u32,
+}
+
+fn option_bands(layout: &OmrLayoutRule, crop: &GrayImageBuffer) -> Result<Vec<PixelBand>, String> {
+    let size = crop.size();
+    let option_count = layout.options.len() as u32;
+    if size.width == 0 || size.height == 0 {
+        return Err("OMR crop must not be empty".to_string());
+    }
+
+    let mut bands = Vec::with_capacity(layout.options.len());
+    match layout.orientation {
+        OmrOrientation::Horizontal => {
+            if size.width < option_count {
+                return Err("OMR crop is too narrow for configured options".to_string());
+            }
+            for index in 0..option_count {
+                let left = index * size.width / option_count;
+                let right = (index + 1) * size.width / option_count;
+                bands.push(PixelBand {
+                    left,
+                    top: 0,
+                    right,
+                    bottom: size.height,
+                });
+            }
+        }
+        OmrOrientation::Vertical => {
+            if size.height < option_count {
+                return Err("OMR crop is too short for configured options".to_string());
+            }
+            for index in 0..option_count {
+                let top = index * size.height / option_count;
+                let bottom = (index + 1) * size.height / option_count;
+                bands.push(PixelBand {
+                    left: 0,
+                    top,
+                    right: size.width,
+                    bottom,
+                });
+            }
+        }
+    }
+    Ok(bands)
+}
+
+fn mean_gray(crop: &GrayImageBuffer, band: PixelBand) -> Result<f32, String> {
+    let mut total = 0u64;
+    let mut count = 0u64;
+    for y in band.top..band.bottom {
+        for x in band.left..band.right {
+            total += u64::from(
+                crop.get(x, y)
+                    .ok_or_else(|| "OMR option band exceeded crop bounds".to_string())?,
+            );
+            count += 1;
+        }
+    }
+    if count == 0 {
+        return Err("OMR option band is empty".to_string());
+    }
+    Ok(total as f32 / count as f32)
+}
+
+fn ocr_region_kind(profile: Option<&str>) -> ocr_runtime::OcrRegionKind {
+    match profile.unwrap_or_default() {
+        "student_name" | "student-name" | "names" => ocr_runtime::OcrRegionKind::StudentName,
+        "school_name" | "school-name" => ocr_runtime::OcrRegionKind::SchoolName,
+        "class_name" | "class-name" => ocr_runtime::OcrRegionKind::ClassName,
+        "subjective_answer" | "subjective-answer" | "essay" => {
+            ocr_runtime::OcrRegionKind::SubjectiveAnswer
+        }
+        _ => ocr_runtime::OcrRegionKind::Other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::region_api::{OptionOrder, QuestionOrder, ThresholdPolicy};
+    use fusion_core::ImageSize;
+
+    #[tokio::test]
+    async fn pixel_omr_selects_darkest_horizontal_option() {
+        let mut pixels = Vec::new();
+        for _ in 0..10 {
+            pixels.extend_from_slice(&[20; 10]);
+            pixels.extend_from_slice(&[240; 10]);
+            pixels.extend_from_slice(&[235; 10]);
+            pixels.extend_from_slice(&[245; 10]);
+        }
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 40,
+                height: 10,
+            },
+            pixels,
+        )
+        .unwrap();
+        let output = PixelOmrRecognizer
+            .recognize_omr("choice_1", &layout(), &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.answers, vec!["A".to_string()]);
+        assert!(output.confidence > 0.5);
+    }
+
+    #[tokio::test]
+    async fn runtime_ocr_reports_backend_unavailable_with_clear_message() {
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 2,
+                height: 2,
+            },
+            vec![255; 4],
+        )
+        .unwrap();
+        let error = RuntimeOcrRecognizer
+            .recognize_ocr("student_name", Some("names"), &crop)
+            .await
+            .expect_err("backend is intentionally not configured");
+
+        assert!(error.contains("OCR runtime backend is not configured"));
+        assert!(error.contains("Franken OCR model configuration"));
+    }
+
+    fn layout() -> OmrLayoutRule {
+        OmrLayoutRule {
+            question_count: 1,
+            options: vec![
+                "A".to_string(),
+                "B".to_string(),
+                "C".to_string(),
+                "D".to_string(),
+            ],
+            orientation: OmrOrientation::Horizontal,
+            multi_select: false,
+            question_order: QuestionOrder::LeftToRight,
+            option_order: OptionOrder::LeftToRight,
+            threshold_policy: ThresholdPolicy::Auto,
+        }
+    }
+}

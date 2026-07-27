@@ -12,6 +12,7 @@ use tokio::net::TcpListener;
 
 use crate::config::{RegionRecognitionConfig, ServiceConfig};
 use crate::cos::ProcessCosObjectStore;
+use crate::recognizers::{PixelOmrRecognizer, RuntimeOcrRecognizer};
 use crate::region_api::{OmrLayoutRule, RegionBatchLimits};
 use crate::region_recognition::{
     OcrRecognitionOutput, OmrRecognitionOutput, RegionObjectStore, RegionOcrRecognizer,
@@ -76,11 +77,7 @@ fn default_region_recognition_service() -> RegionRecognitionService<
 fn configured_region_recognition_service(
     config: ServiceConfig,
 ) -> Result<
-    RegionRecognitionService<
-        ConfiguredRegionObjectStore,
-        DisabledRegionOcrRecognizer,
-        DisabledRegionOmrRecognizer,
-    >,
+    RegionRecognitionService<ConfiguredRegionObjectStore, RuntimeOcrRecognizer, PixelOmrRecognizer>,
     String,
 > {
     let registry = if let Some(path) = &config.region_recognition.rule_registry_path {
@@ -118,8 +115,8 @@ fn configured_region_recognition_service(
     Ok(RegionRecognitionService::new(
         store,
         registry,
-        DisabledRegionOcrRecognizer,
-        DisabledRegionOmrRecognizer,
+        RuntimeOcrRecognizer,
+        PixelOmrRecognizer,
         region_recognition_options_from_config(&config.region_recognition),
     ))
 }

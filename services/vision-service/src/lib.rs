@@ -3,6 +3,7 @@
 pub mod config;
 pub mod cos;
 pub mod error;
+pub mod recognizers;
 pub mod region_api;
 pub mod region_image;
 pub mod region_recognition;

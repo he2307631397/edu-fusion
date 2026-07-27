@@ -45,15 +45,7 @@ cargo run -p vision-service --locked -- --config services/vision-service/config/
 
 For local debugging with real Franken OCR, prefer a release build. Debug builds can make the CPU-only model warmup look stuck.
 
-```bash
-RUST_LOG=vision_service=info \
-FOCR_TIMING=1 \
-FOCR_THREADS=8 \
-FOCR_MMAP=1 \
-cargo run --release -p vision-service --locked
-```
-
-If you want to force a specific local config file, pass it explicitly:
+Use the local dev TOML explicitly so the run uses your COS, OCR model, and region-recognition settings:
 
 ```bash
 RUST_LOG=vision_service=info \
@@ -64,9 +56,24 @@ cargo run --release -p vision-service --locked -- \
   --config services/vision-service/config/vision-service.toml
 ```
 
+If the local dev TOML enables COS, export the COS secret environment variables before the release run. Release builds do not auto-load `.env`:
+
+```bash
+set -a
+source services/vision-service/.env
+set +a
+
+RUST_LOG=vision_service=info \
+FOCR_TIMING=1 \
+FOCR_THREADS=8 \
+FOCR_MMAP=1 \
+cargo run --release -p vision-service --locked -- \
+  --config services/vision-service/config/vision-service.toml
+```
+
 `FOCR_TIMING=1` prints Franken OCR stage timings so startup can distinguish model load, vision, and decode costs. `FOCR_THREADS=8` gives Franken OCR a fixed local CPU budget. `FOCR_MMAP=1` is only for trusted, immutable local model files; omit it if the model path can be modified while the service is running.
 
-In debug builds only, the binary also attempts to load `services/vision-service/.env` for local development convenience. Keep the real `.env` and `config/vision-service.toml` uncommitted. Production and release deployments must inject secrets through the environment and should not depend on local `.env` loading.
+The binary discovers `services/vision-service/config/vision-service.toml` automatically from common repo and binary roots, but the explicit `--config` form is preferred for repeatable local debugging. In debug builds only, the binary also attempts to load `services/vision-service/.env` for local development convenience. Keep the real `.env` and `config/vision-service.toml` uncommitted. Production and release deployments must inject secrets through the environment and should not depend on local `.env` loading.
 
 After the log reaches `vision-service listening`, verify the HTTP interface:
 

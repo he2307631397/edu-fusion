@@ -46,6 +46,8 @@ toml = "0.8"
 tempfile = "3"
 async-trait = "0.1"
 cos-rust-sdk = "0.1.2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 
 # Root-only Cargo patch required by the non-default `ocr-runtime/franken-ocr`
 # integration. Cargo does not inherit `[patch.crates-io]` entries from the

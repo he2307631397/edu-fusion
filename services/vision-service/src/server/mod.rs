@@ -142,11 +142,18 @@ pub fn build_router() -> Router {
 }
 
 pub fn build_router_from_config(config: ServiceConfig) -> Result<Router, String> {
+    tracing::info!(
+        region_recognition_enabled = config.region_recognition.enabled,
+        ocr_warmup_on_startup = config.region_recognition.ocr_warmup_on_startup,
+        "building vision-service router"
+    );
     let readiness = ReadinessState::ready().with_ocr(ocr_readiness_status_from_config(&config));
-    Ok(build_router_with_region_recognition_and_readiness(
+    let router = build_router_with_region_recognition_and_readiness(
         configured_region_recognition_service(config)?,
         readiness,
-    ))
+    );
+    tracing::info!("vision-service router ready");
+    Ok(router)
 }
 
 fn ocr_readiness_status_from_config(config: &ServiceConfig) -> OcrReadinessStatus {
@@ -230,7 +237,12 @@ fn configured_region_recognition_service(
     >,
     String,
 > {
+    tracing::info!(
+        enabled = config.region_recognition.enabled,
+        "configuring region recognition service"
+    );
     let registry = if let Some(path) = &config.region_recognition.rule_registry_path {
+        tracing::info!("loading region rule registry from configured file");
         let text = std::fs::read_to_string(path).map_err(|error| {
             format!(
                 "failed to read region rule registry {}: {error}",
@@ -244,6 +256,7 @@ fn configured_region_recognition_service(
             )
         })?
     } else {
+        tracing::info!("using empty region rule registry");
         RegionRuleRegistry::empty()
     };
     if config.region_recognition.enabled && !config.cos.enabled {
@@ -253,6 +266,7 @@ fn configured_region_recognition_service(
     let ocr = configured_region_ocr_recognizer(&config)?;
 
     let store = if config.region_recognition.enabled {
+        tracing::info!("configuring COS object store for region recognition");
         ConfiguredRegionObjectStore::Process {
             store: ProcessCosObjectStore::from_process_env(config.cos.clone())
                 .map_err(|error| error.to_string())?,
@@ -263,6 +277,7 @@ fn configured_region_recognition_service(
         ConfiguredRegionObjectStore::Disabled
     };
 
+    tracing::info!("region recognition service configured");
     Ok(RegionRecognitionService::new(
         store,
         registry,
@@ -289,9 +304,16 @@ fn configured_region_ocr_recognizer(
     config: &ServiceConfig,
 ) -> Result<ConfiguredRegionOcrRecognizer, String> {
     if !config.region_recognition.enabled {
+        tracing::info!("region recognition disabled; OCR recognizer is disabled");
         return Ok(ConfiguredRegionOcrRecognizer::default());
     }
 
+    tracing::info!(
+        warmup_on_startup = config.region_recognition.ocr_warmup_on_startup,
+        warmup_timeout_ms = config.region_recognition.ocr_warmup_timeout_ms,
+        region_timeout_ms = config.region_recognition.ocr_region_timeout_ms,
+        "configuring local Franken OCR backend"
+    );
     let mut deployment = config.models.ocr.to_franken_deployment_config();
     deployment.use_platform_defaults = false;
     deployment.use_upstream_cache_fallback = false;
@@ -299,15 +321,21 @@ fn configured_region_ocr_recognizer(
     franken.registry = deployment.into_registry_config();
     let region_timeout = Duration::from_millis(config.region_recognition.ocr_region_timeout_ms);
     let warmup_timeout = Duration::from_millis(config.region_recognition.ocr_warmup_timeout_ms);
+    tracing::info!("loading local Franken OCR model");
     ocr_runtime::FrankenOcrBackend::new(franken)
         .and_then(|backend| {
+            tracing::info!("local Franken OCR model loaded");
             if config.region_recognition.ocr_warmup_on_startup {
                 warm_up_franken_ocr_backend(backend, warmup_timeout)
             } else {
+                tracing::info!("local Franken OCR startup warmup disabled");
                 Ok(backend)
             }
         })
-        .map(|backend| ConfiguredRegionOcrRecognizer::new_with_timeout(backend, region_timeout))
+        .map(|backend| {
+            tracing::info!("local Franken OCR recognizer ready");
+            ConfiguredRegionOcrRecognizer::new_with_timeout(backend, region_timeout)
+        })
         .map_err(|error| format!("failed to configure local Franken OCR model: {error}"))
 }
 
@@ -316,6 +344,10 @@ fn warm_up_franken_ocr_backend(
     backend: ocr_runtime::FrankenOcrBackend,
     timeout: Duration,
 ) -> fusion_core::FusionResult<ocr_runtime::FrankenOcrBackend> {
+    tracing::info!(
+        timeout_ms = timeout.as_millis(),
+        "starting local Franken OCR startup warmup"
+    );
     let (sender, receiver) = mpsc::channel();
     std::thread::Builder::new()
         .name("franken-ocr-startup-warmup".to_string())
@@ -330,18 +362,29 @@ fn warm_up_franken_ocr_backend(
         })?;
 
     match receiver.recv_timeout(timeout) {
-        Ok((backend, Ok(()))) => Ok(backend),
-        Ok((_backend, Err(error))) => Err(fusion_core::FusionError::recognition_failed(format!(
-            "Franken OCR startup warmup failed: {}",
-            error.message()
-        ))),
+        Ok((backend, Ok(()))) => {
+            tracing::info!("local Franken OCR startup warmup succeeded");
+            Ok(backend)
+        }
+        Ok((_backend, Err(error))) => {
+            tracing::error!(error = %error.message(), "local Franken OCR startup warmup failed");
+            Err(fusion_core::FusionError::recognition_failed(format!(
+                "Franken OCR startup warmup failed: {}",
+                error.message()
+            )))
+        }
         Err(mpsc::RecvTimeoutError::Timeout) => {
+            tracing::error!(
+                timeout_ms = timeout.as_millis(),
+                "local Franken OCR startup warmup timed out"
+            );
             Err(fusion_core::FusionError::recognition_failed(format!(
                 "Franken OCR startup warmup timed out after {} ms",
                 timeout.as_millis()
             )))
         }
         Err(mpsc::RecvTimeoutError::Disconnected) => {
+            tracing::error!("local Franken OCR startup warmup worker exited without reporting");
             Err(fusion_core::FusionError::recognition_failed(
                 "Franken OCR startup warmup worker exited without reporting a result",
             ))
@@ -522,7 +565,10 @@ impl RegionOmrRecognizer for DisabledRegionOmrRecognizer {
 }
 
 pub async fn run_server(config: ServiceConfig) -> std::io::Result<()> {
-    let listener = TcpListener::bind(config.http.listen).await?;
+    let listen = config.http.listen;
     let router = build_router_from_config(config).map_err(std::io::Error::other)?;
+    tracing::info!(listen = %listen, "binding vision-service HTTP listener");
+    let listener = TcpListener::bind(listen).await?;
+    tracing::info!(listen = %listen, "vision-service listening");
     axum::serve(listener, router).await
 }

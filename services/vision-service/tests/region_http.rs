@@ -278,6 +278,68 @@ async fn recognize_regions_route_returns_partial_response_for_missing_region_rul
     );
 }
 
+#[tokio::test]
+async fn recognize_regions_route_reports_pdf_decode_error_at_sheet_level() {
+    let store =
+        FakeRegionStore::with_image("sheets/sheet-001.png", gray_png(3, 2, &[1, 2, 3, 4, 5, 6]));
+    store.insert(
+        "sheets/bad-sheet.pdf",
+        b"%PDF-1.7\nnot a valid pdf".to_vec(),
+    );
+    let service = RegionRecognitionService::new(
+        store.clone(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+    request["sheets"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "sheet_id": "sheet-pdf",
+            "business_id": "biz-pdf",
+            "oss_key": "sheets/bad-sheet.pdf",
+            "regions": [{
+                "region_id": "answer-pdf",
+                "region_type": "answer_text",
+                "method": "ocr",
+                "region": { "x": 0.0, "y": 0.0, "width": 2.0, "height": 1.0 }
+            }]
+        }));
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(json["status"], "partial_succeeded");
+    assert_eq!(json["sheets"][0]["status"], "succeeded");
+    assert_eq!(json["sheets"][0]["regions"][0]["status"], "succeeded");
+    assert_eq!(json["sheets"][1]["status"], "failed");
+    assert_eq!(json["sheets"][1]["error"]["code"], "image_decode_failed");
+    assert!(json["sheets"][1]["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("PDF"));
+    assert_eq!(json["sheets"][1]["regions"].as_array().unwrap().len(), 0);
+    assert_eq!(
+        store.put_keys(),
+        vec!["archive/req-http-001/template-http-v1/sheet-001/answer-1.png"]
+    );
+}
+
 fn region_request(recognition_rules: Value) -> Value {
     serde_json::json!({
         "request_id": "req-http-001",
@@ -331,8 +393,12 @@ struct FakeRegionStore {
 impl FakeRegionStore {
     fn with_image(key: &str, bytes: Vec<u8>) -> Self {
         let store = Self::default();
-        store.objects.lock().unwrap().insert(key.to_string(), bytes);
+        store.insert(key, bytes);
         store
+    }
+
+    fn insert(&self, key: &str, bytes: Vec<u8>) {
+        self.objects.lock().unwrap().insert(key.to_string(), bytes);
     }
 
     fn put_keys(&self) -> Vec<String> {

@@ -2,12 +2,11 @@
 listen = "0.0.0.0:3000"
 
 [cos]
-enabled = true
+enabled = false
 region = "ap-chengdu"
-bucket = "edu-test-1424598985"
+bucket = "example-bucket-1234567890"
 input_prefix = ""
 temp_dir = "/tmp/edufusion/vision-service"
-domain = "https://edu-test-1424598985.cos.ap-chengdu.myqcloud.com/"
 timeout_secs = 30
 use_https = true
 

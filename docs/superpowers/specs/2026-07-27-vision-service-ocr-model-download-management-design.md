@@ -28,22 +28,20 @@ The service already treats OCR model provisioning as operator-owned and read-onl
 
 ## Configuration
 
-Add a nested download config under the existing OCR model config:
+Use the existing OCR model config for both model loading and model downloads:
 
 ```toml
-[models.ocr.download]
-enabled = true
-store_dir = "/models/ocr"
-max_concurrent_jobs = 1
+[models.ocr]
+dirs = ["/models/ocr"]
+download_enabled = true
 ```
 
 Fields:
 
-- `enabled`: defaults to `false`. Admin download routes return disabled errors unless this is explicitly true.
-- `store_dir`: required when `enabled = true`. It is the only directory where downloaded artifacts are installed.
-- `max_concurrent_jobs`: defaults to `1`. The first version should allow one active download at a time to avoid disk, bandwidth, and memory pressure.
+- `download_enabled`: defaults to `false`. Admin download routes return disabled errors unless this is explicitly true.
+- `dirs`: the first entry is the download destination when downloads are enabled. The same directory is also part of the startup model search path after restart.
 
-When model downloads are enabled, `store_dir` must also appear in `models.ocr.dirs`. This ensures the downloaded model is part of the service startup model search path after restart. Startup validation should fail with a clear config error if `models.ocr.download.enabled = true` and `store_dir` is absent from `models.ocr.dirs`.
+When model downloads are enabled, `models.ocr.dirs` must contain at least one directory. This avoids duplicating a separate download `store_dir` and guarantees the downloaded model lands where startup already searches for OCR models.
 
 The config directory remains separate from model storage. Config files and manifests are small control-plane artifacts. Model blobs are large data-plane artifacts and belong on a writable data volume.
 
@@ -245,7 +243,7 @@ Logs must not include COS credentials, admin tokens, signed URLs, or local absol
 - Download management is disabled by default.
 - First version has no auth, so docs must explicitly say to bind or expose admin routes only on trusted networks.
 - The API must not accept arbitrary URLs.
-- The API must not write outside `store_dir`.
+- The API must not write outside the first configured `models.ocr.dirs` directory.
 - Path traversal is prevented by accepting model ids and quant tags only, then using manifest filenames after upstream manifest validation.
 - Existing model files are replaced only by atomic rename after full verification.
 - Business recognition requests never trigger downloads.
@@ -262,8 +260,8 @@ This avoids mutable model state inside live recognition requests for the first v
 Unit and integration tests should cover:
 
 - Config defaults keep download disabled.
-- `enabled = true` requires `store_dir`.
-- `store_dir` must be included in `models.ocr.dirs` when region recognition is enabled.
+- `download_enabled = true` requires at least one `models.ocr.dirs` entry.
+- Download destination is derived from `models.ocr.dirs[0]`.
 - Routes are not registered or return disabled errors when download management is disabled.
 - Download request rejects unknown fields, especially `url` and `manifest_url`.
 - Download request accepts default model and quant.
@@ -294,5 +292,5 @@ Update `docs/20-modules/ocr-runtime/README.md` to clarify that normal runtime/st
 - First version has no application-layer authentication.
 - The API is asynchronous.
 - The first version requires restart after download.
-- Store directory is configurable and separate from config directory.
+- Store directory is the first configured OCR model directory and remains separate from config directory.
 - Download source is restricted to approved Franken OCR manifest entries, not arbitrary URLs.

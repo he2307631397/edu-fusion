@@ -62,8 +62,8 @@ async fn admin_model_download_is_service_unavailable_when_disabled() {
 async fn admin_model_download_tracks_failed_job_by_id() {
     let root = tempfile::tempdir().expect("model store");
     let mut config = admin_test_config();
-    config.models.ocr_download.enabled = true;
-    config.models.ocr_download.store_dir = Some(root.path().to_path_buf());
+    config.models.ocr.download_enabled = true;
+    config.models.ocr.dirs = vec![root.path().to_path_buf()];
     let router = build_router_from_config(config).expect("router");
 
     let response = router

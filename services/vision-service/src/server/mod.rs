@@ -152,7 +152,7 @@ pub fn build_router_from_config(config: ServiceConfig) -> Result<Router, String>
         ocr_warmup_on_startup = config.region_recognition.ocr_warmup_on_startup,
         "building vision-service router"
     );
-    let ocr_model_admin = OcrModelAdminState::new(config.models.ocr_download.clone());
+    let ocr_model_admin = OcrModelAdminState::new(config.models.ocr.to_download_config());
     let (region_service, readiness) = configured_region_recognition_service(config)?;
     let router = build_router_with_region_recognition_readiness_and_ocr_admin(
         region_service,

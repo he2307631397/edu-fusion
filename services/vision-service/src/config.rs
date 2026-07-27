@@ -30,7 +30,6 @@ pub struct CosConfig {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelConfig {
     pub ocr: OcrModelConfig,
-    pub ocr_download: OcrModelDownloadConfig,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -60,6 +59,7 @@ pub struct OcrModelConfig {
     pub require_sha256: bool,
     pub use_platform_defaults: bool,
     pub use_upstream_cache_fallback: bool,
+    pub download_enabled: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -264,9 +264,9 @@ impl ServiceConfig {
                 "region_recognition.pdf_dpi must be greater than zero".to_string(),
             ));
         }
-        if self.models.ocr_download.enabled && self.models.ocr_download.store_dir.is_none() {
+        if self.models.ocr.download_enabled && self.models.ocr.dirs.is_empty() {
             return Err(ConfigError::Validation(
-                "models.ocr_download.store_dir is required when models.ocr_download.enabled = true"
+                "models.ocr.dirs must contain at least one directory when models.ocr.download_enabled = true"
                     .to_string(),
             ));
         }
@@ -430,10 +430,11 @@ mod tests {
     use super::{
         apply_dotenv_assignments, discover_default_config_path_from_roots,
         discover_development_dotenv_path_from_roots, parse_dotenv_assignments, should_load_dotenv,
-        ConfigError, ServiceConfig,
+        ConfigError, FileConfig, ServiceConfig,
     };
     use std::cell::RefCell;
     use std::collections::HashMap;
+    use std::path::PathBuf;
 
     #[test]
     fn default_config_discovery_finds_repo_config_from_target_debug() {
@@ -562,22 +563,68 @@ EDUFUSION_OCR_MODEL_DIR='./models/ocr'
     fn ocr_model_download_is_disabled_by_default() {
         let config = ServiceConfig::default();
 
-        assert!(!config.models.ocr_download.enabled);
-        assert!(config.models.ocr_download.store_dir.is_none());
+        assert!(!config.models.ocr.download_enabled);
     }
 
     #[test]
-    fn ocr_model_download_requires_store_dir_when_enabled() {
+    fn ocr_model_download_uses_first_ocr_dir_when_enabled() {
         let mut config = ServiceConfig::default();
-        config.models.ocr_download.enabled = true;
+        config.models.ocr.download_enabled = true;
+        config.models.ocr.dirs = vec![PathBuf::from("/models/ocr"), PathBuf::from("/models/extra")];
+
+        let download = config.models.ocr.to_download_config();
+
+        assert!(download.enabled);
+        assert_eq!(download.store_dir, Some(PathBuf::from("/models/ocr")));
+    }
+
+    #[test]
+    fn ocr_model_download_requires_ocr_dir_when_enabled() {
+        let mut config = ServiceConfig::default();
+        config.models.ocr.download_enabled = true;
 
         let error = config
             .validate()
-            .expect_err("enabled downloads need store_dir");
+            .expect_err("enabled downloads need ocr dirs");
 
         assert!(
-            matches!(error, ConfigError::Validation(message) if message.contains("models.ocr_download.store_dir"))
+            matches!(error, ConfigError::Validation(message) if message.contains("models.ocr.dirs"))
         );
+    }
+
+    #[test]
+    fn ocr_model_download_enabled_loads_from_ocr_config() {
+        let file: FileConfig = toml::from_str(
+            r#"
+[models.ocr]
+dirs = ["/models/ocr"]
+download_enabled = true
+"#,
+        )
+        .expect("valid config");
+        let mut config = ServiceConfig::default();
+
+        file.apply_to(&mut config);
+
+        assert!(config.models.ocr.download_enabled);
+        assert_eq!(
+            config.models.ocr.to_download_config().store_dir,
+            Some(PathBuf::from("/models/ocr"))
+        );
+    }
+
+    #[test]
+    fn legacy_ocr_download_section_is_rejected() {
+        let error = toml::from_str::<FileConfig>(
+            r#"
+[models.ocr_download]
+enabled = true
+store_dir = "/models/ocr"
+"#,
+        )
+        .expect_err("legacy section should be rejected");
+
+        assert!(error.to_string().contains("unknown field `ocr_download`"));
     }
 }
 
@@ -659,7 +706,6 @@ impl Default for ModelConfig {
     fn default() -> Self {
         Self {
             ocr: OcrModelConfig::default(),
-            ocr_download: OcrModelDownloadConfig::default(),
         }
     }
 }
@@ -681,11 +727,19 @@ impl Default for OcrModelConfig {
             require_sha256: false,
             use_platform_defaults: true,
             use_upstream_cache_fallback: true,
+            download_enabled: false,
         }
     }
 }
 
 impl OcrModelConfig {
+    pub fn to_download_config(&self) -> OcrModelDownloadConfig {
+        OcrModelDownloadConfig {
+            enabled: self.download_enabled,
+            store_dir: self.dirs.first().cloned(),
+        }
+    }
+
     #[cfg(feature = "franken-ocr")]
     pub fn to_franken_deployment_config(&self) -> ocr_runtime::FrankenModelDeploymentConfig {
         let mut deployment = ocr_runtime::FrankenModelDeploymentConfig::default();
@@ -858,34 +912,12 @@ impl FileCosConfig {
 #[serde(deny_unknown_fields)]
 struct FileModelConfig {
     ocr: Option<FileOcrModelConfig>,
-    ocr_download: Option<FileOcrModelDownloadConfig>,
 }
 
 impl FileModelConfig {
     fn apply_to(self, config: &mut ModelConfig) {
         if let Some(ocr) = self.ocr {
             ocr.apply_to(&mut config.ocr);
-        }
-        if let Some(ocr_download) = self.ocr_download {
-            ocr_download.apply_to(&mut config.ocr_download);
-        }
-    }
-}
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FileOcrModelDownloadConfig {
-    enabled: Option<bool>,
-    store_dir: Option<PathBuf>,
-}
-
-impl FileOcrModelDownloadConfig {
-    fn apply_to(self, config: &mut OcrModelDownloadConfig) {
-        if let Some(enabled) = self.enabled {
-            config.enabled = enabled;
-        }
-        if let Some(store_dir) = self.store_dir {
-            config.store_dir = Some(store_dir);
         }
     }
 }
@@ -898,6 +930,7 @@ struct FileOcrModelConfig {
     require_sha256: Option<bool>,
     use_platform_defaults: Option<bool>,
     use_upstream_cache_fallback: Option<bool>,
+    download_enabled: Option<bool>,
 }
 
 impl FileOcrModelConfig {
@@ -916,6 +949,9 @@ impl FileOcrModelConfig {
         }
         if let Some(use_upstream_cache_fallback) = self.use_upstream_cache_fallback {
             config.use_upstream_cache_fallback = use_upstream_cache_fallback;
+        }
+        if let Some(download_enabled) = self.download_enabled {
+            config.download_enabled = download_enabled;
         }
     }
 }

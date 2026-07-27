@@ -16,6 +16,7 @@ fn ocr_model_config_maps_to_existing_deployment_policy() {
         require_sha256: true,
         use_platform_defaults: false,
         use_upstream_cache_fallback: false,
+        download_enabled: false,
     };
 
     let deployment = config.to_franken_deployment_config();

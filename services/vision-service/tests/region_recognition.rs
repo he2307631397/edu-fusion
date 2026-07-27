@@ -1,6 +1,6 @@
 use async_trait::async_trait;
 use fusion_core::ImageSize;
-use omr_engine::GrayImageBuffer;
+use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use vision_service::region_api::{
@@ -298,6 +298,53 @@ async fn rejects_source_image_that_exceeds_in_memory_byte_limit_before_decoding_
     assert!(store.puts().is_empty());
 }
 
+#[tokio::test]
+async fn pdf_decode_uses_configured_render_options() {
+    let store = FakeRegionObjectStore::new();
+    store.insert("sheet.pdf", b"%PDF-1.7\nnot a valid pdf".to_vec());
+    let service = service_with_options(
+        store.clone(),
+        RegionRuleRegistry::empty(),
+        RegionRecognitionOptions {
+            pdf_render: PdfRenderOptions {
+                page_number: 0,
+                dpi: 200,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+
+    let response = service
+        .recognize(RegionBatchRequest {
+            request_id: "req-001".to_string(),
+            template_id: "template-a-v1".to_string(),
+            recognition_rules: None,
+            sheets: vec![RegionBatchSheet {
+                sheet_id: "sheet-001".to_string(),
+                business_id: None,
+                oss_key: "sheet.pdf".to_string(),
+                regions: vec![region(
+                    "student_name",
+                    "student_name",
+                    RegionMethod::Ocr,
+                    0.0,
+                    0.0,
+                    1.0,
+                    1.0,
+                )],
+            }],
+        })
+        .await
+        .unwrap();
+
+    assert_eq!(response.status, BatchStatus::Failed);
+    assert_eq!(response.sheets[0].status, SheetStatus::Failed);
+    let error = response.sheets[0].error.as_ref().expect("sheet error");
+    assert_eq!(error.code, "image_decode_failed");
+    assert!(error.message.contains("page_number"), "{}", error.message);
+    assert!(store.puts().is_empty());
+}
+
 fn service_with_options(
     store: FakeRegionObjectStore,
     registry: RegionRuleRegistry,
@@ -335,14 +382,11 @@ fn region(
 }
 
 fn decode_crop_pixels(bytes: &[u8]) -> Vec<u8> {
-    vision_service::region_image::decode_source_image(
-        bytes,
-        omr_engine::pdf_render::PdfRenderOptions::default(),
-    )
-    .unwrap()
-    .image
-    .pixels()
-    .to_vec()
+    vision_service::region_image::decode_source_image(bytes, PdfRenderOptions::default())
+        .unwrap()
+        .image
+        .pixels()
+        .to_vec()
 }
 
 #[derive(Clone, Default)]

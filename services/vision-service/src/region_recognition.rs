@@ -46,6 +46,7 @@ pub struct RegionRecognitionOptions {
     pub max_concurrent_sheets: usize,
     pub allow_request_rules: bool,
     pub prefer_request_rules: bool,
+    pub pdf_render: PdfRenderOptions,
 }
 
 impl Default for RegionRecognitionOptions {
@@ -58,6 +59,7 @@ impl Default for RegionRecognitionOptions {
             max_concurrent_sheets: 1,
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions::default(),
         }
     }
 }
@@ -184,7 +186,7 @@ where
             }
             batch_bytes_in_memory = next_batch_bytes;
 
-            let image = match decode_source_image(&bytes, PdfRenderOptions::default()) {
+            let image = match decode_source_image(&bytes, self.options.pdf_render) {
                 Ok(decoded) => decoded.image,
                 Err(error) => {
                     sheets.push(RegionSheetResponse {

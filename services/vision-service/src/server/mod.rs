@@ -5,7 +5,7 @@ use async_trait::async_trait;
 use axum::routing::{get, post};
 use axum::Router;
 use fusion_api::version::RECOGNIZE_ANSWER_SHEET_PATH;
-use omr_engine::GrayImageBuffer;
+use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::net::TcpListener;
@@ -138,6 +138,10 @@ fn region_recognition_options_from_config(
         max_concurrent_sheets: config.max_concurrent_sheets,
         allow_request_rules: config.allow_request_rules,
         prefer_request_rules: config.prefer_request_rules,
+        pdf_render: PdfRenderOptions {
+            page_number: config.pdf_page_number,
+            dpi: config.pdf_dpi,
+        },
     }
 }
 

@@ -1,10 +1,12 @@
 use std::process::ExitCode;
 
-use vision_service::config::ServiceConfig;
+use vision_service::config::{load_development_dotenv, ServiceConfig};
 use vision_service::server::run_server;
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    load_development_dotenv();
+
     let config = match ServiceConfig::from_process_args(std::env::args()) {
         Ok(config) => config,
         Err(error) => {

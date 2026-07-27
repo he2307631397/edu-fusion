@@ -295,13 +295,48 @@ fn discover_default_config_path_from_roots<I>(roots: I) -> Option<PathBuf>
 where
     I: IntoIterator<Item = PathBuf>,
 {
+    discover_file_from_roots(
+        roots,
+        [
+            "services/vision-service/config/vision-service.toml",
+            "config/vision-service.toml",
+            "vision-service.toml",
+        ],
+    )
+}
+
+#[cfg(debug_assertions)]
+pub fn load_development_dotenv() {
+    let roots = std::env::current_dir().ok().into_iter().chain(
+        std::env::current_exe()
+            .ok()
+            .and_then(|path| path.parent().map(Path::to_path_buf)),
+    );
+    let Some(path) = discover_development_dotenv_path_from_roots(roots) else {
+        return;
+    };
+    let _ = dotenvy::from_path(path);
+}
+
+#[cfg(not(debug_assertions))]
+pub fn load_development_dotenv() {}
+
+fn discover_development_dotenv_path_from_roots<I>(roots: I) -> Option<PathBuf>
+where
+    I: IntoIterator<Item = PathBuf>,
+{
+    discover_file_from_roots(roots, ["services/vision-service/.env", ".env"])
+}
+
+fn discover_file_from_roots<I, P>(roots: I, relative_paths: P) -> Option<PathBuf>
+where
+    I: IntoIterator<Item = PathBuf>,
+    P: IntoIterator<Item = &'static str> + Clone,
+{
     for root in roots {
         for ancestor in root.ancestors() {
-            for path in [
-                ancestor.join("services/vision-service/config/vision-service.toml"),
-                ancestor.join("config/vision-service.toml"),
-                ancestor.join("vision-service.toml"),
-            ] {
+            for relative_path in relative_paths.clone() {
+                let path = ancestor.join(relative_path);
                 if path.is_file() {
                     return Some(path);
                 }
@@ -313,8 +348,60 @@ where
 }
 
 #[cfg(test)]
+fn parse_dotenv_assignments(contents: &str) -> Vec<(String, String)> {
+    contents
+        .lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') {
+                return None;
+            }
+            let (name, value) = line.split_once('=')?;
+            let name = name.trim();
+            if name.is_empty() || name.starts_with('#') {
+                return None;
+            }
+            let value = unquote_dotenv_value(value.trim());
+            Some((name.to_string(), value.to_string()))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+fn unquote_dotenv_value(value: &str) -> &str {
+    if value.len() >= 2 {
+        let bytes = value.as_bytes();
+        if (bytes[0] == b'"' && bytes[value.len() - 1] == b'"')
+            || (bytes[0] == b'\'' && bytes[value.len() - 1] == b'\'')
+        {
+            return &value[1..value.len() - 1];
+        }
+    }
+    value
+}
+
+#[cfg(test)]
+fn apply_dotenv_assignments<I, F, S>(assignments: I, exists: F, mut set: S)
+where
+    I: IntoIterator<Item = (String, String)>,
+    F: Fn(&str) -> bool,
+    S: FnMut(&str, &str),
+{
+    for (name, value) in assignments {
+        if !exists(&name) {
+            set(&name, &value);
+        }
+    }
+}
+
+#[cfg(test)]
 mod tests {
-    use super::discover_default_config_path_from_roots;
+    use super::{
+        apply_dotenv_assignments, discover_default_config_path_from_roots,
+        discover_development_dotenv_path_from_roots, parse_dotenv_assignments,
+    };
+    use std::cell::RefCell;
+    use std::collections::HashMap;
 
     #[test]
     fn default_config_discovery_finds_repo_config_from_target_debug() {
@@ -334,6 +421,81 @@ mod tests {
             discover_default_config_path_from_roots([target_debug]),
             Some(config_path)
         );
+    }
+
+    #[test]
+    fn dev_dotenv_discovery_finds_service_env_from_target_debug() {
+        let repo_root = tempfile::tempdir().expect("repo root");
+        let env_path = repo_root.path().join("services/vision-service/.env");
+        std::fs::create_dir_all(env_path.parent().expect("env parent")).expect("create env parent");
+        std::fs::write(&env_path, "EDUFUSION_OCR_MODEL_DIR=./models/ocr\n").expect("write env");
+
+        let target_debug = repo_root.path().join("target/debug");
+        std::fs::create_dir_all(&target_debug).expect("create target/debug");
+
+        assert_eq!(
+            discover_development_dotenv_path_from_roots([target_debug]),
+            Some(env_path)
+        );
+    }
+
+    #[test]
+    fn dev_dotenv_parser_handles_comments_blanks_and_quotes() {
+        let assignments = parse_dotenv_assignments(
+            r#"
+# comment
+EDUFUSION_COS_SECRET_ID=local-id
+EDUFUSION_COS_SECRET_KEY="local key"
+EDUFUSION_OCR_MODEL_DIR='./models/ocr'
+            "#,
+        );
+
+        assert_eq!(
+            assignments,
+            vec![
+                (
+                    "EDUFUSION_COS_SECRET_ID".to_string(),
+                    "local-id".to_string()
+                ),
+                (
+                    "EDUFUSION_COS_SECRET_KEY".to_string(),
+                    "local key".to_string()
+                ),
+                (
+                    "EDUFUSION_OCR_MODEL_DIR".to_string(),
+                    "./models/ocr".to_string()
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn dev_dotenv_apply_does_not_override_existing_env() {
+        let env = RefCell::new(HashMap::from([(
+            "EDUFUSION_COS_SECRET_ID".to_string(),
+            "from-process".to_string(),
+        )]));
+
+        apply_dotenv_assignments(
+            [
+                (
+                    "EDUFUSION_COS_SECRET_ID".to_string(),
+                    "from-dotenv".to_string(),
+                ),
+                (
+                    "EDUFUSION_COS_SECRET_KEY".to_string(),
+                    "from-dotenv".to_string(),
+                ),
+            ],
+            |name| env.borrow().contains_key(name),
+            |name, value| {
+                env.borrow_mut().insert(name.to_string(), value.to_string());
+            },
+        );
+
+        let env = env.borrow();
+        assert_eq!(env["EDUFUSION_COS_SECRET_ID"], "from-process");
+        assert_eq!(env["EDUFUSION_COS_SECRET_KEY"], "from-dotenv");
     }
 }
 

@@ -14,6 +14,7 @@ franken-ocr = ["ocr-runtime/franken-ocr"]
 async-trait = { workspace = true }
 axum = { workspace = true }
 cos-rust-sdk = { workspace = true }
+dotenvy = "0.15.7"
 fusion-api = { path = "../../crates/fusion-api", default-features = true }
 fusion-core = { path = "../../crates/fusion-core" }
 image = { workspace = true }

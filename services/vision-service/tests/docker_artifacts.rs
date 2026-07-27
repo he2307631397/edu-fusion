@@ -12,7 +12,7 @@ fn docker_artifacts_exist() {
         ".env.example",
         ".gitignore",
         "config/vision-service.example.toml",
-        "examples/vision-service.http",
+        "tests/http/vision-service.http",
     ] {
         assert!(service_path(path).exists(), "missing {path}");
     }
@@ -20,13 +20,13 @@ fn docker_artifacts_exist() {
 
 #[test]
 fn http_client_file_covers_public_routes_without_secrets() {
-    let http = std::fs::read_to_string(service_path("examples/vision-service.http")).unwrap();
+    let http = std::fs::read_to_string(service_path("tests/http/vision-service.http")).unwrap();
 
-    assert!(http.contains("GET {{baseUrl}}/healthz"));
-    assert!(http.contains("GET {{baseUrl}}/readyz"));
-    assert!(http.contains("POST {{baseUrl}}/v1/answer-sheets:recognize"));
-    assert!(http.contains("POST {{baseUrl}}/v1/answer-sheet-regions:recognize"));
-    assert!(http.contains("< ./region-recognition-request.json"));
+    assert!(http.contains("GET {{vision_service_base_url}}/healthz"));
+    assert!(http.contains("GET {{vision_service_base_url}}/readyz"));
+    assert!(http.contains("POST {{vision_service_base_url}}/v1/answer-sheets:recognize"));
+    assert!(http.contains("POST {{vision_service_base_url}}/v1/answer-sheet-regions:recognize"));
+    assert!(http.contains("< ../../examples/region-recognition-request.json"));
     assert!(
         !http.contains("< {{"),
         "file includes must use literal relative paths"

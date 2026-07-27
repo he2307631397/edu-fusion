@@ -152,10 +152,10 @@ pub fn build_router_from_config(config: ServiceConfig) -> Result<Router, String>
         ocr_warmup_on_startup = config.region_recognition.ocr_warmup_on_startup,
         "building vision-service router"
     );
-    let readiness = ReadinessState::ready().with_ocr(ocr_readiness_status_from_config(&config));
     let ocr_model_admin = OcrModelAdminState::new(config.models.ocr_download.clone());
+    let (region_service, readiness) = configured_region_recognition_service(config)?;
     let router = build_router_with_region_recognition_readiness_and_ocr_admin(
-        configured_region_recognition_service(config)?,
+        region_service,
         readiness,
         ocr_model_admin,
     );
@@ -163,6 +163,7 @@ pub fn build_router_from_config(config: ServiceConfig) -> Result<Router, String>
     Ok(router)
 }
 
+#[cfg(feature = "franken-ocr")]
 fn ocr_readiness_status_from_config(config: &ServiceConfig) -> OcrReadinessStatus {
     if !config.region_recognition.enabled {
         return OcrReadinessStatus::disabled();
@@ -267,11 +268,14 @@ fn default_region_recognition_service() -> RegionRecognitionService<
 fn configured_region_recognition_service(
     config: ServiceConfig,
 ) -> Result<
-    RegionRecognitionService<
-        ConfiguredRegionObjectStore,
-        ConfiguredRegionOcrRecognizer,
-        PixelOmrRecognizer,
-    >,
+    (
+        RegionRecognitionService<
+            ConfiguredRegionObjectStore,
+            ConfiguredRegionOcrRecognizer,
+            PixelOmrRecognizer,
+        >,
+        ReadinessState,
+    ),
     String,
 > {
     tracing::info!(
@@ -300,7 +304,12 @@ fn configured_region_recognition_service(
         return Err("cos.enabled must be true when region_recognition.enabled = true".to_string());
     }
 
-    let ocr = configured_region_ocr_recognizer(&config)?;
+    let (ocr, ocr_readiness, readiness_message) = configured_region_ocr_recognizer(&config)?;
+    let readiness = if let Some(message) = readiness_message {
+        ReadinessState::warming(message)
+    } else {
+        ReadinessState::ready().with_ocr(ocr_readiness)
+    };
 
     let store = if config.region_recognition.enabled {
         tracing::info!("configuring COS object store for region recognition");
@@ -315,34 +324,59 @@ fn configured_region_recognition_service(
     };
 
     tracing::info!("region recognition service configured");
-    Ok(RegionRecognitionService::new(
-        store,
-        registry,
-        ocr,
-        PixelOmrRecognizer,
-        region_recognition_options_from_config(&config.region_recognition),
+    Ok((
+        RegionRecognitionService::new(
+            store,
+            registry,
+            ocr,
+            PixelOmrRecognizer,
+            region_recognition_options_from_config(&config.region_recognition),
+        ),
+        readiness,
     ))
 }
 
 #[cfg(not(feature = "franken-ocr"))]
 fn configured_region_ocr_recognizer(
     config: &ServiceConfig,
-) -> Result<ConfiguredRegionOcrRecognizer, String> {
+) -> Result<
+    (
+        ConfiguredRegionOcrRecognizer,
+        OcrReadinessStatus,
+        Option<String>,
+    ),
+    String,
+> {
     if config.region_recognition.enabled {
         return Err(
             "vision-service was built without franken-ocr; rebuild with --features franken-ocr for region OCR".to_string(),
         );
     }
-    Ok(ConfiguredRegionOcrRecognizer::default())
+    Ok((
+        ConfiguredRegionOcrRecognizer::default(),
+        OcrReadinessStatus::disabled(),
+        None,
+    ))
 }
 
 #[cfg(feature = "franken-ocr")]
 fn configured_region_ocr_recognizer(
     config: &ServiceConfig,
-) -> Result<ConfiguredRegionOcrRecognizer, String> {
+) -> Result<
+    (
+        ConfiguredRegionOcrRecognizer,
+        OcrReadinessStatus,
+        Option<String>,
+    ),
+    String,
+> {
     if !config.region_recognition.enabled {
         tracing::info!("region recognition disabled; OCR recognizer is disabled");
-        return Ok(ConfiguredRegionOcrRecognizer::default());
+        return Ok((
+            ConfiguredRegionOcrRecognizer::default(),
+            OcrReadinessStatus::disabled(),
+            None,
+        ));
     }
 
     tracing::info!(
@@ -359,21 +393,45 @@ fn configured_region_ocr_recognizer(
     let region_timeout = Duration::from_millis(config.region_recognition.ocr_region_timeout_ms);
     let warmup_timeout = Duration::from_millis(config.region_recognition.ocr_warmup_timeout_ms);
     tracing::info!("loading local Franken OCR model");
-    ocr_runtime::FrankenOcrBackend::new(franken)
-        .and_then(|backend| {
+    match ocr_runtime::FrankenOcrBackend::new(franken) {
+        Ok(backend) => {
             tracing::info!("local Franken OCR model loaded");
-            if config.region_recognition.ocr_warmup_on_startup {
-                warm_up_franken_ocr_backend(backend, warmup_timeout)
+            let backend = if config.region_recognition.ocr_warmup_on_startup {
+                warm_up_franken_ocr_backend(backend, warmup_timeout).map_err(|error| {
+                    format!("failed to configure local Franken OCR model: {error}")
+                })?
             } else {
                 tracing::info!("local Franken OCR startup warmup disabled");
-                Ok(backend)
-            }
-        })
-        .map(|backend| {
+                backend
+            };
             tracing::info!("local Franken OCR recognizer ready");
-            ConfiguredRegionOcrRecognizer::new_with_timeout(backend, region_timeout)
-        })
-        .map_err(|error| format!("failed to configure local Franken OCR model: {error}"))
+            Ok((
+                ConfiguredRegionOcrRecognizer::new_with_timeout(backend, region_timeout),
+                ocr_readiness_status_from_config(config),
+                None,
+            ))
+        }
+        Err(error) => {
+            let message = format!("failed to configure local Franken OCR model: {error}");
+            if is_missing_local_ocr_model_error(&message) {
+                tracing::warn!(
+                    error = %message,
+                    "local Franken OCR model missing; starting service so admin download can bootstrap the model"
+                );
+                return Ok((
+                    ConfiguredRegionOcrRecognizer::default(),
+                    OcrReadinessStatus::franken_warming(),
+                    Some(message),
+                ));
+            }
+            Err(message)
+        }
+    }
+}
+
+#[cfg(feature = "franken-ocr")]
+fn is_missing_local_ocr_model_error(message: &str) -> bool {
+    message.contains("OCR model") && message.contains("missing")
 }
 
 #[cfg(feature = "franken-ocr")]

@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
@@ -343,28 +344,43 @@ fn production_router_rejects_enabled_region_recognition_without_franken_ocr_feat
     assert!(error.contains("--features franken-ocr"));
 }
 
-#[test]
+#[tokio::test]
 #[cfg(feature = "franken-ocr")]
-fn production_router_rejects_enabled_region_recognition_with_missing_local_ocr_model() {
+async fn production_router_starts_warming_with_missing_local_ocr_model() {
+    let _secret_id = EnvVarGuard::set("EDUFUSION_COS_SECRET_ID", "test-secret-id");
+    let _secret_key = EnvVarGuard::set("EDUFUSION_COS_SECRET_KEY", "test-secret-key");
     let mut config = ServiceConfig::default();
     config.region_recognition.enabled = true;
     config.cos.enabled = true;
+    config.cos.region = Some("ap-guangzhou".to_string());
+    config.cos.bucket = Some("test-bucket".to_string());
     config.models.ocr.dirs = vec![std::env::temp_dir().join("edufusion-missing-ocr-model-dir")];
     config.models.ocr.use_platform_defaults = false;
     config.models.ocr.use_upstream_cache_fallback = false;
 
-    let error = match build_router_from_config(config) {
-        Ok(_) => panic!("expected missing local OCR model to be rejected"),
-        Err(error) => error,
-    };
+    let router = build_router_from_config(config)
+        .expect("missing local OCR model should not prevent admin download startup");
+    let response = router
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri(READYZ_PATH)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
 
-    assert!(error.contains("OCR model"), "{error}");
-    assert!(
-        error.contains("missing")
-            || error.contains("not found")
-            || error.contains("does not exist"),
-        "{error}"
-    );
+    assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let json = response_json(response).await;
+    assert_eq!(json["status"], "warming");
+    assert_eq!(json["ocr"]["enabled"], true);
+    assert_eq!(json["ocr"]["backend"], "franken");
+    assert_eq!(json["ocr"]["warmup"], "warming");
+    assert_eq!(json["ocr"]["model_loaded"], false);
+    let message = json["message"].as_str().unwrap();
+    assert!(message.contains("OCR model"), "{message}");
+    assert!(message.contains("missing"), "{message}");
 }
 
 #[tokio::test]
@@ -606,4 +622,27 @@ fn compile_time_request_shape(
     _rect: RegionRect,
     _method: RegionMethod,
 ) {
+}
+
+struct EnvVarGuard {
+    name: &'static str,
+    previous: Option<OsString>,
+}
+
+impl EnvVarGuard {
+    fn set(name: &'static str, value: &str) -> Self {
+        let previous = std::env::var_os(name);
+        std::env::set_var(name, value);
+        Self { name, previous }
+    }
+}
+
+impl Drop for EnvVarGuard {
+    fn drop(&mut self) {
+        if let Some(value) = &self.previous {
+            std::env::set_var(self.name, value);
+        } else {
+            std::env::remove_var(self.name);
+        }
+    }
 }

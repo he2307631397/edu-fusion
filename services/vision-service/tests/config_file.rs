@@ -26,6 +26,44 @@ fn service_config_uses_binary_defaults_without_args() {
 }
 
 #[test]
+fn region_recognition_pdf_defaults_are_set() {
+    let config =
+        vision_service::config::ServiceConfig::from_args_and_env(["vision-service"], |_| None)
+            .expect("default config");
+
+    assert_eq!(config.region_recognition.pdf_page_number, 1);
+    assert_eq!(config.region_recognition.pdf_dpi, 200);
+}
+
+#[test]
+fn config_file_overrides_region_recognition_pdf_render_options() {
+    let file = tempfile::NamedTempFile::new().expect("temp config");
+    std::fs::write(
+        file.path(),
+        r#"
+[region_recognition]
+enabled = false
+pdf_page_number = 2
+pdf_dpi = 300
+"#,
+    )
+    .expect("write config");
+
+    let config = vision_service::config::ServiceConfig::from_args_and_env(
+        [
+            "vision-service".to_string(),
+            "--config".to_string(),
+            file.path().display().to_string(),
+        ],
+        |_| None,
+    )
+    .expect("config parses");
+
+    assert_eq!(config.region_recognition.pdf_page_number, 2);
+    assert_eq!(config.region_recognition.pdf_dpi, 300);
+}
+
+#[test]
 fn service_config_loads_toml_and_cli_listen_wins() {
     let file = temp_config(
         r#"

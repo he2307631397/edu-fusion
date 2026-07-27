@@ -45,6 +45,8 @@ pub struct RegionRecognitionConfig {
     pub rule_registry_path: Option<PathBuf>,
     pub allow_request_rules: bool,
     pub prefer_request_rules: bool,
+    pub pdf_page_number: u16,
+    pub pdf_dpi: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -203,6 +205,16 @@ impl ServiceConfig {
                 ));
             }
         }
+        if self.region_recognition.pdf_page_number == 0 {
+            return Err(ConfigError::Validation(
+                "region_recognition.pdf_page_number must be greater than zero".to_string(),
+            ));
+        }
+        if self.region_recognition.pdf_dpi == 0 {
+            return Err(ConfigError::Validation(
+                "region_recognition.pdf_dpi must be greater than zero".to_string(),
+            ));
+        }
         Ok(())
     }
 
@@ -267,6 +279,8 @@ impl Default for RegionRecognitionConfig {
             rule_registry_path: None,
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_page_number: 1,
+            pdf_dpi: 200,
         }
     }
 }
@@ -369,6 +383,8 @@ struct FileRegionRecognitionConfig {
     rule_registry_path: Option<PathBuf>,
     allow_request_rules: Option<bool>,
     prefer_request_rules: Option<bool>,
+    pdf_page_number: Option<u16>,
+    pdf_dpi: Option<u16>,
 }
 
 impl FileRegionRecognitionConfig {
@@ -405,6 +421,12 @@ impl FileRegionRecognitionConfig {
         }
         if let Some(value) = self.prefer_request_rules {
             config.prefer_request_rules = value;
+        }
+        if let Some(value) = self.pdf_page_number {
+            config.pdf_page_number = value;
+        }
+        if let Some(value) = self.pdf_dpi {
+            config.pdf_dpi = value;
         }
     }
 }

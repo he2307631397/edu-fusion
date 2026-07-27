@@ -9,7 +9,9 @@ use crate::error::HttpError;
 use crate::region_recognition::{
     RegionBatchResponse, RegionObjectStore, RegionOcrRecognizer, RegionOmrRecognizer,
 };
-use crate::server::reqsp::{HealthResponse, ReadinessResponse, RecognizeAnswerSheetHttpRequest};
+use crate::server::reqsp::{
+    HealthResponse, OcrReadinessResponse, ReadinessResponse, RecognizeAnswerSheetHttpRequest,
+};
 use crate::server::{AppState, ReadinessStatus};
 
 pub async fn healthz() -> Json<HealthResponse> {
@@ -38,6 +40,15 @@ where
             status: status.to_string(),
             service: "vision-service".to_string(),
             message: state.readiness.message().map(str::to_string),
+            ocr: state
+                .readiness
+                .ocr_status()
+                .map(|ocr| OcrReadinessResponse {
+                    enabled: ocr.enabled,
+                    backend: ocr.backend.to_string(),
+                    warmup: ocr.warmup.to_string(),
+                    model_loaded: ocr.model_loaded,
+                }),
         }),
     )
 }

@@ -14,11 +14,22 @@ pub struct HealthResponse {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct OcrReadinessResponse {
+    pub enabled: bool,
+    pub backend: String,
+    pub warmup: String,
+    pub model_loaded: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ReadinessResponse {
     pub status: String,
     pub service: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ocr: Option<OcrReadinessResponse>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

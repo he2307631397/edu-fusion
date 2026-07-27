@@ -23,6 +23,7 @@ fn service_config_uses_binary_defaults_without_args() {
     assert!(config.cos.use_https);
     assert!(config.models.ocr.use_platform_defaults);
     assert!(config.models.ocr.use_upstream_cache_fallback);
+    assert!(config.region_recognition.enabled);
 }
 
 #[test]

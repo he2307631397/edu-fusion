@@ -88,6 +88,43 @@ async fn readyz_returns_ready_for_ready_router() {
     let json = response_json(response).await;
     assert_eq!(json["status"], "ready");
     assert_eq!(json["service"], "vision-service");
+    assert_eq!(json["ocr"]["enabled"], false);
+    assert_eq!(json["ocr"]["backend"], "none");
+    assert_eq!(json["ocr"]["warmup"], "not_applicable");
+    assert_eq!(json["ocr"]["model_loaded"], false);
+}
+
+#[tokio::test]
+async fn readyz_reports_franken_ocr_loaded_when_readiness_state_says_warmup_succeeded() {
+    let service = RegionRecognitionService::new(
+        FakeRegionStore::default(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions::default(),
+    );
+
+    let response = build_router_with_region_recognition_and_readiness(
+        service,
+        ReadinessState::ready()
+            .with_ocr(vision_service::server::OcrReadinessStatus::franken_ready()),
+    )
+    .oneshot(
+        Request::builder()
+            .method("GET")
+            .uri(READYZ_PATH)
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await
+    .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(json["ocr"]["enabled"], true);
+    assert_eq!(json["ocr"]["backend"], "franken");
+    assert_eq!(json["ocr"]["warmup"], "succeeded");
+    assert_eq!(json["ocr"]["model_loaded"], true);
 }
 
 #[tokio::test]
@@ -122,6 +159,10 @@ async fn readyz_returns_service_unavailable_while_warming() {
         .as_str()
         .unwrap()
         .contains("ocr warmup pending"));
+    assert_eq!(json["ocr"]["enabled"], true);
+    assert_eq!(json["ocr"]["backend"], "franken");
+    assert_eq!(json["ocr"]["warmup"], "warming");
+    assert_eq!(json["ocr"]["model_loaded"], false);
 }
 
 #[tokio::test]
@@ -251,6 +292,7 @@ async fn default_router_returns_structured_sheet_error_when_cos_is_not_configure
 #[tokio::test]
 async fn production_router_uses_region_recognition_limits_from_service_config() {
     let mut config = ServiceConfig::default();
+    config.region_recognition.enabled = false;
     config.region_recognition.max_sheets_per_request = 1;
     let mut request = region_request(serde_json::json!({
         "answer_text": { "method": "ocr", "ocr_profile": "default" }

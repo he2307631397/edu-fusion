@@ -280,7 +280,7 @@ impl Default for ServiceConfig {
 impl Default for RegionRecognitionConfig {
     fn default() -> Self {
         Self {
-            enabled: false,
+            enabled: true,
             max_sheets_per_request: 50,
             max_regions_per_sheet: 100,
             max_source_image_bytes_in_memory: 10 * 1024 * 1024,

@@ -36,6 +36,53 @@ pub const READYZ_PATH: &str = "/readyz";
 pub struct ReadinessState {
     status: ReadinessStatus,
     message: Option<String>,
+    ocr: Option<OcrReadinessStatus>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OcrReadinessStatus {
+    pub enabled: bool,
+    pub backend: &'static str,
+    pub warmup: &'static str,
+    pub model_loaded: bool,
+}
+
+impl OcrReadinessStatus {
+    pub fn franken_ready() -> Self {
+        Self {
+            enabled: true,
+            backend: "franken",
+            warmup: "succeeded",
+            model_loaded: true,
+        }
+    }
+
+    pub fn franken_warming() -> Self {
+        Self {
+            enabled: true,
+            backend: "franken",
+            warmup: "warming",
+            model_loaded: false,
+        }
+    }
+
+    pub fn franken_warmup_disabled() -> Self {
+        Self {
+            enabled: true,
+            backend: "franken",
+            warmup: "disabled",
+            model_loaded: false,
+        }
+    }
+
+    pub fn disabled() -> Self {
+        Self {
+            enabled: false,
+            backend: "none",
+            warmup: "not_applicable",
+            model_loaded: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +96,7 @@ impl ReadinessState {
         Self {
             status: ReadinessStatus::Ready,
             message: None,
+            ocr: Some(OcrReadinessStatus::disabled()),
         }
     }
 
@@ -56,7 +104,13 @@ impl ReadinessState {
         Self {
             status: ReadinessStatus::Warming,
             message: Some(message.into()),
+            ocr: Some(OcrReadinessStatus::franken_warming()),
         }
+    }
+
+    pub fn with_ocr(mut self, ocr: OcrReadinessStatus) -> Self {
+        self.ocr = Some(ocr);
+        self
     }
 
     pub fn status(&self) -> &ReadinessStatus {
@@ -65,6 +119,10 @@ impl ReadinessState {
 
     pub fn message(&self) -> Option<&str> {
         self.message.as_deref()
+    }
+
+    pub fn ocr_status(&self) -> Option<&OcrReadinessStatus> {
+        self.ocr.as_ref()
     }
 }
 
@@ -84,9 +142,23 @@ pub fn build_router() -> Router {
 }
 
 pub fn build_router_from_config(config: ServiceConfig) -> Result<Router, String> {
-    Ok(build_router_with_region_recognition(
+    let readiness = ReadinessState::ready().with_ocr(ocr_readiness_status_from_config(&config));
+    Ok(build_router_with_region_recognition_and_readiness(
         configured_region_recognition_service(config)?,
+        readiness,
     ))
+}
+
+fn ocr_readiness_status_from_config(config: &ServiceConfig) -> OcrReadinessStatus {
+    if !config.region_recognition.enabled {
+        return OcrReadinessStatus::disabled();
+    }
+
+    if config.region_recognition.ocr_warmup_on_startup {
+        OcrReadinessStatus::franken_ready()
+    } else {
+        OcrReadinessStatus::franken_warmup_disabled()
+    }
 }
 
 pub fn build_router_with_region_recognition<S, OCR, OMR>(

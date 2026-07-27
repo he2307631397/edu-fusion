@@ -282,13 +282,59 @@ impl ServiceConfig {
 }
 
 pub fn discover_default_config_path() -> Option<PathBuf> {
-    [
-        PathBuf::from("services/vision-service/config/vision-service.toml"),
-        PathBuf::from("config/vision-service.toml"),
-        PathBuf::from("vision-service.toml"),
-    ]
-    .into_iter()
-    .find(|path| path.is_file())
+    let roots = std::env::current_dir().ok().into_iter().chain(
+        std::env::current_exe()
+            .ok()
+            .and_then(|path| path.parent().map(Path::to_path_buf)),
+    );
+
+    discover_default_config_path_from_roots(roots)
+}
+
+fn discover_default_config_path_from_roots<I>(roots: I) -> Option<PathBuf>
+where
+    I: IntoIterator<Item = PathBuf>,
+{
+    for root in roots {
+        for ancestor in root.ancestors() {
+            for path in [
+                ancestor.join("services/vision-service/config/vision-service.toml"),
+                ancestor.join("config/vision-service.toml"),
+                ancestor.join("vision-service.toml"),
+            ] {
+                if path.is_file() {
+                    return Some(path);
+                }
+            }
+        }
+    }
+
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::discover_default_config_path_from_roots;
+
+    #[test]
+    fn default_config_discovery_finds_repo_config_from_target_debug() {
+        let repo_root = tempfile::tempdir().expect("repo root");
+        let config_path = repo_root
+            .path()
+            .join("services/vision-service/config/vision-service.toml");
+        std::fs::create_dir_all(config_path.parent().expect("config parent"))
+            .expect("create config parent");
+        std::fs::write(&config_path, "[region_recognition]\nenabled = false\n")
+            .expect("write config");
+
+        let target_debug = repo_root.path().join("target/debug");
+        std::fs::create_dir_all(&target_debug).expect("create target/debug");
+
+        assert_eq!(
+            discover_default_config_path_from_roots([target_debug]),
+            Some(config_path)
+        );
+    }
 }
 
 impl HttpConfig {

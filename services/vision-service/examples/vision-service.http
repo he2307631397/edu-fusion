@@ -7,7 +7,6 @@
 # Keep real .env files uncommitted. Do not put COS secrets in this file.
 
 @baseUrl = http://127.0.0.1:3000
-@regionRecognitionBody = ./region-recognition-request.json
 
 ### Health check
 GET {{baseUrl}}/healthz
@@ -50,7 +49,7 @@ POST {{baseUrl}}/v1/answer-sheet-regions:recognize
 Content-Type: application/json
 Accept: application/json
 
-< {{regionRecognitionBody}}
+< ./region-recognition-request.json
 
 ### Malformed JSON transport error for region recognition
 # Expected: HTTP 400 with error.code=bad_request.
@@ -59,3 +58,4 @@ Content-Type: application/json
 Accept: application/json
 
 {
+

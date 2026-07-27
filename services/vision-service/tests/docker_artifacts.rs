@@ -26,7 +26,11 @@ fn http_client_file_covers_public_routes_without_secrets() {
     assert!(http.contains("GET {{baseUrl}}/readyz"));
     assert!(http.contains("POST {{baseUrl}}/v1/answer-sheets:recognize"));
     assert!(http.contains("POST {{baseUrl}}/v1/answer-sheet-regions:recognize"));
-    assert!(http.contains("{{regionRecognitionBody}}"));
+    assert!(http.contains("< ./region-recognition-request.json"));
+    assert!(
+        !http.contains("< {{"),
+        "file includes must use literal relative paths"
+    );
     assert!(!http.contains("EDUFUSION_COS_SECRET_ID="));
     assert!(!http.contains("EDUFUSION_COS_SECRET_KEY="));
     assert!(!http.contains("AKID"));

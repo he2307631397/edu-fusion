@@ -335,10 +335,14 @@ fn region(
 }
 
 fn decode_crop_pixels(bytes: &[u8]) -> Vec<u8> {
-    vision_service::region_image::decode_source_image(bytes)
-        .unwrap()
-        .pixels()
-        .to_vec()
+    vision_service::region_image::decode_source_image(
+        bytes,
+        omr_engine::pdf_render::PdfRenderOptions::default(),
+    )
+    .unwrap()
+    .image
+    .pixels()
+    .to_vec()
 }
 
 #[derive(Clone, Default)]

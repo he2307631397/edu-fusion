@@ -84,6 +84,18 @@ pub enum ConfigError {
 }
 
 impl ServiceConfig {
+    pub fn from_process_args<I, S>(args: I) -> Result<Self, ConfigError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        Self::from_args_env_and_default_config(
+            args,
+            |name| std::env::var(name).ok(),
+            discover_default_config_path(),
+        )
+    }
+
     pub fn from_args<I, S>(args: I) -> Result<Self, ConfigError>
     where
         I: IntoIterator<Item = S>,
@@ -98,8 +110,23 @@ impl ServiceConfig {
         S: AsRef<str>,
         F: Fn(&str) -> Option<String>,
     {
+        Self::from_args_env_and_default_config(args, get_env, None)
+    }
+
+    pub fn from_args_env_and_default_config<I, S, F>(
+        args: I,
+        get_env: F,
+        default_config_path: Option<PathBuf>,
+    ) -> Result<Self, ConfigError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+        F: Fn(&str) -> Option<String>,
+    {
         let mut cli_listen = None;
-        let mut config_path = get_env("EDUFUSION_VISION_CONFIG").map(PathBuf::from);
+        let mut config_path = get_env("EDUFUSION_VISION_CONFIG")
+            .map(PathBuf::from)
+            .or(default_config_path);
         let mut args = args.into_iter();
         let _program = args.next();
 
@@ -252,6 +279,16 @@ impl ServiceConfig {
         }
         Ok(())
     }
+}
+
+pub fn discover_default_config_path() -> Option<PathBuf> {
+    [
+        PathBuf::from("services/vision-service/config/vision-service.toml"),
+        PathBuf::from("config/vision-service.toml"),
+        PathBuf::from("vision-service.toml"),
+    ]
+    .into_iter()
+    .find(|path| path.is_file())
 }
 
 impl HttpConfig {

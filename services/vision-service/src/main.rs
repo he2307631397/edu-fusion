@@ -5,7 +5,7 @@ use vision_service::server::run_server;
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    let config = match ServiceConfig::from_args(std::env::args()) {
+    let config = match ServiceConfig::from_process_args(std::env::args()) {
         Ok(config) => config,
         Err(error) => {
             eprintln!("vision-service: {error}");

@@ -189,6 +189,107 @@ fn config_path_can_come_from_environment() {
 }
 
 #[test]
+fn default_config_path_is_loaded_when_cli_and_env_are_absent() {
+    let file = temp_config(
+        r#"
+[http]
+listen = "127.0.0.1:3222"
+
+[region_recognition]
+enabled = false
+"#,
+    );
+
+    let config = ServiceConfig::from_args_env_and_default_config(
+        ["vision-service"],
+        |_| None,
+        Some(file.path().to_path_buf()),
+    )
+    .unwrap();
+
+    assert_eq!(
+        config.http.listen,
+        "127.0.0.1:3222".parse::<SocketAddr>().unwrap()
+    );
+    assert!(!config.region_recognition.enabled);
+}
+
+#[test]
+fn default_config_path_is_ignored_when_env_config_is_set() {
+    let default_file = temp_config(
+        r#"
+[http]
+listen = "127.0.0.1:3222"
+
+[region_recognition]
+enabled = false
+"#,
+    );
+    let env_file = temp_config(
+        r#"
+[http]
+listen = "127.0.0.1:3333"
+
+[region_recognition]
+enabled = false
+"#,
+    );
+
+    let config = ServiceConfig::from_args_env_and_default_config(
+        ["vision-service"],
+        |name| {
+            (name == "EDUFUSION_VISION_CONFIG")
+                .then(|| env_file.path().to_string_lossy().to_string())
+        },
+        Some(default_file.path().to_path_buf()),
+    )
+    .unwrap();
+
+    assert_eq!(
+        config.http.listen,
+        "127.0.0.1:3333".parse::<SocketAddr>().unwrap()
+    );
+}
+
+#[test]
+fn default_config_path_is_ignored_when_cli_config_is_set() {
+    let default_file = temp_config(
+        r#"
+[http]
+listen = "127.0.0.1:3222"
+
+[region_recognition]
+enabled = false
+"#,
+    );
+    let cli_file = temp_config(
+        r#"
+[http]
+listen = "127.0.0.1:3444"
+
+[region_recognition]
+enabled = false
+"#,
+    );
+
+    let config = ServiceConfig::from_args_env_and_default_config(
+        [
+            "vision-service".to_string(),
+            "--config".to_string(),
+            cli_file.path().display().to_string(),
+        ],
+        |_| None,
+        Some(default_file.path().to_path_buf()),
+    )
+    .unwrap();
+
+    assert_eq!(
+        config.http.listen,
+        "127.0.0.1:3444".parse::<SocketAddr>().unwrap()
+    );
+}
+
+#[test]
 fn unknown_toml_fields_fail_fast() {
     let file = temp_config("[http]\nlisten = \"127.0.0.1:3000\"\nextra = true\n");
 

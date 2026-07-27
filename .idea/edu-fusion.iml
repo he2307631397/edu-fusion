@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="EMPTY_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/crates/answer-sheet-engine/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/answer-sheet-engine/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/answer-sheet-engine/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/exam-runtime/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/exam-runtime/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/exam-runtime/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/fusion-api/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/fusion-api/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/fusion-core/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/fusion-sdk/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/fusion-sdk/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/ocr-runtime/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/ocr-runtime/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/ocr-runtime/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/omr-engine/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/omr-engine/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/template-tools/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/crates/template-tools/tests" isTestSource="true" />
+      <sourceFolder url="file://$MODULE_DIR$/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/vision-service/examples" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/vision-service/src" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/services/vision-service/tests" isTestSource="true" />
+      <excludeFolder url="file://$MODULE_DIR$/target" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>

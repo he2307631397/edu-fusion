@@ -2,12 +2,14 @@
 #
 # Suggested http-client variables:
 # @vision_service_base_url = http://127.0.0.1:3000
-# @ocr_model_download_job_id = ocr-model-download-1
+ @ocr_model_download_job_id = ocr-model-download-1
 #
 # Configuration expectations:
 # - Disabled scenario: models.ocr.download_enabled = false, which is the default.
 # - Enabled scenario: models.ocr.download_enabled = true and models.ocr.dirs contains at least one directory.
 # - The API only accepts official Franken OCR manifest model names. It does not accept arbitrary URLs.
+
+@vision_service_base_url = http://127.0.0.1:3000
 
 ### 1. Status when OCR model download admin is disabled
 # Expected: 200 OK

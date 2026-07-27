@@ -1,0 +1,33 @@
+[http]
+listen = "0.0.0.0:3000"
+
+[cos]
+enabled = true
+region = "ap-chengdu"
+bucket = "edu-test-1424598985"
+domain = "edu-test-1424598985.cos.ap-chengdu.myqcloud.com"
+input_prefix = ""
+temp_dir = "/tmp/edufusion/vision-service"
+timeout_secs = 30
+use_https = true
+
+[models.ocr]
+dirs = ["/Volumes/wdata/edufusion-model-cache-manager/.cache/franken_ocr/models"]
+download_enabled = true
+require_sha256 = false
+use_platform_defaults = false
+use_upstream_cache_fallback = false
+
+[region_recognition]
+enabled = true
+max_sheets_per_request = 50
+max_regions_per_sheet = 100
+max_source_image_bytes_in_memory = 10485760
+max_batch_bytes_in_memory = 104857600
+max_concurrent_sheets = 4
+temp_dir = "/tmp/edufusion/vision-service/regions"
+archive_prefix = "vision/region-archive"
+allow_request_rules = true
+prefer_request_rules = true
+pdf_page_number = 1
+pdf_dpi = 200

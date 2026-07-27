@@ -3,7 +3,8 @@ use crate::region_recognition::{
     OcrRecognitionOutput, OmrRecognitionOutput, RegionOcrRecognizer, RegionOmrRecognizer,
 };
 use async_trait::async_trait;
-use fusion_core::{Confidence, Region};
+use fusion_core::Region;
+use ocr_runtime::{NoopOcrBackend, OcrRuntime, OcrTextStatus};
 use omr_engine::GrayImageBuffer;
 use std::collections::BTreeMap;
 
@@ -72,7 +73,7 @@ impl RegionOcrRecognizer for RuntimeOcrRecognizer {
         crop: &GrayImageBuffer,
     ) -> Result<OcrRecognitionOutput, String> {
         let size = crop.size();
-        let _request = ocr_runtime::OcrRequest {
+        let request = ocr_runtime::OcrRequest {
             image: ocr_runtime::OcrImage {
                 image_id: format!("region:{region_id}"),
                 size,
@@ -97,9 +98,24 @@ impl RegionOcrRecognizer for RuntimeOcrRecognizer {
             source_image: None,
         };
 
-        let _runtime = ocr_runtime::OcrRuntime::new();
-        let _confidence_type_check: Option<Confidence> = None;
-        Err("OCR runtime backend is not configured; provide Franken OCR model configuration or enable a production OCR backend".to_string())
+        let results = OcrRuntime::new()
+            .recognize(&NoopOcrBackend::new(), request)
+            .map_err(|error| error.to_string())?;
+        let result = results
+            .into_iter()
+            .find(|result| result.region_id == region_id)
+            .ok_or_else(|| format!("OCR runtime returned no result for region {region_id}"))?;
+
+        match result.status {
+            OcrTextStatus::Recognized | OcrTextStatus::Blank | OcrTextStatus::LowConfidence => {
+                Ok(OcrRecognitionOutput {
+                    text: result.text,
+                    confidence: result.confidence.value(),
+                })
+            }
+            OcrTextStatus::BackendUnavailable => Err("OCR runtime backend is not configured; provide Franken OCR model configuration or enable a production OCR backend".to_string()),
+            OcrTextStatus::Failed => Err(format!("OCR runtime failed for region {region_id}")),
+        }
     }
 }
 
@@ -214,6 +230,86 @@ mod tests {
 
         assert_eq!(output.answers, vec!["A".to_string()]);
         assert!(output.confidence > 0.5);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_selects_darkest_vertical_option() {
+        let mut pixels = Vec::new();
+        for row in 0..40 {
+            let value = match row / 10 {
+                0 => 240,
+                1 => 245,
+                2 => 25,
+                _ => 235,
+            };
+            pixels.extend_from_slice(&[value; 10]);
+        }
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 10,
+                height: 40,
+            },
+            pixels,
+        )
+        .unwrap();
+        let output = PixelOmrRecognizer
+            .recognize_omr(
+                "choice_1",
+                &OmrLayoutRule {
+                    orientation: OmrOrientation::Vertical,
+                    ..layout()
+                },
+                &crop,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(output.answers, vec!["C".to_string()]);
+        assert!(output.confidence > 0.5);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_returns_blank_for_low_contrast_crop() {
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 40,
+                height: 10,
+            },
+            vec![240; 400],
+        )
+        .unwrap();
+        let output = PixelOmrRecognizer
+            .recognize_omr("choice_1", &layout(), &crop)
+            .await
+            .unwrap();
+
+        assert!(output.answers.is_empty());
+        assert_eq!(output.confidence, 0.0);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_rejects_multi_question_crop() {
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 40,
+                height: 10,
+            },
+            vec![240; 400],
+        )
+        .unwrap();
+        let error = PixelOmrRecognizer
+            .recognize_omr(
+                "choice_1",
+                &OmrLayoutRule {
+                    question_count: 2,
+                    ..layout()
+                },
+                &crop,
+            )
+            .await
+            .expect_err("multi-question crop is not supported yet");
+
+        assert!(error.contains("one question"));
     }
 
     #[tokio::test]

@@ -3,6 +3,7 @@ use fusion_core::{FusionError, FusionResult, ImageSize};
 use pdfium_bundled::pdfium_render::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PdfRenderOptions {
@@ -76,9 +77,7 @@ pub fn render_pdf_page_bytes(
         ));
     }
 
-    let pdfium = pdfium_bundled::bind_pdfium_silent().map_err(|error| {
-        FusionError::unsupported(format!("PDFium backend could not be initialized: {error}"))
-    })?;
+    let pdfium = pdfium()?;
 
     let document = pdfium
         .load_pdf_from_byte_slice(bytes, None)
@@ -138,6 +137,25 @@ pub fn render_pdf_page_bytes(
             rendered_size: size,
         },
     })
+}
+
+fn pdfium() -> FusionResult<Pdfium> {
+    static PDFIUM_INIT: OnceLock<Result<(), String>> = OnceLock::new();
+
+    match PDFIUM_INIT.get_or_init(|| match pdfium_bundled::bind_pdfium_silent() {
+        Ok(_) => Ok(()),
+        Err(pdfium_bundled::Error::Bind { reason, .. })
+            if reason.contains("PdfiumLibraryBindingsAlreadyInitialized") =>
+        {
+            Ok(())
+        }
+        Err(error) => Err(error.to_string()),
+    }) {
+        Ok(()) => Ok(Pdfium::default()),
+        Err(error) => Err(FusionError::unsupported(format!(
+            "PDFium backend could not be initialized: {error}"
+        ))),
+    }
 }
 
 fn points_to_pixels(points: f32, dpi: u16) -> FusionResult<i32> {
@@ -218,6 +236,16 @@ mod tests {
 
         assert_eq!(error.kind(), &FusionErrorKind::ImageDecode);
         assert!(error.message().contains("PDF bytes could not be loaded"));
+    }
+
+    #[test]
+    fn pdfium_handle_can_be_reused_after_initialization() {
+        if !pdfium_bundled::is_pdfium_cached() {
+            return;
+        }
+
+        pdfium().expect("first PDFium handle");
+        pdfium().expect("second PDFium handle reuses initialized bindings");
     }
 
     #[test]

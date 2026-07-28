@@ -57,10 +57,11 @@ fn docker_build_enables_franken_ocr_feature() {
 }
 
 #[test]
-fn cargo_default_features_enable_franken_ocr() {
+fn cargo_default_features_do_not_enable_franken_ocr() {
     let manifest = std::fs::read_to_string(service_path("Cargo.toml")).unwrap();
 
-    assert!(manifest.contains("default = [\"franken-ocr\"]"));
+    assert!(manifest.contains("default = []"));
+    assert!(manifest.contains("franken-ocr = [\"ocr-runtime/franken-ocr\"]"));
 }
 
 #[test]

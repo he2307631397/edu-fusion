@@ -112,9 +112,10 @@ async fn admin_model_download_tracks_failed_job_by_id() {
     }
 
     assert_eq!(last["status"], "failed");
-    assert!(last["error"]
-        .as_str()
-        .unwrap()
-        .contains("manifest has no model"));
+    let error = last["error"].as_str().unwrap();
+    #[cfg(feature = "franken-ocr")]
+    assert!(error.contains("manifest has no model"), "{error}");
+    #[cfg(not(feature = "franken-ocr"))]
+    assert!(error.contains("franken-ocr feature is disabled"), "{error}");
     assert_eq!(last["restart_required"], false);
 }

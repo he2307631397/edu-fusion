@@ -30,4 +30,4 @@ archive_prefix = "vision/region-archive"
 allow_request_rules = true
 prefer_request_rules = true
 pdf_page_number = 1
-pdf_dpi = 200
+pdf_dpi = 300

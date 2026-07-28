@@ -560,6 +560,13 @@ EDUFUSION_OCR_MODEL_DIR='./models/ocr'
     }
 
     #[test]
+    fn default_region_recognition_pdf_dpi_is_300() {
+        let config = ServiceConfig::default();
+
+        assert_eq!(config.region_recognition.pdf_dpi, 300);
+    }
+
+    #[test]
     fn ocr_model_download_is_disabled_by_default() {
         let config = ServiceConfig::default();
 
@@ -669,7 +676,7 @@ impl Default for RegionRecognitionConfig {
             allow_request_rules: true,
             prefer_request_rules: true,
             pdf_page_number: 1,
-            pdf_dpi: 200,
+            pdf_dpi: 300,
             ocr_region_timeout_ms: 10 * 60 * 1000,
             ocr_warmup_on_startup: true,
             ocr_warmup_timeout_ms: 15 * 60 * 1000,

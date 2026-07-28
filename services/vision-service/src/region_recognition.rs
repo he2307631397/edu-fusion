@@ -1,6 +1,6 @@
 use crate::region_api::{
     validate_region_batch_request, OmrLayoutRule, RegionBatchLimits, RegionBatchRegion,
-    RegionBatchRequest, RegionMethod, RegionRule,
+    RegionBatchRequest, RegionMethod, RegionRect, RegionRule,
 };
 use crate::region_image::{crop_gray_region, decode_source_image, encode_gray_png_bytes};
 use crate::region_rules::{resolve_region_rule, RegionRuleRegistry, RuleSource};
@@ -266,7 +266,8 @@ where
             );
         }
 
-        let crop = match crop_gray_region(image, region.region) {
+        let crop_rect = region_rect_pt_to_px(region.region, self.options.pdf_render.dpi);
+        let crop = match crop_gray_region(image, crop_rect) {
             Ok(crop) => crop,
             Err(error) => return failed_region(region, "invalid_region_crop", error.to_string()),
         };
@@ -338,6 +339,16 @@ where
             Ok(output) => succeeded_region(region, source, archive_key, None, Some(output)),
             Err(error) => failed_region(region, "omr_failed", error),
         }
+    }
+}
+
+fn region_rect_pt_to_px(rect: RegionRect, dpi: u16) -> RegionRect {
+    let scale = f32::from(dpi) / 72.0;
+    RegionRect {
+        x: rect.x * scale,
+        y: rect.y * scale,
+        width: rect.width * scale,
+        height: rect.height * scale,
     }
 }
 

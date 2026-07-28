@@ -17,6 +17,7 @@ use vision_service::region_recognition::{
     RegionOmrRecognizer, RegionRecognitionOptions, RegionRecognitionService,
 };
 use vision_service::region_rules::RegionRuleRegistry;
+use omr_engine::pdf_render::PdfRenderOptions;
 use vision_service::server::{
     build_router, build_router_from_config, build_router_with_region_recognition,
     build_router_with_region_recognition_and_readiness, ReadinessState, READYZ_PATH,
@@ -37,6 +38,10 @@ async fn recognize_regions_route_returns_batch_response_from_injected_service() 
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
             ..RegionRecognitionOptions::default()
         },
     );
@@ -69,6 +74,60 @@ async fn recognize_regions_route_returns_batch_response_from_injected_service() 
     assert_eq!(
         store.put_keys(),
         vec!["archive/req-http-001/template-http-v1/sheet-001/answer-1.png"]
+    );
+}
+
+#[tokio::test]
+async fn recognize_regions_route_converts_pt_region_to_pixels_using_pdf_dpi() {
+    let store = FakeRegionStore::with_image(
+        "sheets/sheet-pt.png",
+        gray_png(4, 2, &[1, 2, 3, 4, 5, 6, 7, 8]),
+    );
+    let service = RegionRecognitionService::new(
+        store,
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 300,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let request = serde_json::json!({
+        "request_id": "req-pt-001",
+        "template_id": "template-pt-v1",
+        "recognition_rules": {
+            "answer_text": { "method": "ocr", "ocr_profile": "default" }
+        },
+        "sheets": [{
+            "sheet_id": "sheet-001",
+            "oss_key": "sheets/sheet-pt.png",
+            "regions": [{
+                "region_id": "answer-1",
+                "region_type": "answer_text",
+                "method": "ocr",
+                "region": { "x": 0.0, "y": 0.0, "width": 0.48, "height": 0.24 }
+            }]
+        }]
+    });
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(
+        json["sheets"][0]["regions"][0]["ocr"]["text"],
+        "ocr:answer-1:2x1"
     );
 }
 
@@ -178,6 +237,10 @@ async fn recognize_regions_route_rejects_malformed_json_as_transport_error() {
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
             ..RegionRecognitionOptions::default()
         },
     );
@@ -215,6 +278,10 @@ async fn recognize_regions_route_rejects_unknown_fields_as_transport_error() {
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
             ..RegionRecognitionOptions::default()
         },
     );
@@ -249,6 +316,10 @@ async fn recognize_regions_route_maps_validation_failure_to_bad_request() {
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
             ..RegionRecognitionOptions::default()
         },
     );
@@ -397,6 +468,10 @@ async fn recognize_regions_route_returns_partial_response_for_missing_region_rul
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
             ..RegionRecognitionOptions::default()
         },
     );
@@ -447,6 +522,10 @@ async fn recognize_regions_route_reports_pdf_decode_error_at_sheet_level() {
             limits: RegionBatchLimits::default(),
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
             ..RegionRecognitionOptions::default()
         },
     );

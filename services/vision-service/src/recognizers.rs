@@ -135,13 +135,16 @@ impl RegionOmrRecognizer for PixelOmrRecognizer {
         if contrast < 16.0 || *darkest_mean > 245.0 {
             return Ok(OmrRecognitionOutput {
                 answers: Vec::new(),
+                fields: Default::default(),
                 confidence: 0.0,
             });
         }
 
         let confidence = (contrast / 255.0).clamp(0.0, 1.0) as f32;
+        let selected_value = block.bubble_values[darkest_index].clone();
         Ok(OmrRecognitionOutput {
-            answers: vec![block.bubble_values[darkest_index].clone()],
+            answers: vec![selected_value.clone()],
+            fields: BTreeMap::from([(block.field_labels[0].clone(), selected_value)]),
             confidence,
         })
     }

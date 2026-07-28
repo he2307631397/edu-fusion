@@ -477,6 +477,7 @@ impl RegionOmrRecognizer for FakeOmrRecognizer {
         assert_eq!(crop.size().width, 2);
         Ok(OmrRecognitionOutput {
             answers: vec![layout.field_blocks[0].bubble_values[0].clone()],
+            fields: Default::default(),
             confidence: 0.88,
         })
     }

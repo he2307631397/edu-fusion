@@ -688,6 +688,7 @@ impl RegionOmrRecognizer for FakeOmr {
     ) -> Result<OmrRecognitionOutput, String> {
         Ok(OmrRecognitionOutput {
             answers: Vec::new(),
+            fields: Default::default(),
             confidence: 1.0,
         })
     }

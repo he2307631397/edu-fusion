@@ -8,6 +8,7 @@ use async_trait::async_trait;
 use fusion_core::{FusionError, FusionResult};
 use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 pub(crate) const SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX: &str = "source_image_too_large:";
@@ -424,6 +425,8 @@ pub struct OcrRecognitionOutput {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OmrRecognitionOutput {
     pub answers: Vec<String>,
+    #[serde(default)]
+    pub fields: BTreeMap<String, String>,
     pub confidence: f32,
 }
 
@@ -595,5 +598,29 @@ fn archive_key(
         format!("{request_id}/{template_id}/{sheet_id}/{region_id}.png")
     } else {
         format!("{prefix}/{request_id}/{template_id}/{sheet_id}/{region_id}.png")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OmrRecognitionOutput;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn omr_output_serializes_answers_and_fields() {
+        let output = OmrRecognitionOutput {
+            answers: vec!["B".to_string()],
+            fields: BTreeMap::from([("q1".to_string(), "B".to_string())]),
+            confidence: 0.91,
+        };
+
+        let json = serde_json::to_value(output).expect("OMR output should serialize");
+
+        assert_eq!(json["answers"], serde_json::json!(["B"]));
+        assert_eq!(json["fields"]["q1"], serde_json::json!("B"));
+        let confidence = json["confidence"]
+            .as_f64()
+            .expect("confidence serializes as number");
+        assert!((confidence - 0.91).abs() < 0.000_001);
     }
 }

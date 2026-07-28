@@ -185,7 +185,11 @@ fn legacy_field_blocks(value: &RegistryRule) -> Vec<OmrFieldBlock> {
             .map(|number| format!("q{number}"))
             .collect(),
         bubble_values: value.options.clone().unwrap_or_default(),
-        origin: OmrPoint { x: 0.0, y: 0.0 },
+        origin: OmrPoint {
+            coordinate: None,
+            x: 0.0,
+            y: 0.0,
+        },
         bubbles_gap: OmrGap { x: 0.0, y: 0.0 },
         labels_gap: OmrGap { x: 0.0, y: 0.0 },
         direction: match value.orientation.unwrap_or(OmrOrientation::Vertical) {

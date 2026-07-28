@@ -536,7 +536,11 @@ mod tests {
                 "choice_1",
                 &OmrLayoutRule {
                     field_blocks: vec![OmrFieldBlock {
-                        origin: OmrPoint { x: 0.0, y: 0.0 },
+                        origin: OmrPoint {
+                            coordinate: None,
+                            x: 0.0,
+                            y: 0.0,
+                        },
                         bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
                         direction: OmrDirection::Vertical,
                         ..field_block()
@@ -594,7 +598,11 @@ mod tests {
                     "C".to_string(),
                     "D".to_string(),
                 ],
-                origin: OmrPoint { x: 10.0, y: 10.0 },
+                origin: OmrPoint {
+                    coordinate: None,
+                    x: 10.0,
+                    y: 10.0,
+                },
                 bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
                 labels_gap: OmrGap { x: 0.0, y: 20.0 },
                 direction: OmrDirection::Horizontal,
@@ -633,7 +641,11 @@ mod tests {
                 field_type: OmrFieldType::DigitBubbles,
                 field_labels: vec!["digit1..2".to_string()],
                 bubble_values: (0..=9).map(|value| value.to_string()).collect(),
-                origin: OmrPoint { x: 10.0, y: 0.0 },
+                origin: OmrPoint {
+                    coordinate: None,
+                    x: 10.0,
+                    y: 0.0,
+                },
                 bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
                 labels_gap: OmrGap { x: 20.0, y: 0.0 },
                 direction: OmrDirection::Vertical,
@@ -673,7 +685,11 @@ mod tests {
                     "C".to_string(),
                     "D".to_string(),
                 ],
-                origin: OmrPoint { x: 10.0, y: 10.0 },
+                origin: OmrPoint {
+                    coordinate: None,
+                    x: 10.0,
+                    y: 10.0,
+                },
                 bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
                 labels_gap: OmrGap { x: 0.0, y: 20.0 },
                 direction: OmrDirection::Horizontal,
@@ -711,7 +727,11 @@ mod tests {
                     "C".to_string(),
                     "D".to_string(),
                 ],
-                origin: OmrPoint { x: 10.0, y: 10.0 },
+                origin: OmrPoint {
+                    coordinate: None,
+                    x: 10.0,
+                    y: 10.0,
+                },
                 bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
                 labels_gap: OmrGap { x: 0.0, y: 20.0 },
                 direction: OmrDirection::Horizontal,
@@ -943,7 +963,11 @@ mod tests {
                 "C".to_string(),
                 "D".to_string(),
             ],
-            origin: OmrPoint { x: 0.0, y: 0.0 },
+            origin: OmrPoint {
+                coordinate: None,
+                x: 0.0,
+                y: 0.0,
+            },
             bubbles_gap: OmrGap { x: 10.0, y: 0.0 },
             labels_gap: OmrGap { x: 0.0, y: 0.0 },
             direction: OmrDirection::Horizontal,

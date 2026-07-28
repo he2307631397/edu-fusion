@@ -1,6 +1,6 @@
 use crate::region_api::{
-    validate_region_batch_request, OmrLayoutRule, RegionBatchLimits, RegionBatchRegion,
-    RegionBatchRequest, RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
+    validate_region_batch_request, OmrCoordinate, OmrLayoutRule, RegionBatchLimits,
+    RegionBatchRegion, RegionBatchRequest, RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
 };
 use crate::region_image::{crop_gray_region, decode_source_image, encode_gray_png_bytes};
 use crate::region_rules::{resolve_region_rule, RegionRuleRegistry, RuleSource};
@@ -400,8 +400,15 @@ where
                     .await
             }
             RegionMethod::Omr => {
-                self.recognize_omr(region, resolved.rule, resolved.source, archive_key, &crop)
-                    .await
+                self.recognize_omr(
+                    region,
+                    resolved.rule,
+                    resolved.source,
+                    archive_key,
+                    &crop,
+                    crop_rect,
+                )
+                .await
             }
         }
     }
@@ -431,19 +438,64 @@ where
         source: RuleSource,
         archive_key: String,
         crop: &GrayImageBuffer,
+        crop_rect_px: RegionRect,
     ) -> RegionRecognitionResult {
         let Some(layout) = rule.layout.as_ref() else {
             return failed_region(region, "invalid_omr_rule", "OMR rule is missing layout");
         };
+        let layout =
+            normalize_omr_layout_to_crop_pixels(layout, crop_rect_px, self.options.pdf_render.dpi);
         match self
             .omr
-            .recognize_omr(&region.region_id, layout, crop)
+            .recognize_omr(&region.region_id, &layout, crop)
             .await
         {
+            Ok(output) if omr_output_is_empty(&output) => needs_review_region(
+                region,
+                source,
+                archive_key,
+                None,
+                Some(output),
+                RegionWarning {
+                    code: "omr_empty_result".to_string(),
+                    message: "OMR completed but produced no marked bubbles".to_string(),
+                },
+            ),
             Ok(output) => succeeded_region(region, source, archive_key, None, Some(output)),
             Err(error) => failed_region(region, "omr_failed", error),
         }
     }
+}
+
+fn normalize_omr_layout_to_crop_pixels(
+    layout: &OmrLayoutRule,
+    crop_rect_px: RegionRect,
+    dpi: u16,
+) -> OmrLayoutRule {
+    let scale = f32::from(dpi) / 72.0;
+    let mut layout = layout.clone();
+    layout.bubble_dimensions.width *= scale;
+    layout.bubble_dimensions.height *= scale;
+    for block in &mut layout.field_blocks {
+        block.bubbles_gap.x *= scale;
+        block.bubbles_gap.y *= scale;
+        block.labels_gap.x *= scale;
+        block.labels_gap.y *= scale;
+        block.origin.x *= scale;
+        block.origin.y *= scale;
+        if block.origin.coordinate == Some(OmrCoordinate::Page) {
+            block.origin.x -= crop_rect_px.x;
+            block.origin.y -= crop_rect_px.y;
+        }
+        block.origin.coordinate = Some(OmrCoordinate::Region);
+    }
+    layout
+}
+
+fn omr_output_is_empty(output: &OmrRecognitionOutput) -> bool {
+    let answers_empty = output.answers.iter().all(|answer| answer.trim().is_empty());
+    let fields_empty = output.fields.values().all(|value| value.trim().is_empty());
+    answers_empty && fields_empty && output.confidence <= 0.0
 }
 
 fn region_rect_pt_to_px(rect: RegionRect, dpi: u16) -> RegionRect {
@@ -594,6 +646,7 @@ impl SheetStatus {
 #[serde(rename_all = "snake_case")]
 pub enum RegionStatus {
     Succeeded,
+    NeedsReview,
     Failed,
 }
 
@@ -601,6 +654,7 @@ impl RegionStatus {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Succeeded => "succeeded",
+            Self::NeedsReview => "needs_review",
             Self::Failed => "failed",
         }
     }
@@ -630,6 +684,31 @@ fn succeeded_region(
     }
 }
 
+fn needs_review_region(
+    region: &RegionBatchRegion,
+    source: RuleSource,
+    archive_key: String,
+    ocr: Option<OcrRecognitionOutput>,
+    omr: Option<OmrRecognitionOutput>,
+    warning: RegionWarning,
+) -> RegionRecognitionResult {
+    RegionRecognitionResult {
+        region_id: region.region_id.clone(),
+        region_type: region.region_type.clone(),
+        method: region.method,
+        status: RegionStatus::NeedsReview,
+        rule_source: Some(rule_source_str(source).to_string()),
+        archive: Some(RegionArchiveRef {
+            artifact_type: RegionArchiveArtifactType::CropPng,
+            oss_key: archive_key,
+        }),
+        ocr,
+        omr,
+        error: None,
+        warnings: vec![warning],
+    }
+}
+
 fn failed_region(
     region: &RegionBatchRegion,
     code: impl Into<String>,
@@ -654,10 +733,14 @@ fn sheet_status(regions: &[RegionRecognitionResult]) -> SheetStatus {
         .iter()
         .filter(|region| region.status == RegionStatus::Succeeded)
         .count();
-    match (succeeded, regions.len()) {
-        (_, 0) => SheetStatus::Failed,
-        (0, _) => SheetStatus::Failed,
-        (successes, total) if successes == total => SheetStatus::Succeeded,
+    let non_failed = regions
+        .iter()
+        .filter(|region| region.status != RegionStatus::Failed)
+        .count();
+    match (succeeded, non_failed, regions.len()) {
+        (_, _, 0) => SheetStatus::Failed,
+        (_, 0, _) => SheetStatus::Failed,
+        (successes, _, total) if successes == total => SheetStatus::Succeeded,
         _ => SheetStatus::PartialSucceeded,
     }
 }

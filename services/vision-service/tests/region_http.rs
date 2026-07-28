@@ -167,6 +167,63 @@ async fn recognize_regions_route_converts_pt_region_to_pixels_using_pdf_dpi() {
 }
 
 #[tokio::test]
+async fn region_recognition_archives_crop_at_page_pt_region_position() {
+    let mut pixels = Vec::new();
+    for y in 0..6u8 {
+        for x in 0..6u8 {
+            pixels.push(y * 10 + x);
+        }
+    }
+    let store = FakeRegionStore::with_image("sheets/sheet-page.png", gray_png(6, 6, &pixels));
+    let service = RegionRecognitionService::new(
+        store.clone(),
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let request = serde_json::json!({
+        "request_id": "req-page-crop-001",
+        "template_id": "template-page-crop-v1",
+        "recognition_rules": {
+            "answer_text": { "method": "ocr", "ocr_profile": "default" }
+        },
+        "sheets": [{
+            "sheet_id": "sheet-001",
+            "oss_key": "sheets/sheet-page.png",
+            "regions": [{
+                "region_id": "answer-1",
+                "region_type": "answer_text",
+                "method": "ocr",
+                "region": { "x": 2.0, "y": 3.0, "width": 2.0, "height": 2.0 }
+            }]
+        }]
+    });
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let archive = store
+        .object("archive/req-page-crop-001/template-page-crop-v1/sheet-001/answer-1.png")
+        .unwrap();
+    let image = image::load_from_memory(&archive).unwrap().to_luma8();
+    assert_eq!(image.dimensions(), (2, 2));
+    assert_eq!(image.as_raw(), &[32, 33, 42, 43]);
+}
+
+#[tokio::test]
 async fn readyz_returns_ready_for_ready_router() {
     let response = build_router()
         .oneshot(
@@ -710,6 +767,115 @@ async fn region_recognition_processes_regions_within_a_sheet_concurrently() {
     );
 }
 
+#[tokio::test]
+async fn region_recognition_marks_empty_omr_result_as_needs_review() {
+    let store = FakeRegionStore::with_image("sheets/sheet-001.png", gray_png(2, 1, &[240, 240]));
+    let service = RegionRecognitionService::new(
+        store,
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        EmptyOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let request = region_request(serde_json::json!({
+        "answer_text": {
+            "method": "omr",
+            "layout": {
+                "bubbleDimensions": { "width": 1.0, "height": 1.0 },
+                "fieldBlocks": [{
+                    "fieldType": "single_choice",
+                    "fieldLabels": ["q1"],
+                    "bubbleValues": ["A"],
+                    "origin": { "x": 0.0, "y": 0.0 },
+                    "bubblesGap": { "x": 1.0, "y": 0.0 },
+                    "labelsGap": { "x": 0.0, "y": 1.0 },
+                    "direction": "horizontal"
+                }]
+            }
+        }
+    }));
+    let mut request: RegionBatchRequest = serde_json::from_value(request).unwrap();
+    request.sheets[0].regions[0].method = RegionMethod::Omr;
+
+    let response = service.recognize(request).await.unwrap();
+
+    assert_eq!(
+        response.sheets[0].regions[0].status.as_str(),
+        "needs_review"
+    );
+    assert_eq!(response.sheets[0].status.as_str(), "partial_succeeded");
+}
+
+#[tokio::test]
+async fn region_recognition_converts_page_pt_omr_layout_to_crop_local_pixels() {
+    let mut pixels = vec![240; 40 * 30];
+    for y in 15..19 {
+        for x in 15..19 {
+            pixels[y * 40 + x] = 20;
+        }
+    }
+    let store = FakeRegionStore::with_image("sheets/sheet-001.png", gray_png(40, 30, &pixels));
+    let service = RegionRecognitionService::new(
+        store,
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        vision_service::recognizers::PixelOmrRecognizer,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let request = region_request(serde_json::json!({
+        "answer_text": {
+            "method": "omr",
+            "layout": {
+                "bubbleDimensions": { "width": 4.0, "height": 4.0 },
+                "fieldBlocks": [{
+                    "fieldType": "single_choice",
+                    "fieldLabels": ["q1"],
+                    "bubbleValues": ["A", "B"],
+                    "origin": { "coordinate": "page", "x": 15.0, "y": 15.0 },
+                    "bubblesGap": { "x": 5.0, "y": 0.0 },
+                    "labelsGap": { "x": 0.0, "y": 1.0 },
+                    "direction": "horizontal"
+                }],
+                "outputColumns": ["q1"]
+            }
+        }
+    }));
+    let mut request: RegionBatchRequest = serde_json::from_value(request).unwrap();
+    request.sheets[0].regions[0].method = RegionMethod::Omr;
+    request.sheets[0].regions[0].region = RegionRect {
+        x: 10.0,
+        y: 10.0,
+        width: 20.0,
+        height: 10.0,
+    };
+
+    let response = service.recognize(request).await.unwrap();
+
+    assert_eq!(response.sheets[0].regions[0].status.as_str(), "succeeded");
+    assert_eq!(
+        response.sheets[0].regions[0].omr.as_ref().unwrap().answers,
+        vec!["A".to_string()]
+    );
+}
+
 fn region_request(recognition_rules: Value) -> Value {
     serde_json::json!({
         "request_id": "req-http-001",
@@ -774,6 +940,10 @@ impl FakeRegionStore {
     fn put_keys(&self) -> Vec<String> {
         self.puts.lock().unwrap().clone()
     }
+
+    fn object(&self, key: &str) -> Option<Vec<u8>> {
+        self.objects.lock().unwrap().get(key).cloned()
+    }
 }
 
 #[async_trait]
@@ -787,7 +957,11 @@ impl RegionObjectStore for FakeRegionStore {
             .ok_or_else(|| format!("missing object {key}"))
     }
 
-    async fn put_object(&self, key: &str, _bytes: &[u8]) -> Result<(), String> {
+    async fn put_object(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
+        self.objects
+            .lock()
+            .unwrap()
+            .insert(key.to_string(), bytes.to_vec());
         self.puts.lock().unwrap().push(key.to_string());
         Ok(())
     }
@@ -873,6 +1047,25 @@ impl RegionOmrRecognizer for FakeOmr {
             answers: vec!["A".to_string()],
             fields: BTreeMap::from([("q1".to_string(), "A".to_string())]),
             confidence: 1.0,
+        })
+    }
+}
+
+#[derive(Clone)]
+struct EmptyOmr;
+
+#[async_trait]
+impl RegionOmrRecognizer for EmptyOmr {
+    async fn recognize_omr(
+        &self,
+        _region_id: &str,
+        _layout: &vision_service::region_api::OmrLayoutRule,
+        _crop: &omr_engine::GrayImageBuffer,
+    ) -> Result<OmrRecognitionOutput, String> {
+        Ok(OmrRecognitionOutput {
+            answers: vec![String::new()],
+            fields: BTreeMap::from([("q1".to_string(), String::new())]),
+            confidence: 0.0,
         })
     }
 }

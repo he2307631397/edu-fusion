@@ -126,8 +126,17 @@ impl OmrFieldType {
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OmrPoint {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coordinate: Option<OmrCoordinate>,
     pub x: f32,
     pub y: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OmrCoordinate {
+    Page,
+    Region,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

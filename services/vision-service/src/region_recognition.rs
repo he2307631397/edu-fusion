@@ -1,6 +1,6 @@
 use crate::region_api::{
     validate_region_batch_request, OmrLayoutRule, RegionBatchLimits, RegionBatchRegion,
-    RegionBatchRequest, RegionMethod, RegionRect, RegionRule,
+    RegionBatchRequest, RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
 };
 use crate::region_image::{crop_gray_region, decode_source_image, encode_gray_png_bytes};
 use crate::region_rules::{resolve_region_rule, RegionRuleRegistry, RuleSource};
@@ -10,6 +10,7 @@ use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::time::Duration;
+use tokio::sync::Semaphore;
 
 pub(crate) const SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX: &str = "source_image_too_large:";
 
@@ -46,6 +47,7 @@ pub struct RegionRecognitionOptions {
     pub max_source_image_bytes_in_memory: usize,
     pub max_batch_bytes_in_memory: usize,
     pub max_concurrent_sheets: usize,
+    pub max_concurrent_regions_per_sheet: usize,
     pub allow_request_rules: bool,
     pub prefer_request_rules: bool,
     pub pdf_render: PdfRenderOptions,
@@ -60,6 +62,7 @@ impl Default for RegionRecognitionOptions {
             max_source_image_bytes_in_memory: 10 * 1024 * 1024,
             max_batch_bytes_in_memory: 64 * 1024 * 1024,
             max_concurrent_sheets: 1,
+            max_concurrent_regions_per_sheet: 4,
             allow_request_rules: true,
             prefer_request_rules: true,
             pdf_render: PdfRenderOptions::default(),
@@ -107,130 +110,230 @@ where
             FusionError::invalid_input(format!("invalid region batch request: {error}"))
         })?;
 
-        let mut sheets = Vec::with_capacity(request.sheets.len());
-        let mut batch_bytes_in_memory = 0usize;
-        for sheet in &request.sheets {
-            let bytes = match self.store.get_object_bytes(&sheet.oss_key).await {
-                Ok(bytes) => bytes,
-                Err(error) => {
-                    let region_error =
-                        if error.starts_with(SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX) {
-                            RegionError::new(
-                                "source_image_too_large",
-                                error
-                                    .trim_start_matches(SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX)
-                                    .trim()
-                                    .to_string(),
-                            )
-                        } else {
-                            RegionError::new(
-                                "image_read_failed",
-                                format!("source image could not be read: {error}"),
-                            )
-                        };
-                    sheets.push(RegionSheetResponse {
-                        sheet_id: sheet.sheet_id.clone(),
-                        business_id: sheet.business_id.clone(),
-                        status: SheetStatus::Failed,
-                        regions: Vec::new(),
-                        error: Some(region_error),
-                        warnings: Vec::new(),
-                    });
-                    continue;
-                }
-            };
-            if bytes.len() > self.options.max_source_image_bytes_in_memory {
-                sheets.push(RegionSheetResponse {
-                    sheet_id: sheet.sheet_id.clone(),
-                    business_id: sheet.business_id.clone(),
-                    status: SheetStatus::Failed,
-                    regions: Vec::new(),
-                    error: Some(RegionError::new(
-                        "source_image_too_large",
-                        format!(
-                            "source image is {} bytes, limit is {}",
-                            bytes.len(),
-                            self.options.max_source_image_bytes_in_memory
-                        ),
-                    )),
-                    warnings: Vec::new(),
-                });
-                continue;
-            }
-            let Some(next_batch_bytes) = batch_bytes_in_memory.checked_add(bytes.len()) else {
-                sheets.push(RegionSheetResponse {
-                    sheet_id: sheet.sheet_id.clone(),
-                    business_id: sheet.business_id.clone(),
-                    status: SheetStatus::Failed,
-                    regions: Vec::new(),
-                    error: Some(RegionError::new(
-                        "batch_image_bytes_too_large",
-                        "batch source image byte accounting overflowed",
-                    )),
-                    warnings: Vec::new(),
-                });
-                continue;
-            };
-            if next_batch_bytes > self.options.max_batch_bytes_in_memory {
-                sheets.push(RegionSheetResponse {
-                    sheet_id: sheet.sheet_id.clone(),
-                    business_id: sheet.business_id.clone(),
-                    status: SheetStatus::Failed,
-                    regions: Vec::new(),
-                    error: Some(RegionError::new(
-                        "batch_image_bytes_too_large",
-                        format!(
-                            "batch source images total {next_batch_bytes} bytes, limit is {}",
-                            self.options.max_batch_bytes_in_memory
-                        ),
-                    )),
-                    warnings: Vec::new(),
-                });
-                continue;
-            }
-            batch_bytes_in_memory = next_batch_bytes;
-
-            let image = match decode_source_image(&bytes, self.options.pdf_render) {
-                Ok(decoded) => decoded.image,
-                Err(error) => {
-                    sheets.push(RegionSheetResponse {
-                        sheet_id: sheet.sheet_id.clone(),
-                        business_id: sheet.business_id.clone(),
-                        status: SheetStatus::Failed,
-                        regions: Vec::new(),
-                        error: Some(RegionError::new("image_decode_failed", error.to_string())),
-                        warnings: Vec::new(),
-                    });
-                    continue;
-                }
-            };
-
-            let mut regions = Vec::with_capacity(sheet.regions.len());
-            for region in &sheet.regions {
-                regions.push(
-                    self.recognize_region(&request, &sheet.sheet_id, region, &image)
-                        .await,
-                );
-            }
-            let status = sheet_status(&regions);
-            sheets.push(RegionSheetResponse {
-                sheet_id: sheet.sheet_id.clone(),
-                business_id: sheet.business_id.clone(),
-                status,
-                regions,
-                error: None,
-                warnings: Vec::new(),
-            });
+        let request = std::sync::Arc::new(request);
+        let batch_bytes_in_memory = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let sheet_concurrency = self.options.max_concurrent_sheets.max(1);
+        let sheet_permits = std::sync::Arc::new(Semaphore::new(sheet_concurrency));
+        let mut tasks = Vec::with_capacity(request.sheets.len());
+        for (index, sheet) in request.sheets.iter().cloned().enumerate() {
+            let service = self.clone();
+            let request = request.clone();
+            let sheet_permits = sheet_permits.clone();
+            let batch_bytes_in_memory = batch_bytes_in_memory.clone();
+            tasks.push(tokio::spawn(async move {
+                let _permit = sheet_permits
+                    .acquire_owned()
+                    .await
+                    .expect("sheet semaphore should not be closed");
+                let response = service
+                    .download_and_recognize_sheet(&request, sheet, batch_bytes_in_memory)
+                    .await;
+                (index, response)
+            }));
         }
+
+        let mut indexed_sheets = Vec::with_capacity(tasks.len());
+        for task in tasks {
+            indexed_sheets.push(task.await.map_err(|error| {
+                FusionError::invalid_input(format!("sheet task failed: {error}"))
+            })?);
+        }
+        indexed_sheets.sort_by_key(|(index, _)| *index);
+        let sheets = indexed_sheets
+            .into_iter()
+            .map(|(_, sheet)| sheet)
+            .collect::<Vec<_>>();
 
         let status = batch_status(&sheets);
         Ok(RegionBatchResponse {
-            request_id: request.request_id,
-            template_id: request.template_id,
+            request_id: request.request_id.clone(),
+            template_id: request.template_id.clone(),
             status,
             sheets,
             warnings: Vec::new(),
         })
+    }
+
+    async fn download_and_recognize_sheet(
+        &self,
+        request: &RegionBatchRequest,
+        sheet: RegionBatchSheet,
+        batch_bytes_in_memory: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    ) -> RegionSheetResponse {
+        let bytes = match self.store.get_object_bytes(&sheet.oss_key).await {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                let region_error = if error.starts_with(SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX) {
+                    RegionError::new(
+                        "source_image_too_large",
+                        error
+                            .trim_start_matches(SOURCE_IMAGE_TOO_LARGE_STORE_ERROR_PREFIX)
+                            .trim()
+                            .to_string(),
+                    )
+                } else {
+                    RegionError::new(
+                        "image_read_failed",
+                        format!("source image could not be read: {error}"),
+                    )
+                };
+                return RegionSheetResponse {
+                    sheet_id: sheet.sheet_id,
+                    business_id: sheet.business_id,
+                    status: SheetStatus::Failed,
+                    regions: Vec::new(),
+                    error: Some(region_error),
+                    warnings: Vec::new(),
+                };
+            }
+        };
+
+        if bytes.len() > self.options.max_source_image_bytes_in_memory {
+            return RegionSheetResponse {
+                sheet_id: sheet.sheet_id,
+                business_id: sheet.business_id,
+                status: SheetStatus::Failed,
+                regions: Vec::new(),
+                error: Some(RegionError::new(
+                    "source_image_too_large",
+                    format!(
+                        "source image is {} bytes, limit is {}",
+                        bytes.len(),
+                        self.options.max_source_image_bytes_in_memory
+                    ),
+                )),
+                warnings: Vec::new(),
+            };
+        }
+
+        if let Err(error) = self.reserve_batch_bytes(&batch_bytes_in_memory, bytes.len()) {
+            return RegionSheetResponse {
+                sheet_id: sheet.sheet_id,
+                business_id: sheet.business_id,
+                status: SheetStatus::Failed,
+                regions: Vec::new(),
+                error: Some(error),
+                warnings: Vec::new(),
+            };
+        }
+
+        self.recognize_sheet(request, sheet, bytes).await
+    }
+
+    fn reserve_batch_bytes(
+        &self,
+        batch_bytes_in_memory: &std::sync::atomic::AtomicUsize,
+        bytes_len: usize,
+    ) -> Result<(), RegionError> {
+        loop {
+            let previous_batch_bytes =
+                batch_bytes_in_memory.load(std::sync::atomic::Ordering::Acquire);
+            let Some(next_batch_bytes) = previous_batch_bytes.checked_add(bytes_len) else {
+                return Err(RegionError::new(
+                    "batch_image_bytes_too_large",
+                    "batch source image byte accounting overflowed",
+                ));
+            };
+            if next_batch_bytes > self.options.max_batch_bytes_in_memory {
+                return Err(RegionError::new(
+                    "batch_image_bytes_too_large",
+                    format!(
+                        "batch source images total {next_batch_bytes} bytes, limit is {}",
+                        self.options.max_batch_bytes_in_memory
+                    ),
+                ));
+            }
+            if batch_bytes_in_memory
+                .compare_exchange(
+                    previous_batch_bytes,
+                    next_batch_bytes,
+                    std::sync::atomic::Ordering::AcqRel,
+                    std::sync::atomic::Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                return Ok(());
+            }
+        }
+    }
+
+    async fn recognize_sheet(
+        &self,
+        request: &RegionBatchRequest,
+        sheet: RegionBatchSheet,
+        bytes: Vec<u8>,
+    ) -> RegionSheetResponse {
+        let image = match decode_source_image(&bytes, self.options.pdf_render) {
+            Ok(decoded) => decoded.image,
+            Err(error) => {
+                return RegionSheetResponse {
+                    sheet_id: sheet.sheet_id.clone(),
+                    business_id: sheet.business_id.clone(),
+                    status: SheetStatus::Failed,
+                    regions: Vec::new(),
+                    error: Some(RegionError::new("image_decode_failed", error.to_string())),
+                    warnings: Vec::new(),
+                };
+            }
+        };
+
+        let image = std::sync::Arc::new(image);
+        let region_concurrency = self.options.max_concurrent_regions_per_sheet.max(1);
+        let region_permits = std::sync::Arc::new(Semaphore::new(region_concurrency));
+        let mut tasks = Vec::with_capacity(sheet.regions.len());
+        for (index, region) in sheet.regions.iter().cloned().enumerate() {
+            let service = self.clone();
+            let request = request.clone();
+            let sheet_id = sheet.sheet_id.clone();
+            let image = image.clone();
+            let region_permits = region_permits.clone();
+            tasks.push(tokio::spawn(async move {
+                let _permit = region_permits
+                    .acquire_owned()
+                    .await
+                    .expect("region semaphore should not be closed");
+                let result = service
+                    .recognize_region(&request, &sheet_id, &region, &image)
+                    .await;
+                (index, result)
+            }));
+        }
+
+        let mut indexed_regions = Vec::with_capacity(tasks.len());
+        for task in tasks {
+            match task.await {
+                Ok(indexed) => indexed_regions.push(indexed),
+                Err(error) => indexed_regions.push((
+                    usize::MAX,
+                    RegionRecognitionResult {
+                        region_id: "unknown".to_string(),
+                        region_type: "unknown".to_string(),
+                        method: RegionMethod::Ocr,
+                        status: RegionStatus::Failed,
+                        rule_source: None,
+                        archive: None,
+                        ocr: None,
+                        omr: None,
+                        error: Some(RegionError::new("region_task_failed", error.to_string())),
+                        warnings: Vec::new(),
+                    },
+                )),
+            }
+        }
+        indexed_regions.sort_by_key(|(index, _)| *index);
+        let regions = indexed_regions
+            .into_iter()
+            .map(|(_, region)| region)
+            .collect::<Vec<_>>();
+        let status = sheet_status(&regions);
+        RegionSheetResponse {
+            sheet_id: sheet.sheet_id,
+            business_id: sheet.business_id,
+            status,
+            regions,
+            error: None,
+            warnings: Vec::new(),
+        }
     }
 
     async fn recognize_region(

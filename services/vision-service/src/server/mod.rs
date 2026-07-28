@@ -543,6 +543,7 @@ fn region_recognition_options_from_config(
         max_source_image_bytes_in_memory: config.max_source_image_bytes_in_memory,
         max_batch_bytes_in_memory: config.max_batch_bytes_in_memory,
         max_concurrent_sheets: config.max_concurrent_sheets,
+        max_concurrent_regions_per_sheet: config.max_concurrent_regions_per_sheet,
         allow_request_rules: config.allow_request_rules,
         prefer_request_rules: config.prefer_request_rules,
         pdf_render: PdfRenderOptions {

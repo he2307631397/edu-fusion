@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use async_trait::async_trait;
 use axum::body::Body;
@@ -8,6 +9,7 @@ use axum::http::{header, Request, StatusCode};
 use image::{ImageBuffer, Luma};
 use omr_engine::pdf_render::PdfRenderOptions;
 use serde_json::Value;
+use tokio::sync::Barrier;
 use tower::ServiceExt;
 use vision_service::config::ServiceConfig;
 use vision_service::region_api::{
@@ -603,6 +605,111 @@ async fn recognize_regions_route_reports_pdf_decode_error_at_sheet_level() {
     );
 }
 
+#[tokio::test]
+async fn region_recognition_processes_sheets_concurrently_up_to_configured_limit() {
+    let store = BarrierGetStore {
+        image: gray_png(3, 2, &[1, 2, 3, 4, 5, 6]),
+        barrier: Arc::new(Barrier::new(2)),
+    };
+    let service = RegionRecognitionService::new(
+        store,
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            max_concurrent_sheets: 2,
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+    request["sheets"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "sheet_id": "sheet-002",
+            "business_id": "biz-002",
+            "oss_key": "sheets/sheet-002.png",
+            "regions": [{
+                "region_id": "answer-2",
+                "region_type": "answer_text",
+                "method": "ocr",
+                "region": { "x": 0.0, "y": 0.0, "width": 2.0, "height": 1.0 }
+            }]
+        }));
+    let request: RegionBatchRequest = serde_json::from_value(request).unwrap();
+
+    let response = tokio::time::timeout(Duration::from_millis(200), service.recognize(request))
+        .await
+        .expect("sheet processing should not stall on a per-sheet barrier")
+        .unwrap();
+
+    assert_eq!(response.sheets.len(), 2);
+    assert!(response
+        .sheets
+        .iter()
+        .all(|sheet| sheet.status.as_str() == "succeeded"));
+}
+
+#[tokio::test]
+async fn region_recognition_processes_regions_within_a_sheet_concurrently() {
+    let store =
+        FakeRegionStore::with_image("sheets/sheet-001.png", gray_png(3, 2, &[1, 2, 3, 4, 5, 6]));
+    let service = RegionRecognitionService::new(
+        store.clone(),
+        RegionRuleRegistry::empty(),
+        BarrierOcr {
+            barrier: Arc::new(Barrier::new(2)),
+        },
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    }));
+    request["sheets"][0]["regions"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "region_id": "answer-2",
+            "region_type": "answer_text",
+            "method": "ocr",
+            "region": { "x": 0.0, "y": 1.0, "width": 2.0, "height": 1.0 }
+        }));
+    let request: RegionBatchRequest = serde_json::from_value(request).unwrap();
+
+    let response = tokio::time::timeout(Duration::from_millis(200), service.recognize(request))
+        .await
+        .expect("region processing should not stall on a per-region OCR barrier")
+        .unwrap();
+
+    assert_eq!(response.sheets[0].regions.len(), 2);
+    assert_eq!(
+        store.put_keys().len(),
+        2,
+        "crop archives must still be uploaded"
+    );
+}
+
 fn region_request(recognition_rules: Value) -> Value {
     serde_json::json!({
         "request_id": "req-http-001",
@@ -687,6 +794,24 @@ impl RegionObjectStore for FakeRegionStore {
 }
 
 #[derive(Clone)]
+struct BarrierGetStore {
+    image: Vec<u8>,
+    barrier: Arc<Barrier>,
+}
+
+#[async_trait]
+impl RegionObjectStore for BarrierGetStore {
+    async fn get_object_bytes(&self, _key: &str) -> Result<Vec<u8>, String> {
+        self.barrier.wait().await;
+        Ok(self.image.clone())
+    }
+
+    async fn put_object(&self, _key: &str, _bytes: &[u8]) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+#[derive(Clone)]
 struct FakeOcr;
 
 #[async_trait]
@@ -697,6 +822,31 @@ impl RegionOcrRecognizer for FakeOcr {
         _profile: Option<&str>,
         crop: &omr_engine::GrayImageBuffer,
     ) -> Result<OcrRecognitionOutput, String> {
+        Ok(OcrRecognitionOutput {
+            text: format!(
+                "ocr:{region_id}:{}x{}",
+                crop.size().width,
+                crop.size().height
+            ),
+            confidence: 0.9,
+        })
+    }
+}
+
+#[derive(Clone)]
+struct BarrierOcr {
+    barrier: Arc<Barrier>,
+}
+
+#[async_trait]
+impl RegionOcrRecognizer for BarrierOcr {
+    async fn recognize_ocr(
+        &self,
+        region_id: &str,
+        _profile: Option<&str>,
+        crop: &omr_engine::GrayImageBuffer,
+    ) -> Result<OcrRecognitionOutput, String> {
+        self.barrier.wait().await;
         Ok(OcrRecognitionOutput {
             text: format!(
                 "ocr:{region_id}:{}x{}",

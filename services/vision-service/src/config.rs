@@ -40,6 +40,7 @@ pub struct RegionRecognitionConfig {
     pub max_source_image_bytes_in_memory: usize,
     pub max_batch_bytes_in_memory: usize,
     pub max_concurrent_sheets: usize,
+    pub max_concurrent_regions_per_sheet: usize,
     pub temp_dir: PathBuf,
     pub archive_prefix: String,
     pub rule_registry_path: Option<PathBuf>,
@@ -233,6 +234,12 @@ impl ServiceConfig {
             if self.region_recognition.max_concurrent_sheets == 0 {
                 return Err(ConfigError::Validation(
                     "region_recognition.max_concurrent_sheets must be greater than zero"
+                        .to_string(),
+                ));
+            }
+            if self.region_recognition.max_concurrent_regions_per_sheet == 0 {
+                return Err(ConfigError::Validation(
+                    "region_recognition.max_concurrent_regions_per_sheet must be greater than zero"
                         .to_string(),
                 ));
             }
@@ -667,6 +674,7 @@ impl Default for RegionRecognitionConfig {
             max_source_image_bytes_in_memory: 10 * 1024 * 1024,
             max_batch_bytes_in_memory: 64 * 1024 * 1024,
             max_concurrent_sheets: 4,
+            max_concurrent_regions_per_sheet: 8,
             temp_dir: std::env::temp_dir()
                 .join("edufusion")
                 .join("vision-service")
@@ -794,6 +802,7 @@ struct FileRegionRecognitionConfig {
     max_source_image_bytes_in_memory: Option<usize>,
     max_batch_bytes_in_memory: Option<usize>,
     max_concurrent_sheets: Option<usize>,
+    max_concurrent_regions_per_sheet: Option<usize>,
     temp_dir: Option<PathBuf>,
     archive_prefix: Option<String>,
     rule_registry_path: Option<PathBuf>,
@@ -825,6 +834,9 @@ impl FileRegionRecognitionConfig {
         }
         if let Some(value) = self.max_concurrent_sheets {
             config.max_concurrent_sheets = value;
+        }
+        if let Some(value) = self.max_concurrent_regions_per_sheet {
+            config.max_concurrent_regions_per_sheet = value;
         }
         if let Some(value) = self.temp_dir {
             config.temp_dir = value;

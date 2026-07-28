@@ -24,6 +24,7 @@ max_regions_per_sheet = 100
 max_source_image_bytes_in_memory = 10485760
 max_batch_bytes_in_memory = 104857600
 max_concurrent_sheets = 4
+max_concurrent_regions_per_sheet = 8
 temp_dir = "/tmp/edufusion/vision-service/regions"
 archive_prefix = "vision/region-archive"
 rule_registry_path = "services/vision-service/config/region-rules.example.json"

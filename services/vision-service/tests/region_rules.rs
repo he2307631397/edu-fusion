@@ -16,6 +16,7 @@ fn service_config_parses_region_recognition_defaults_and_overrides() {
         max_source_image_bytes_in_memory = 1048576
         max_batch_bytes_in_memory = 8388608
         max_concurrent_sheets = 2
+        max_concurrent_regions_per_sheet = 3
         temp_dir = "/tmp/edufusion-test/regions"
         archive_prefix = "vision/region-archive/"
         rule_registry_path = "/etc/edufusion/region-rules.toml"
@@ -41,6 +42,10 @@ fn service_config_parses_region_recognition_defaults_and_overrides() {
         8_388_608
     );
     assert_eq!(config.region_recognition.max_concurrent_sheets, 2);
+    assert_eq!(
+        config.region_recognition.max_concurrent_regions_per_sheet,
+        3
+    );
     assert_eq!(
         config.region_recognition.rule_registry_path.as_deref(),
         Some(std::path::Path::new("/etc/edufusion/region-rules.toml"))

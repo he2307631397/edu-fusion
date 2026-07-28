@@ -4,7 +4,7 @@ use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 use vision_service::region_api::{
-    OmrLayoutRule, OmrOrientation, RegionBatchLimits, RegionBatchRegion, RegionBatchRequest,
+    OmrDirection, OmrLayoutRule, RegionBatchLimits, RegionBatchRegion, RegionBatchRequest,
     RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
 };
 use vision_service::region_image::encode_gray_png_bytes;
@@ -61,6 +61,10 @@ async fn orchestrates_batch_crops_archives_rules_and_partial_failures() {
             },
             allow_request_rules: true,
             prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
             ..RegionRecognitionOptions::default()
         },
     );
@@ -469,10 +473,10 @@ impl RegionOmrRecognizer for FakeOmrRecognizer {
         layout: &OmrLayoutRule,
         crop: &GrayImageBuffer,
     ) -> Result<OmrRecognitionOutput, String> {
-        assert_eq!(layout.orientation, OmrOrientation::Horizontal);
+        assert_eq!(layout.field_blocks[0].direction, OmrDirection::Horizontal);
         assert_eq!(crop.size().width, 2);
         Ok(OmrRecognitionOutput {
-            answers: vec![layout.options[0].clone()],
+            answers: vec![layout.field_blocks[0].bubble_values[0].clone()],
             confidence: 0.88,
         })
     }

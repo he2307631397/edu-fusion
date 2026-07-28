@@ -11,13 +11,19 @@ fn canonical_request_json() -> serde_json::Value {
             "choice_block_1_20": {
                 "method": "omr",
                 "layout": {
-                    "question_count": 20,
-                    "options": ["A", "B", "C", "D"],
-                    "orientation": "vertical",
-                    "multi_select": false,
-                    "question_order": "top_to_bottom",
-                    "option_order": "left_to_right",
-                    "threshold_policy": "auto"
+                    "pageDimensions": { "width": 595.28, "height": 841.89 },
+                    "bubbleDimensions": { "width": 12.0, "height": 12.0 },
+                    "fieldBlocks": [{
+                        "method": "omr",
+                        "fieldType": "single_choice",
+                        "fieldLabels": ["q1"],
+                        "bubbleValues": ["A", "B", "C", "D"],
+                        "origin": { "x": 24.0, "y": 18.0 },
+                        "bubblesGap": { "x": 36.0, "y": 0.0 },
+                        "labelsGap": { "x": 0.0, "y": 0.0 },
+                        "direction": "horizontal"
+                    }],
+                    "outputColumns": ["q1"]
                 }
             }
         },

@@ -1,4 +1,4 @@
-use crate::region_api::{OmrLayoutRule, OmrOrientation};
+use crate::region_api::{OmrDirection, OmrFieldBlock, OmrLayoutRule};
 use crate::region_recognition::{
     OcrRecognitionOutput, OmrRecognitionOutput, RegionOcrRecognizer, RegionOmrRecognizer,
 };
@@ -113,17 +113,9 @@ impl RegionOmrRecognizer for PixelOmrRecognizer {
         layout: &OmrLayoutRule,
         crop: &GrayImageBuffer,
     ) -> Result<OmrRecognitionOutput, String> {
-        if layout.options.is_empty() {
-            return Err("OMR layout must contain at least one option".to_string());
-        }
-        if layout.question_count != 1 {
-            return Err(
-                "Pixel OMR recognizer currently supports one question per cropped region"
-                    .to_string(),
-            );
-        }
+        let block = single_supported_block(layout)?;
 
-        let bands = option_bands(layout, crop)?;
+        let bands = option_bands(block, crop)?;
         let means = bands
             .iter()
             .map(|band| mean_gray(crop, *band))
@@ -149,7 +141,7 @@ impl RegionOmrRecognizer for PixelOmrRecognizer {
 
         let confidence = (contrast / 255.0).clamp(0.0, 1.0) as f32;
         Ok(OmrRecognitionOutput {
-            answers: vec![layout.options[darkest_index].clone()],
+            answers: vec![block.bubble_values[darkest_index].clone()],
             confidence,
         })
     }
@@ -254,16 +246,32 @@ struct PixelBand {
     bottom: u32,
 }
 
-fn option_bands(layout: &OmrLayoutRule, crop: &GrayImageBuffer) -> Result<Vec<PixelBand>, String> {
+fn single_supported_block(layout: &OmrLayoutRule) -> Result<&OmrFieldBlock, String> {
+    if layout.field_blocks.is_empty() {
+        return Err("OMR layout must contain at least one fieldBlock".to_string());
+    }
+    if layout.field_blocks.len() != 1 || layout.field_blocks[0].field_labels.len() != 1 {
+        return Err(
+            "Pixel OMR recognizer currently supports one question per cropped region".to_string(),
+        );
+    }
+    let block = &layout.field_blocks[0];
+    if block.bubble_values.is_empty() {
+        return Err("OMR fieldBlock must contain at least one bubbleValue".to_string());
+    }
+    Ok(block)
+}
+
+fn option_bands(block: &OmrFieldBlock, crop: &GrayImageBuffer) -> Result<Vec<PixelBand>, String> {
     let size = crop.size();
-    let option_count = layout.options.len() as u32;
+    let option_count = block.bubble_values.len() as u32;
     if size.width == 0 || size.height == 0 {
         return Err("OMR crop must not be empty".to_string());
     }
 
-    let mut bands = Vec::with_capacity(layout.options.len());
-    match layout.orientation {
-        OmrOrientation::Horizontal => {
+    let mut bands = Vec::with_capacity(block.bubble_values.len());
+    match block.direction {
+        OmrDirection::Horizontal => {
             if size.width < option_count {
                 return Err("OMR crop is too narrow for configured options".to_string());
             }
@@ -278,7 +286,7 @@ fn option_bands(layout: &OmrLayoutRule, crop: &GrayImageBuffer) -> Result<Vec<Pi
                 });
             }
         }
-        OmrOrientation::Vertical => {
+        OmrDirection::Vertical => {
             if size.height < option_count {
                 return Err("OMR crop is too short for configured options".to_string());
             }
@@ -330,7 +338,7 @@ fn ocr_region_kind(profile: Option<&str>) -> ocr_runtime::OcrRegionKind {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::region_api::{OptionOrder, QuestionOrder, ThresholdPolicy};
+    use crate::region_api::{OmrBubbleDimensions, OmrFieldBlock, OmrFieldType, OmrGap, OmrPoint};
     use fusion_core::{Confidence, FusionResult, ImageSize};
     use ocr_runtime::OcrTextResult;
     use std::time::Duration;
@@ -385,7 +393,10 @@ mod tests {
             .recognize_omr(
                 "choice_1",
                 &OmrLayoutRule {
-                    orientation: OmrOrientation::Vertical,
+                    field_blocks: vec![OmrFieldBlock {
+                        direction: OmrDirection::Vertical,
+                        ..field_block()
+                    }],
                     ..layout()
                 },
                 &crop,
@@ -430,7 +441,7 @@ mod tests {
             .recognize_omr(
                 "choice_1",
                 &OmrLayoutRule {
-                    question_count: 2,
+                    field_blocks: vec![field_block(), field_block_with_label("q2")],
                     ..layout()
                 },
                 &crop,
@@ -563,18 +574,35 @@ mod tests {
 
     fn layout() -> OmrLayoutRule {
         OmrLayoutRule {
-            question_count: 1,
-            options: vec![
+            page_dimensions: None,
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 10.0,
+                height: 10.0,
+            },
+            field_blocks: vec![field_block()],
+            output_columns: vec!["q1".to_string()],
+        }
+    }
+
+    fn field_block() -> OmrFieldBlock {
+        field_block_with_label("q1")
+    }
+
+    fn field_block_with_label(label: &str) -> OmrFieldBlock {
+        OmrFieldBlock {
+            field_type: OmrFieldType::SingleChoice,
+            field_labels: vec![label.to_string()],
+            bubble_values: vec![
                 "A".to_string(),
                 "B".to_string(),
                 "C".to_string(),
                 "D".to_string(),
             ],
-            orientation: OmrOrientation::Horizontal,
-            multi_select: false,
-            question_order: QuestionOrder::LeftToRight,
-            option_order: OptionOrder::LeftToRight,
-            threshold_policy: ThresholdPolicy::Auto,
+            origin: OmrPoint { x: 0.0, y: 0.0 },
+            bubbles_gap: OmrGap { x: 10.0, y: 0.0 },
+            labels_gap: OmrGap { x: 0.0, y: 0.0 },
+            direction: OmrDirection::Horizontal,
+            method: None,
         }
     }
 }

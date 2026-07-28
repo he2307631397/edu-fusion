@@ -6,6 +6,7 @@ use async_trait::async_trait;
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use image::{ImageBuffer, Luma};
+use omr_engine::pdf_render::PdfRenderOptions;
 use serde_json::Value;
 use tower::ServiceExt;
 use vision_service::config::ServiceConfig;
@@ -17,7 +18,6 @@ use vision_service::region_recognition::{
     RegionOmrRecognizer, RegionRecognitionOptions, RegionRecognitionService,
 };
 use vision_service::region_rules::RegionRuleRegistry;
-use omr_engine::pdf_render::PdfRenderOptions;
 use vision_service::server::{
     build_router, build_router_from_config, build_router_with_region_recognition,
     build_router_with_region_recognition_and_readiness, ReadinessState, READYZ_PATH,

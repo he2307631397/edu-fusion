@@ -1,5 +1,6 @@
 use crate::region_api::{
-    OmrLayoutRule, OmrOrientation, OptionOrder, QuestionOrder, RegionMethod, RegionRule,
+    OmrBubbleDimensions, OmrDirection, OmrFieldBlock, OmrFieldType, OmrGap, OmrLayoutRule,
+    OmrOrientation, OmrPoint, OptionOrder, QuestionOrder, RegionMethod, RegionRule,
     ThresholdPolicy,
 };
 use serde::Deserialize;
@@ -142,13 +143,15 @@ impl From<RegistryRule> for RegionRule {
     fn from(value: RegistryRule) -> Self {
         let layout = match value.method {
             RegionMethod::Omr => Some(OmrLayoutRule {
-                question_count: value.question_count.unwrap_or(0) as u32,
-                options: value.options.unwrap_or_default(),
-                orientation: value.orientation.unwrap_or(OmrOrientation::Vertical),
-                multi_select: value.multi_select.unwrap_or(false),
-                question_order: value.question_order.unwrap_or(QuestionOrder::TopToBottom),
-                option_order: value.option_order.unwrap_or(OptionOrder::LeftToRight),
-                threshold_policy: value.threshold_policy.unwrap_or(ThresholdPolicy::Auto),
+                page_dimensions: None,
+                bubble_dimensions: OmrBubbleDimensions {
+                    width: 1.0,
+                    height: 1.0,
+                },
+                field_blocks: legacy_field_blocks(&value),
+                output_columns: (1..=value.question_count.unwrap_or(0))
+                    .map(|number| format!("q{number}"))
+                    .collect(),
             }),
             RegionMethod::Ocr => None,
         };
@@ -159,4 +162,36 @@ impl From<RegistryRule> for RegionRule {
             layout,
         }
     }
+}
+
+fn legacy_field_blocks(value: &RegistryRule) -> Vec<OmrFieldBlock> {
+    let question_count = value.question_count.unwrap_or(0);
+    let _legacy_ordering = (
+        value.question_order,
+        value.option_order,
+        value.threshold_policy,
+    );
+    if question_count == 0 {
+        return Vec::new();
+    }
+
+    vec![OmrFieldBlock {
+        field_type: if value.multi_select.unwrap_or(false) {
+            OmrFieldType::MultipleChoice
+        } else {
+            OmrFieldType::SingleChoice
+        },
+        field_labels: (1..=question_count)
+            .map(|number| format!("q{number}"))
+            .collect(),
+        bubble_values: value.options.clone().unwrap_or_default(),
+        origin: OmrPoint { x: 0.0, y: 0.0 },
+        bubbles_gap: OmrGap { x: 0.0, y: 0.0 },
+        labels_gap: OmrGap { x: 0.0, y: 0.0 },
+        direction: match value.orientation.unwrap_or(OmrOrientation::Vertical) {
+            OmrOrientation::Horizontal => OmrDirection::Horizontal,
+            OmrOrientation::Vertical => OmrDirection::Vertical,
+        },
+        method: None,
+    }]
 }

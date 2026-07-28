@@ -33,7 +33,7 @@ fn region_recognition_pdf_defaults_are_set() {
             .expect("default config");
 
     assert_eq!(config.region_recognition.pdf_page_number, 1);
-    assert_eq!(config.region_recognition.pdf_dpi, 200);
+    assert_eq!(config.region_recognition.pdf_dpi, 300);
 }
 
 #[test]

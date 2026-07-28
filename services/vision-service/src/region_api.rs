@@ -57,13 +57,91 @@ impl RegionRule {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OmrLayoutRule {
-    pub question_count: u32,
-    pub options: Vec<String>,
-    pub orientation: OmrOrientation,
-    pub multi_select: bool,
-    pub question_order: QuestionOrder,
-    pub option_order: OptionOrder,
-    pub threshold_policy: ThresholdPolicy,
+    #[serde(
+        rename = "pageDimensions",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub page_dimensions: Option<OmrPageDimensions>,
+    #[serde(rename = "bubbleDimensions")]
+    pub bubble_dimensions: OmrBubbleDimensions,
+    #[serde(rename = "fieldBlocks")]
+    pub field_blocks: Vec<OmrFieldBlock>,
+    #[serde(
+        rename = "outputColumns",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub output_columns: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OmrPageDimensions {
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OmrBubbleDimensions {
+    pub width: f32,
+    pub height: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OmrFieldBlock {
+    #[serde(rename = "fieldType")]
+    pub field_type: OmrFieldType,
+    #[serde(rename = "fieldLabels")]
+    pub field_labels: Vec<String>,
+    #[serde(rename = "bubbleValues")]
+    pub bubble_values: Vec<String>,
+    pub origin: OmrPoint,
+    #[serde(rename = "bubblesGap")]
+    pub bubbles_gap: OmrGap,
+    #[serde(rename = "labelsGap")]
+    pub labels_gap: OmrGap,
+    pub direction: OmrDirection,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<RegionMethod>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OmrFieldType {
+    SingleChoice,
+    MultipleChoice,
+    DigitBubbles,
+    CustomBubbles,
+}
+
+impl OmrFieldType {
+    pub fn allows_multiple(&self) -> bool {
+        matches!(self, Self::MultipleChoice | Self::CustomBubbles)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OmrPoint {
+    pub x: f32,
+    pub y: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OmrGap {
+    pub x: f32,
+    pub y: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OmrDirection {
+    Horizontal,
+    Vertical,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -287,19 +365,78 @@ fn validate_omr_layout(
     region_type: &str,
     layout: &OmrLayoutRule,
 ) -> Result<(), RegionApiValidationError> {
-    if layout.question_count == 0 {
+    if !is_positive(layout.bubble_dimensions.width) || !is_positive(layout.bubble_dimensions.height)
+    {
         return Err(RegionApiValidationError::new(
             "invalid_omr_layout",
-            format!("OMR rule {region_type} question_count must be greater than zero"),
+            format!("OMR rule {region_type} bubbleDimensions must be positive"),
         ));
     }
-    if layout.options.is_empty() || layout.options.iter().any(|option| option.trim().is_empty()) {
+    if let Some(page_dimensions) = layout.page_dimensions {
+        if !is_positive(page_dimensions.width) || !is_positive(page_dimensions.height) {
+            return Err(RegionApiValidationError::new(
+                "invalid_omr_layout",
+                format!("OMR rule {region_type} pageDimensions must be positive"),
+            ));
+        }
+    }
+    if layout.field_blocks.is_empty() {
         return Err(RegionApiValidationError::new(
             "invalid_omr_layout",
-            format!("OMR rule {region_type} options must be non-empty"),
+            format!("OMR rule {region_type} fieldBlocks must be non-empty"),
         ));
+    }
+    for (index, block) in layout.field_blocks.iter().enumerate() {
+        if block.field_labels.is_empty()
+            || block
+                .field_labels
+                .iter()
+                .any(|label| label.trim().is_empty())
+        {
+            return Err(RegionApiValidationError::new(
+                "invalid_omr_layout",
+                format!(
+                    "OMR rule {region_type} fieldBlocks[{index}].fieldLabels must be non-empty"
+                ),
+            ));
+        }
+        if block.bubble_values.is_empty()
+            || block
+                .bubble_values
+                .iter()
+                .any(|value| value.trim().is_empty())
+        {
+            return Err(RegionApiValidationError::new(
+                "invalid_omr_layout",
+                format!(
+                    "OMR rule {region_type} fieldBlocks[{index}].bubbleValues must be non-empty"
+                ),
+            ));
+        }
+        if !block.origin.x.is_finite()
+            || !block.origin.y.is_finite()
+            || !block.bubbles_gap.x.is_finite()
+            || !block.bubbles_gap.y.is_finite()
+            || !block.labels_gap.x.is_finite()
+            || !block.labels_gap.y.is_finite()
+        {
+            return Err(RegionApiValidationError::new(
+                "invalid_omr_layout",
+                format!("OMR rule {region_type} fieldBlocks[{index}] geometry must be finite"),
+            ));
+        }
+        if matches!(block.method, Some(method) if method != RegionMethod::Omr) {
+            return Err(RegionApiValidationError::new(
+                "rule_method_mismatch",
+                format!("OMR rule {region_type} fieldBlocks[{index}].method must be omr"),
+            ));
+        }
     }
     Ok(())
+}
+
+fn is_positive(value: f32) -> bool {
+    value.is_finite() && value > 0.0
 }
 
 fn require_non_empty(
@@ -314,4 +451,112 @@ fn require_non_empty(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn omr_rule_accepts_omrchecker_style_layout() {
+        let request: RegionBatchRequest = serde_json::from_value(serde_json::json!({
+            "request_id": "req-omr-layout",
+            "template_id": "template-omr-layout",
+            "recognition_rules": {
+                "objective_bubble": {
+                    "method": "omr",
+                    "layout": {
+                        "pageDimensions": { "width": 595.28, "height": 841.89 },
+                        "bubbleDimensions": { "width": 12.0, "height": 12.0 },
+                        "fieldBlocks": [{
+                            "fieldType": "single_choice",
+                            "fieldLabels": ["q1"],
+                            "bubbleValues": ["A", "B", "C", "D"],
+                            "origin": { "x": 24.0, "y": 18.0 },
+                            "bubblesGap": { "x": 36.0, "y": 0.0 },
+                            "labelsGap": { "x": 0.0, "y": 0.0 },
+                            "direction": "horizontal"
+                        }],
+                        "outputColumns": ["q1"]
+                    }
+                }
+            },
+            "sheets": [{
+                "sheet_id": "sheet-001",
+                "oss_key": "sheets/sheet-001.pdf",
+                "regions": [{
+                    "region_id": "region-q1",
+                    "region_type": "objective_bubble",
+                    "method": "omr",
+                    "region": { "x": 34.0, "y": 327.0, "width": 527.0, "height": 98.0 }
+                }]
+            }]
+        }))
+        .expect("OMRChecker-style layout should deserialize");
+
+        validate_region_batch_request(&request, RegionBatchLimits::default())
+            .expect("OMRChecker-style layout should validate");
+    }
+
+    #[test]
+    fn omr_rule_rejects_empty_field_blocks() {
+        let request: RegionBatchRequest = serde_json::from_value(serde_json::json!({
+            "request_id": "req-omr-layout",
+            "template_id": "template-omr-layout",
+            "recognition_rules": {
+                "objective_bubble": {
+                    "method": "omr",
+                    "layout": {
+                        "bubbleDimensions": { "width": 12.0, "height": 12.0 },
+                        "fieldBlocks": [],
+                        "outputColumns": []
+                    }
+                }
+            },
+            "sheets": [{
+                "sheet_id": "sheet-001",
+                "oss_key": "sheets/sheet-001.pdf",
+                "regions": [{
+                    "region_id": "region-q1",
+                    "region_type": "objective_bubble",
+                    "method": "omr",
+                    "region": { "x": 34.0, "y": 327.0, "width": 527.0, "height": 98.0 }
+                }]
+            }]
+        }))
+        .expect("empty fieldBlocks still deserialize");
+
+        let error = validate_region_batch_request(&request, RegionBatchLimits::default())
+            .expect_err("empty fieldBlocks should be invalid");
+
+        assert_eq!(error.code(), "invalid_omr_layout");
+        assert!(error.to_string().contains("fieldBlocks"));
+    }
+
+    #[test]
+    fn region_recognition_example_json_is_valid_omrchecker_style_pt_template() {
+        let request: RegionBatchRequest =
+            serde_json::from_str(include_str!("../examples/region-recognition-request.json"))
+                .expect("example request should parse");
+
+        validate_region_batch_request(&request, RegionBatchLimits::default())
+            .expect("example request should validate");
+
+        let objective_rule = request
+            .recognition_rules
+            .as_ref()
+            .and_then(|rules| rules.get("objective_bubble"))
+            .expect("example includes objective_bubble rule");
+        let layout = objective_rule
+            .layout
+            .as_ref()
+            .expect("objective_bubble is an OMR rule");
+        assert_eq!(layout.bubble_dimensions.width, 12.0);
+        assert_eq!(layout.field_blocks[0].field_labels, vec!["q1".to_string()]);
+        assert_eq!(layout.field_blocks[0].method, Some(RegionMethod::Omr));
+
+        let first_region = &request.sheets[0].regions[0].region;
+        assert_eq!(first_region.x, 34.76);
+        assert_eq!(first_region.y, 99.75);
+    }
 }

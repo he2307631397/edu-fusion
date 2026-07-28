@@ -542,21 +542,35 @@ mod tests {
         validate_region_batch_request(&request, RegionBatchLimits::default())
             .expect("example request should validate");
 
+        assert_eq!(request.template_id, "ASTS-A4-001");
+
         let objective_rule = request
             .recognition_rules
             .as_ref()
-            .and_then(|rules| rules.get("objective_bubble"))
-            .expect("example includes objective_bubble rule");
+            .and_then(|rules| rules.get("single_choice_omr"))
+            .expect("example includes single_choice_omr rule");
         let layout = objective_rule
             .layout
             .as_ref()
             .expect("objective_bubble is an OMR rule");
-        assert_eq!(layout.bubble_dimensions.width, 12.0);
-        assert_eq!(layout.field_blocks[0].field_labels, vec!["q1".to_string()]);
+        assert_eq!(layout.bubble_dimensions.width, 46.88);
+        assert_eq!(
+            layout.field_blocks[0].field_labels,
+            vec![
+                "q1".to_string(),
+                "q2".to_string(),
+                "q3".to_string(),
+                "q4".to_string(),
+                "q5".to_string(),
+            ]
+        );
         assert_eq!(layout.field_blocks[0].method, Some(RegionMethod::Omr));
 
         let first_region = &request.sheets[0].regions[0].region;
         assert_eq!(first_region.x, 34.76);
         assert_eq!(first_region.y, 99.75);
+
+        let single_choice_region = &request.sheets[0].regions[2].region;
+        assert_eq!(single_choice_region.height, 77.23);
     }
 }

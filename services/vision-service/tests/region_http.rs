@@ -45,9 +45,34 @@ async fn recognize_regions_route_returns_batch_response_from_injected_service() 
             ..RegionRecognitionOptions::default()
         },
     );
-    let request = region_request(serde_json::json!({
-        "answer_text": { "method": "ocr", "ocr_profile": "default" }
+    let mut request = region_request(serde_json::json!({
+        "answer_text": { "method": "ocr", "ocr_profile": "default" },
+        "choice_a": {
+            "method": "omr",
+            "layout": {
+                "bubbleDimensions": { "width": 1.0, "height": 1.0 },
+                "fieldBlocks": [{
+                    "fieldType": "single_choice",
+                    "fieldLabels": ["q1"],
+                    "bubbleValues": ["A", "B", "C", "D"],
+                    "origin": { "x": 0.0, "y": 0.0 },
+                    "bubblesGap": { "x": 1.0, "y": 0.0 },
+                    "labelsGap": { "x": 0.0, "y": 0.0 },
+                    "direction": "horizontal"
+                }],
+                "outputColumns": ["q1"]
+            }
+        }
     }));
+    request["sheets"][0]["regions"]
+        .as_array_mut()
+        .unwrap()
+        .push(serde_json::json!({
+            "region_id": "choice-a",
+            "region_type": "choice_a",
+            "method": "omr",
+            "region": { "x": 2.0, "y": 0.0, "width": 1.0, "height": 1.0 }
+        }));
 
     let response = build_router_with_region_recognition(service)
         .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
@@ -71,9 +96,17 @@ async fn recognize_regions_route_returns_batch_response_from_injected_service() 
         json["sheets"][0]["regions"][0]["archive"]["oss_key"],
         "archive/req-http-001/template-http-v1/sheet-001/answer-1.png"
     );
+    assert_eq!(json["sheets"][0]["regions"][1]["omr"]["fields"]["q1"], "A");
+    assert_eq!(
+        json["sheets"][0]["regions"][1]["omr"]["answers"],
+        serde_json::json!(["A"])
+    );
     assert_eq!(
         store.put_keys(),
-        vec!["archive/req-http-001/template-http-v1/sheet-001/answer-1.png"]
+        vec![
+            "archive/req-http-001/template-http-v1/sheet-001/answer-1.png",
+            "archive/req-http-001/template-http-v1/sheet-001/choice-a.png"
+        ]
     );
 }
 
@@ -687,8 +720,8 @@ impl RegionOmrRecognizer for FakeOmr {
         _crop: &omr_engine::GrayImageBuffer,
     ) -> Result<OmrRecognitionOutput, String> {
         Ok(OmrRecognitionOutput {
-            answers: Vec::new(),
-            fields: Default::default(),
+            answers: vec!["A".to_string()],
+            fields: BTreeMap::from([("q1".to_string(), "A".to_string())]),
             confidence: 1.0,
         })
     }

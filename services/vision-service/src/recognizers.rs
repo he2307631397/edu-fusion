@@ -2,6 +2,7 @@ use crate::region_api::{OmrDirection, OmrFieldBlock, OmrLayoutRule};
 use crate::region_recognition::{
     OcrRecognitionOutput, OmrRecognitionOutput, RegionOcrRecognizer, RegionOmrRecognizer,
 };
+use answer_sheet_engine::field_range::expand_field_labels;
 use async_trait::async_trait;
 use fusion_core::Region;
 use ocr_runtime::{NoopOcrBackend, OcrBackend, OcrRuntime, OcrTextStatus};
@@ -113,38 +114,11 @@ impl RegionOmrRecognizer for PixelOmrRecognizer {
         layout: &OmrLayoutRule,
         crop: &GrayImageBuffer,
     ) -> Result<OmrRecognitionOutput, String> {
-        let block = single_supported_block(layout)?;
-
-        let bands = option_bands(block, crop)?;
-        let means = bands
-            .iter()
-            .map(|band| mean_gray(crop, *band))
-            .collect::<Result<Vec<_>, _>>()?;
-        let (darkest_index, darkest_mean) = means
-            .iter()
-            .enumerate()
-            .min_by(|(_, left), (_, right)| left.total_cmp(right))
-            .ok_or_else(|| "OMR layout did not produce option bands".to_string())?;
-        let lightest_mean = means
-            .iter()
-            .copied()
-            .max_by(|left, right| left.total_cmp(right))
-            .unwrap_or(*darkest_mean);
-
-        let contrast = lightest_mean - *darkest_mean;
-        if contrast < 16.0 || *darkest_mean > 245.0 {
-            return Ok(OmrRecognitionOutput {
-                answers: Vec::new(),
-                fields: Default::default(),
-                confidence: 0.0,
-            });
-        }
-
-        let confidence = (contrast / 255.0).clamp(0.0, 1.0) as f32;
-        let selected_value = block.bubble_values[darkest_index].clone();
+        let samples = expand_bubble_samples(layout, crop)?;
+        let (fields, answers, confidence) = recognize_fields(layout, &samples);
         Ok(OmrRecognitionOutput {
-            answers: vec![selected_value.clone()],
-            fields: BTreeMap::from([(block.field_labels[0].clone(), selected_value)]),
+            answers,
+            fields,
             confidence,
         })
     }
@@ -241,89 +215,254 @@ fn is_blank_ocr_crop(crop: &GrayImageBuffer) -> bool {
     dark_ratio < 0.001
 }
 
+#[derive(Debug, Clone)]
+struct BubbleSample {
+    field_label: String,
+    field_type: crate::region_api::OmrFieldType,
+    value: String,
+    mean: f32,
+}
+
 #[derive(Clone, Copy)]
-struct PixelBand {
+struct PixelRect {
     left: u32,
     top: u32,
     right: u32,
     bottom: u32,
 }
 
-fn single_supported_block(layout: &OmrLayoutRule) -> Result<&OmrFieldBlock, String> {
+fn expand_bubble_samples(
+    layout: &OmrLayoutRule,
+    crop: &GrayImageBuffer,
+) -> Result<Vec<BubbleSample>, String> {
     if layout.field_blocks.is_empty() {
         return Err("OMR layout must contain at least one fieldBlock".to_string());
     }
-    if layout.field_blocks.len() != 1 || layout.field_blocks[0].field_labels.len() != 1 {
-        return Err(
-            "Pixel OMR recognizer currently supports one question per cropped region".to_string(),
-        );
+
+    let mut samples = Vec::new();
+    for block in &layout.field_blocks {
+        if block.bubble_values.is_empty() {
+            return Err("OMR fieldBlock must contain at least one bubbleValue".to_string());
+        }
+        let labels = expand_field_labels(&block.field_labels)
+            .map_err(|error| format!("invalid OMR fieldLabels: {}", error.message()))?;
+        if labels.is_empty() {
+            return Err("OMR fieldBlock must expand to at least one fieldLabel".to_string());
+        }
+        for (label_index, label) in labels.iter().enumerate() {
+            for (value_index, value) in block.bubble_values.iter().enumerate() {
+                let rect = bubble_rect(layout, block, label_index, value_index, crop)?;
+                let mean = mean_gray(crop, rect)?;
+                samples.push(BubbleSample {
+                    field_label: label.clone(),
+                    field_type: block.field_type.clone(),
+                    value: value.clone(),
+                    mean,
+                });
+            }
+        }
     }
-    let block = &layout.field_blocks[0];
-    if block.bubble_values.is_empty() {
-        return Err("OMR fieldBlock must contain at least one bubbleValue".to_string());
+
+    if samples.is_empty() {
+        return Err("OMR layout did not produce any bubble samples".to_string());
     }
-    Ok(block)
+    Ok(samples)
 }
 
-fn option_bands(block: &OmrFieldBlock, crop: &GrayImageBuffer) -> Result<Vec<PixelBand>, String> {
+fn bubble_rect(
+    layout: &OmrLayoutRule,
+    block: &OmrFieldBlock,
+    label_index: usize,
+    value_index: usize,
+    crop: &GrayImageBuffer,
+) -> Result<PixelRect, String> {
+    let (value_offset_x, value_offset_y) = match block.direction {
+        OmrDirection::Horizontal | OmrDirection::Vertical => (
+            value_index as f32 * block.bubbles_gap.x,
+            value_index as f32 * block.bubbles_gap.y,
+        ),
+    };
+    let left = block.origin.x + label_index as f32 * block.labels_gap.x + value_offset_x;
+    let top = block.origin.y + label_index as f32 * block.labels_gap.y + value_offset_y;
+    let width = layout.bubble_dimensions.width;
+    let height = layout.bubble_dimensions.height;
+
+    if !left.is_finite() || !top.is_finite() || !width.is_finite() || !height.is_finite() {
+        return Err("OMR bubble ROI contains non-finite geometry".to_string());
+    }
+    if width <= 0.0 || height <= 0.0 {
+        return Err("OMR bubbleDimensions must be positive".to_string());
+    }
+
+    let left = left.round() as i64;
+    let top = top.round() as i64;
+    let right = (left as f32 + width).round() as i64;
+    let bottom = (top as f32 + height).round() as i64;
+    if right <= left || bottom <= top {
+        return Err("OMR bubble ROI rounded to zero pixels".to_string());
+    }
+
     let size = crop.size();
-    let option_count = block.bubble_values.len() as u32;
-    if size.width == 0 || size.height == 0 {
-        return Err("OMR crop must not be empty".to_string());
+    if left < 0 || top < 0 || right > size.width as i64 || bottom > size.height as i64 {
+        return Err(format!(
+            "OMR bubble ROI [{left},{top},{right},{bottom}] exceeds crop bounds {}x{}",
+            size.width, size.height
+        ));
     }
 
-    let mut bands = Vec::with_capacity(block.bubble_values.len());
-    match block.direction {
-        OmrDirection::Horizontal => {
-            if size.width < option_count {
-                return Err("OMR crop is too narrow for configured options".to_string());
-            }
-            for index in 0..option_count {
-                let left = index * size.width / option_count;
-                let right = (index + 1) * size.width / option_count;
-                bands.push(PixelBand {
-                    left,
-                    top: 0,
-                    right,
-                    bottom: size.height,
-                });
-            }
-        }
-        OmrDirection::Vertical => {
-            if size.height < option_count {
-                return Err("OMR crop is too short for configured options".to_string());
-            }
-            for index in 0..option_count {
-                let top = index * size.height / option_count;
-                let bottom = (index + 1) * size.height / option_count;
-                bands.push(PixelBand {
-                    left: 0,
-                    top,
-                    right: size.width,
-                    bottom,
-                });
-            }
-        }
-    }
-    Ok(bands)
+    Ok(PixelRect {
+        left: left as u32,
+        top: top as u32,
+        right: right as u32,
+        bottom: bottom as u32,
+    })
 }
 
-fn mean_gray(crop: &GrayImageBuffer, band: PixelBand) -> Result<f32, String> {
+fn mean_gray(crop: &GrayImageBuffer, rect: PixelRect) -> Result<f32, String> {
     let mut total = 0u64;
     let mut count = 0u64;
-    for y in band.top..band.bottom {
-        for x in band.left..band.right {
+    for y in rect.top..rect.bottom {
+        for x in rect.left..rect.right {
             total += u64::from(
                 crop.get(x, y)
-                    .ok_or_else(|| "OMR option band exceeded crop bounds".to_string())?,
+                    .ok_or_else(|| "OMR bubble ROI exceeded crop bounds".to_string())?,
             );
             count += 1;
         }
     }
     if count == 0 {
-        return Err("OMR option band is empty".to_string());
+        return Err("OMR bubble ROI is empty".to_string());
     }
     Ok(total as f32 / count as f32)
+}
+
+const GLOBAL_THRESHOLD_WHITE: f32 = 200.0;
+const MIN_LOCAL_GAP: f32 = 30.0;
+const MIN_GLOBAL_JUMP: f32 = 25.0;
+
+fn recognize_fields(
+    layout: &OmrLayoutRule,
+    samples: &[BubbleSample],
+) -> (BTreeMap<String, String>, Vec<String>, f32) {
+    let global = global_threshold(samples);
+    let mut grouped: BTreeMap<String, Vec<&BubbleSample>> = BTreeMap::new();
+    let mut traversal_order = Vec::<String>::new();
+
+    for sample in samples {
+        if !grouped.contains_key(&sample.field_label) {
+            traversal_order.push(sample.field_label.clone());
+        }
+        grouped
+            .entry(sample.field_label.clone())
+            .or_default()
+            .push(sample);
+    }
+
+    let mut fields = BTreeMap::new();
+    let mut confidences = Vec::new();
+
+    for label in &traversal_order {
+        let field_samples = grouped.get(label).expect("label came from grouped samples");
+        let means: Vec<f32> = field_samples.iter().map(|sample| sample.mean).collect();
+        let darkest = means
+            .iter()
+            .copied()
+            .min_by(|left, right| left.total_cmp(right))
+            .unwrap_or(255.0);
+        let lightest = means
+            .iter()
+            .copied()
+            .max_by(|left, right| left.total_cmp(right))
+            .unwrap_or(darkest);
+        let contrast = lightest - darkest;
+        let confidence = (contrast / 255.0).clamp(0.0, 1.0);
+        let value = if contrast < MIN_LOCAL_GAP {
+            String::new()
+        } else {
+            let threshold = local_threshold(&means, global);
+            let mut marked: Vec<&BubbleSample> = field_samples
+                .iter()
+                .copied()
+                .filter(|sample| sample.mean < threshold)
+                .collect();
+
+            let field_type = &field_samples[0].field_type;
+            if field_type.allows_multiple() {
+                marked
+                    .iter()
+                    .map(|sample| sample.value.as_str())
+                    .collect::<String>()
+            } else if marked.is_empty() {
+                String::new()
+            } else {
+                marked.sort_by(|left, right| left.mean.total_cmp(&right.mean));
+                marked[0].value.clone()
+            }
+        };
+
+        confidences.push(confidence);
+        fields.insert(label.clone(), value);
+    }
+
+    let answers = answers_in_output_order(layout, &fields, &traversal_order);
+    let confidence = if confidences.is_empty() {
+        0.0
+    } else {
+        confidences.iter().sum::<f32>() / confidences.len() as f32
+    };
+
+    (fields, answers, confidence)
+}
+
+fn answers_in_output_order(
+    layout: &OmrLayoutRule,
+    fields: &BTreeMap<String, String>,
+    traversal_order: &[String],
+) -> Vec<String> {
+    let order = if layout.output_columns.is_empty() {
+        traversal_order
+    } else {
+        &layout.output_columns
+    };
+    order
+        .iter()
+        .filter_map(|label| fields.get(label).cloned())
+        .collect()
+}
+
+fn global_threshold(samples: &[BubbleSample]) -> f32 {
+    threshold_from_values(
+        samples.iter().map(|sample| sample.mean).collect(),
+        MIN_GLOBAL_JUMP,
+        GLOBAL_THRESHOLD_WHITE,
+    )
+}
+
+fn local_threshold(values: &[f32], global: f32) -> f32 {
+    threshold_from_values(values.to_vec(), MIN_LOCAL_GAP, global)
+}
+
+fn threshold_from_values(mut values: Vec<f32>, min_jump: f32, fallback: f32) -> f32 {
+    if values.len() < 2 {
+        return fallback;
+    }
+    values.sort_by(|left, right| left.total_cmp(right));
+
+    let mut best_jump = 0.0;
+    let mut best_midpoint = fallback;
+    for window in values.windows(2) {
+        let jump = window[1] - window[0];
+        if jump > best_jump {
+            best_jump = jump;
+            best_midpoint = (window[0] + window[1]) / 2.0;
+        }
+    }
+
+    if best_jump >= min_jump {
+        best_midpoint
+    } else {
+        fallback
+    }
 }
 
 fn ocr_region_kind(profile: Option<&str>) -> ocr_runtime::OcrRegionKind {
@@ -397,6 +536,8 @@ mod tests {
                 "choice_1",
                 &OmrLayoutRule {
                     field_blocks: vec![OmrFieldBlock {
+                        origin: OmrPoint { x: 0.0, y: 0.0 },
+                        bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
                         direction: OmrDirection::Vertical,
                         ..field_block()
                     }],
@@ -426,12 +567,212 @@ mod tests {
             .await
             .unwrap();
 
-        assert!(output.answers.is_empty());
+        assert_eq!(output.fields.get("q1"), Some(&String::new()));
+        assert_eq!(output.answers, vec![String::new()]);
         assert_eq!(output.confidence, 0.0);
     }
 
     #[tokio::test]
-    async fn pixel_omr_rejects_multi_question_crop() {
+    async fn pixel_omr_recognizes_multi_question_horizontal_grid() {
+        let mut crop = white_crop(140, 60);
+        fill_rect(&mut crop, 10, 10, 10, 10, 20); // q1 A
+        fill_rect(&mut crop, 70, 30, 10, 10, 20); // q2 C
+        fill_rect(&mut crop, 100, 50, 10, 10, 20); // q3 D
+
+        let layout = OmrLayoutRule {
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 10.0,
+                height: 10.0,
+            },
+            output_columns: Vec::new(),
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::SingleChoice,
+                field_labels: vec!["q1..3".to_string()],
+                bubble_values: vec![
+                    "A".to_string(),
+                    "B".to_string(),
+                    "C".to_string(),
+                    "D".to_string(),
+                ],
+                origin: OmrPoint { x: 10.0, y: 10.0 },
+                bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
+                labels_gap: OmrGap { x: 0.0, y: 20.0 },
+                direction: OmrDirection::Horizontal,
+                method: None,
+            }],
+            ..layout()
+        };
+
+        let output = PixelOmrRecognizer
+            .recognize_omr("choices", &layout, &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.fields.get("q1"), Some(&"A".to_string()));
+        assert_eq!(output.fields.get("q2"), Some(&"C".to_string()));
+        assert_eq!(output.fields.get("q3"), Some(&"D".to_string()));
+        assert_eq!(
+            output.answers,
+            vec!["A".to_string(), "C".to_string(), "D".to_string()]
+        );
+        assert!(output.confidence > 0.5);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_recognizes_vertical_digit_bubbles() {
+        let mut crop = white_crop(50, 120);
+        fill_rect(&mut crop, 10, 40, 8, 8, 15); // digit1 = 4
+        fill_rect(&mut crop, 30, 90, 8, 8, 15); // digit2 = 9
+
+        let layout = OmrLayoutRule {
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 8.0,
+                height: 8.0,
+            },
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::DigitBubbles,
+                field_labels: vec!["digit1..2".to_string()],
+                bubble_values: (0..=9).map(|value| value.to_string()).collect(),
+                origin: OmrPoint { x: 10.0, y: 0.0 },
+                bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
+                labels_gap: OmrGap { x: 20.0, y: 0.0 },
+                direction: OmrDirection::Vertical,
+                method: None,
+            }],
+            output_columns: vec!["digit1".to_string(), "digit2".to_string()],
+            ..layout()
+        };
+
+        let output = PixelOmrRecognizer
+            .recognize_omr("digits", &layout, &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.fields.get("digit1"), Some(&"4".to_string()));
+        assert_eq!(output.fields.get("digit2"), Some(&"9".to_string()));
+        assert_eq!(output.answers, vec!["4".to_string(), "9".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_concatenates_multiple_choice_values() {
+        let mut crop = white_crop(120, 30);
+        fill_rect(&mut crop, 40, 10, 10, 10, 20); // B
+        fill_rect(&mut crop, 100, 10, 10, 10, 20); // D
+
+        let layout = OmrLayoutRule {
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 10.0,
+                height: 10.0,
+            },
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::MultipleChoice,
+                field_labels: vec!["q1".to_string()],
+                bubble_values: vec![
+                    "A".to_string(),
+                    "B".to_string(),
+                    "C".to_string(),
+                    "D".to_string(),
+                ],
+                origin: OmrPoint { x: 10.0, y: 10.0 },
+                bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
+                labels_gap: OmrGap { x: 0.0, y: 20.0 },
+                direction: OmrDirection::Horizontal,
+                method: None,
+            }],
+            ..layout()
+        };
+
+        let output = PixelOmrRecognizer
+            .recognize_omr("multi", &layout, &crop)
+            .await
+            .unwrap();
+        assert_eq!(output.fields.get("q1"), Some(&"BD".to_string()));
+        assert_eq!(output.answers, vec!["BD".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_answers_follow_output_columns() {
+        let mut crop = white_crop(140, 60);
+        fill_rect(&mut crop, 10, 10, 10, 10, 20); // q1 A
+        fill_rect(&mut crop, 70, 30, 10, 10, 20); // q2 C
+
+        let layout = OmrLayoutRule {
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 10.0,
+                height: 10.0,
+            },
+            output_columns: vec!["q2".to_string(), "q1".to_string()],
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::SingleChoice,
+                field_labels: vec!["q1..2".to_string()],
+                bubble_values: vec![
+                    "A".to_string(),
+                    "B".to_string(),
+                    "C".to_string(),
+                    "D".to_string(),
+                ],
+                origin: OmrPoint { x: 10.0, y: 10.0 },
+                bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
+                labels_gap: OmrGap { x: 0.0, y: 20.0 },
+                direction: OmrDirection::Horizontal,
+                method: None,
+            }],
+            ..layout()
+        };
+
+        let output = PixelOmrRecognizer
+            .recognize_omr("ordered", &layout, &crop)
+            .await
+            .unwrap();
+        assert_eq!(output.answers, vec!["C".to_string(), "A".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_returns_empty_field_for_blank_marks() {
+        let crop = white_crop(120, 30);
+        let output = PixelOmrRecognizer
+            .recognize_omr("blank", &layout(), &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.fields.get("q1"), Some(&String::new()));
+        assert_eq!(output.answers, vec![String::new()]);
+        assert!(output.confidence <= 0.05);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_returns_empty_field_for_low_contrast_gray_blank() {
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 120,
+                height: 30,
+            },
+            vec![180; 120 * 30],
+        )
+        .unwrap();
+        let output = PixelOmrRecognizer
+            .recognize_omr("gray_blank", &layout(), &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.fields.get("q1"), Some(&String::new()));
+        assert_eq!(output.answers, vec![String::new()]);
+        assert_eq!(output.confidence, 0.0);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_rejects_bubble_roi_outside_crop() {
+        let crop = white_crop(20, 20);
+        let error = PixelOmrRecognizer
+            .recognize_omr("bad", &layout(), &crop)
+            .await
+            .expect_err("ROI should exceed crop bounds");
+
+        assert!(error.contains("exceeds crop bounds"), "{error}");
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_recognizes_multiple_field_blocks() {
         let crop = GrayImageBuffer::new(
             ImageSize {
                 width: 40,
@@ -440,7 +781,7 @@ mod tests {
             vec![240; 400],
         )
         .unwrap();
-        let error = PixelOmrRecognizer
+        let output = PixelOmrRecognizer
             .recognize_omr(
                 "choice_1",
                 &OmrLayoutRule {
@@ -450,9 +791,10 @@ mod tests {
                 &crop,
             )
             .await
-            .expect_err("multi-question crop is not supported yet");
+            .unwrap();
 
-        assert!(error.contains("one question"));
+        assert_eq!(output.fields.get("q1"), Some(&String::new()));
+        assert_eq!(output.fields.get("q2"), Some(&String::new()));
     }
 
     #[tokio::test]
@@ -606,6 +948,29 @@ mod tests {
             labels_gap: OmrGap { x: 0.0, y: 0.0 },
             direction: OmrDirection::Horizontal,
             method: None,
+        }
+    }
+
+    fn white_crop(width: u32, height: u32) -> GrayImageBuffer {
+        GrayImageBuffer::new(
+            ImageSize { width, height },
+            vec![245; (width * height) as usize],
+        )
+        .unwrap()
+    }
+
+    fn fill_rect(
+        crop: &mut GrayImageBuffer,
+        left: u32,
+        top: u32,
+        width: u32,
+        height: u32,
+        value: u8,
+    ) {
+        for y in top..top + height {
+            for x in left..left + width {
+                crop.set(x, y, value).expect("test fill stays in bounds");
+            }
         }
     }
 }

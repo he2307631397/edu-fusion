@@ -4782,6 +4782,7 @@ checksum = "8d5208a9710a6ca1c2da0d64289a5dcca13deb05afdedf651f4e11bcd9fc53eb"
 name = "vision-service"
 version = "0.1.0"
 dependencies = [
+ "answer-sheet-engine",
  "async-trait",
  "axum",
  "cos-rust-sdk",

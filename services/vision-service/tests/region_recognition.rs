@@ -157,10 +157,9 @@ async fn orchestrates_batch_crops_archives_rules_and_partial_failures() {
     let omr_region = &first.regions[1];
     assert_eq!(omr_region.region_id, "choice_a");
     assert_eq!(omr_region.rule_source.as_deref(), Some("registry"));
-    assert_eq!(
-        omr_region.omr.as_ref().unwrap().answers,
-        vec!["A".to_string()]
-    );
+    let omr = omr_region.omr.as_ref().expect("omr output is present");
+    assert_eq!(omr.fields.get("q1"), Some(&"A".to_string()));
+    assert_eq!(omr.answers, vec!["A".to_string()]);
 
     let missing_rule = &first.regions[2];
     assert_eq!(missing_rule.status.as_str(), "failed");
@@ -475,9 +474,10 @@ impl RegionOmrRecognizer for FakeOmrRecognizer {
     ) -> Result<OmrRecognitionOutput, String> {
         assert_eq!(layout.field_blocks[0].direction, OmrDirection::Horizontal);
         assert_eq!(crop.size().width, 2);
+        let value = layout.field_blocks[0].bubble_values[0].clone();
         Ok(OmrRecognitionOutput {
-            answers: vec![layout.field_blocks[0].bubble_values[0].clone()],
-            fields: Default::default(),
+            answers: vec![value.clone()],
+            fields: BTreeMap::from([("q1".to_string(), value)]),
             confidence: 0.88,
         })
     }

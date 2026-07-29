@@ -131,10 +131,11 @@ fn docs_cover_cloud_franken_docker_compose_deployment() {
         "Cloud server Franken OCR deployment",
         "franken_ocr",
         "asupersync",
-        "/var/lib/edufusion/models/ocr",
-        "EDUFUSION_OCR_MODEL_DIR=/var/lib/edufusion/models/ocr",
-        "docker compose config",
-        "docker compose up --build -d",
+        "/opt/edufusion/vision-service",
+        "EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr",
+        "~/.cache/franken_ocr/models",
+        "docker compose -f docker-compose.prod.yml config",
+        "docker compose -f docker-compose.prod.yml up -d",
         "curl --noproxy '*' -sS http://127.0.0.1:3000/healthz",
         "target/",
     ] {
@@ -181,8 +182,9 @@ fn prod_compose_uses_prebuilt_image_without_building_on_server() {
         "image: ${EDUFUSION_VISION_SERVICE_IMAGE:?set EDUFUSION_VISION_SERVICE_IMAGE}",
         "ports:",
         "3000:3000",
+        "${EDUFUSION_VISION_CONFIG_FILE:-./config/vision-service.prod.toml}:/etc/edufusion/vision-service.toml:ro",
         "/models/ocr:ro",
-        "vision-service-tmp:/tmp/edufusion/vision-service",
+        "${EDUFUSION_VISION_TMP_DIR:-./data/tmp}:/tmp/edufusion/vision-service",
     ] {
         assert!(compose.contains(required), "prod compose must mention {required}");
     }
@@ -206,6 +208,9 @@ fn docs_cover_local_build_push_and_server_pull_flow() {
         "docker-compose.prod.yml",
         "docker compose -f docker-compose.prod.yml pull",
         "EDUFUSION_VISION_SERVICE_IMAGE=",
+        "dcm4chee/edufusion",
+        "EDUFUSION_VISION_CONFIG_FILE=",
+        "EDUFUSION_VISION_TMP_DIR=",
     ] {
         assert!(docs.contains(required), "docs must mention {required}");
     }

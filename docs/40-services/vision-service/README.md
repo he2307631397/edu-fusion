@@ -232,7 +232,7 @@ The Compose baseline mounts:
 
 ### Cloud server Franken OCR deployment
 
-`vision-service` Docker builds enable the `franken-ocr` feature and therefore need both source-time Franken dependencies and runtime OCR model files. The current Cargo manifests use local path dependencies, so a cloud server checkout must keep the related repositories beside `edu-fusion`:
+`vision-service` Docker builds enable the `franken-ocr` feature and therefore need both source-time Franken dependencies and runtime OCR model files. The current Cargo manifests use local path dependencies, so a cloud server checkout that builds locally must keep the related repositories beside `edu-fusion`:
 
 ```text
 /opt/edufusion-src/
@@ -252,25 +252,48 @@ franken_ocr = { path = "../../../franken_ocr", optional = true, default-features
 asupersync = { path = "../asupersync" }
 ```
 
-Provision models outside the source checkout and mount them read-only into the container. A typical Linux server location is:
+For an Ubuntu server, keep deployment files and mounted resources under one deployment root. This avoids mixing source checkout, Compose state, model artifacts, and temporary files:
 
-```bash
-sudo mkdir -p /var/lib/edufusion/models/ocr
+```text
+/opt/edufusion/vision-service/
+├── docker-compose.prod.yml
+├── .env
+├── config/
+│   └── vision-service.prod.toml
+└── data/
+    ├── models/ocr/
+    └── tmp/
 ```
 
-Place the OCR manifest and model artifacts there. With the example config, the host directory should provide the files expected under `/models/ocr`, including `manifest.json` and the `.focrq` file referenced by that manifest. Production startup does not download Franken OCR models automatically.
-
-Then configure the service environment:
+Create the layout:
 
 ```bash
-cd /opt/edufusion-src/edu-fusion/services/vision-service
-cp .env.example .env
+sudo mkdir -p /opt/edufusion/vision-service/config
+sudo mkdir -p /opt/edufusion/vision-service/data/models/ocr
+sudo mkdir -p /opt/edufusion/vision-service/data/tmp
+sudo chown -R "$USER:$USER" /opt/edufusion/vision-service
 ```
 
-Set the model directory in `.env`:
+Copy deployment artifacts from the checkout into the deployment root:
+
+```bash
+cp /opt/edufusion-src/edu-fusion/services/vision-service/docker-compose.prod.yml \
+  /opt/edufusion/vision-service/docker-compose.prod.yml
+cp /opt/edufusion-src/edu-fusion/services/vision-service/config/vision-service.example.toml \
+  /opt/edufusion/vision-service/config/vision-service.prod.toml
+```
+
+Place the OCR manifest and model artifacts in `/opt/edufusion/vision-service/data/models/ocr`. With the example config, the host directory should provide the files expected under the container path `/models/ocr`, including `manifest.json` and the `.focrq` file referenced by that manifest. Production startup does not download Franken OCR models automatically.
+
+Franken OCR itself also has an upstream default cache fallback, normally `~/.cache/franken_ocr/models` for the user running the process. EduFusion can include that fallback when `[models.ocr].use_upstream_cache_fallback = true`, but the production example disables it. For server deployments, prefer the explicit deployment-root model directory above so model files are independent of the login user and are visible to Docker Compose.
+
+Create `/opt/edufusion/vision-service/.env`:
 
 ```env
-EDUFUSION_OCR_MODEL_DIR=/var/lib/edufusion/models/ocr
+EDUFUSION_VISION_SERVICE_IMAGE=dcm4chee/edufusion:tagname
+EDUFUSION_VISION_CONFIG_FILE=/opt/edufusion/vision-service/config/vision-service.prod.toml
+EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr
+EDUFUSION_VISION_TMP_DIR=/opt/edufusion/vision-service/data/tmp
 ```
 
 Only set COS secrets if `[cos].enabled = true` in the mounted TOML config:
@@ -280,12 +303,25 @@ EDUFUSION_COS_SECRET_ID=...
 EDUFUSION_COS_SECRET_KEY=...
 ```
 
-Build and run from the service directory:
+In `config/vision-service.prod.toml`, keep OCR paths as container paths because Compose mounts the host model directory to `/models/ocr`:
+
+```toml
+[models.ocr]
+dirs = ["/models/ocr"]
+manifest_path = "/models/ocr/manifest.json"
+require_sha256 = true
+use_platform_defaults = true
+use_upstream_cache_fallback = false
+```
+
+Then run from the deployment root:
 
 ```bash
-docker compose config
-docker compose up --build -d
-docker compose logs -f vision-service
+cd /opt/edufusion/vision-service
+docker compose -f docker-compose.prod.yml config
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml logs -f vision-service
 ```
 
 After logs show the listener is ready, verify the service:
@@ -295,9 +331,9 @@ curl --noproxy '*' -sS http://127.0.0.1:3000/healthz
 curl --noproxy '*' -sS http://127.0.0.1:3000/readyz
 ```
 
-The repository root `.dockerignore` excludes `target/`, `.git`, and `services/vision-service/.env` from Docker build context. Keep it in place on cloud hosts. Without the `target/` exclusion, prior local Rust builds can make the build context tens of gigabytes and may fail with Docker `no space left on device` errors.
+The repository root `.dockerignore` excludes `target/`, `.git`, and `services/vision-service/.env` from Docker build context. Keep it in place on hosts that build images. Without the `target/` exclusion, prior local Rust builds can make the build context tens of gigabytes and may fail with Docker `no space left on device` errors.
 
-If Docker build fails with a missing `franken_ocr` or `asupersync` path, first check the sibling checkout layout above. If startup fails with a missing or invalid OCR model, check that `EDUFUSION_OCR_MODEL_DIR` points to the host model directory and that `manifest.json` matches the mounted `.focrq` artifact.
+If Docker build fails with a missing `franken_ocr` or `asupersync` path, first check the sibling checkout layout above. If startup fails with a missing or invalid OCR model, check that `EDUFUSION_OCR_MODEL_DIR` points to the deployment-root host model directory and that `manifest.json` matches the mounted `.focrq` artifact.
 
 ### Local build and Docker Hub push
 
@@ -336,17 +372,21 @@ The script expects the same local sibling checkout layout documented above:
 └── asupersync/
 ```
 
-On the server, use `docker-compose.prod.yml` so Compose pulls the image instead of building locally. Set the image and model directory in the server `.env`:
+The Docker Hub repository used by this deployment flow is `dcm4chee/edufusion`. Keep the repository name and image tag in documentation or `.env`, but never commit Docker Hub access tokens. Use either `docker login` interactively or token login through stdin as shown above.
+
+On the server, use `docker-compose.prod.yml` from the deployment root so Compose pulls the image instead of building locally. Set the image and mounted resource paths in `/opt/edufusion/vision-service/.env`:
 
 ```env
 EDUFUSION_VISION_SERVICE_IMAGE=dcm4chee/edufusion:tagname
-EDUFUSION_OCR_MODEL_DIR=/var/lib/edufusion/models/ocr
+EDUFUSION_VISION_CONFIG_FILE=/opt/edufusion/vision-service/config/vision-service.prod.toml
+EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr
+EDUFUSION_VISION_TMP_DIR=/opt/edufusion/vision-service/data/tmp
 ```
 
 Then run:
 
 ```bash
-cd services/vision-service
+cd /opt/edufusion/vision-service
 docker compose -f docker-compose.prod.yml pull
 docker compose -f docker-compose.prod.yml up -d
 docker compose -f docker-compose.prod.yml logs -f vision-service

@@ -1,0 +1,11 @@
+# Keep Docker build contexts small and free of local state.
+target
+.git
+
+# Operator-owned service secrets must never enter Docker build context.
+services/vision-service/.env
+
+# Local editor and OS noise.
+.DS_Store
+.idea
+.vscode

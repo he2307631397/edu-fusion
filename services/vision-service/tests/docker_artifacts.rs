@@ -4,6 +4,12 @@ fn service_path(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
+fn repo_path(path: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(path)
+}
+
 #[test]
 fn docker_artifacts_exist() {
     for path in [
@@ -57,10 +63,10 @@ fn docker_build_enables_franken_ocr_feature() {
 }
 
 #[test]
-fn cargo_default_features_do_not_enable_franken_ocr() {
+fn cargo_default_features_enable_franken_ocr_for_service_deployments() {
     let manifest = std::fs::read_to_string(service_path("Cargo.toml")).unwrap();
 
-    assert!(manifest.contains("default = []"));
+    assert!(manifest.contains("default = [\"franken-ocr\"]"));
     assert!(manifest.contains("franken-ocr = [\"ocr-runtime/franken-ocr\"]"));
 }
 
@@ -97,4 +103,41 @@ fn local_dot_env_is_ignored() {
     let gitignore = std::fs::read_to_string(service_path(".gitignore")).unwrap();
 
     assert!(gitignore.lines().any(|line| line.trim() == ".env"));
+}
+
+#[test]
+fn root_dockerignore_excludes_large_and_sensitive_build_context_paths() {
+    let dockerignore = std::fs::read_to_string(repo_path(".dockerignore")).unwrap();
+    let ignored: Vec<_> = dockerignore
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .collect();
+
+    for required in ["target", ".git", "services/vision-service/.env"] {
+        assert!(
+            ignored.contains(&required),
+            "root .dockerignore must exclude {required}"
+        );
+    }
+}
+
+#[test]
+fn docs_cover_cloud_franken_docker_compose_deployment() {
+    let docs = std::fs::read_to_string(repo_path("docs/40-services/vision-service/README.md"))
+        .unwrap();
+
+    for required in [
+        "Cloud server Franken OCR deployment",
+        "franken_ocr",
+        "asupersync",
+        "/var/lib/edufusion/models/ocr",
+        "EDUFUSION_OCR_MODEL_DIR=/var/lib/edufusion/models/ocr",
+        "docker compose config",
+        "docker compose up --build -d",
+        "curl --noproxy '*' -sS http://127.0.0.1:3000/healthz",
+        "target/",
+    ] {
+        assert!(docs.contains(required), "docs must mention {required}");
+    }
 }

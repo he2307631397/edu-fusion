@@ -230,6 +230,75 @@ The Compose baseline mounts:
 - `${EDUFUSION_OCR_MODEL_DIR:-./models/ocr}` to `/models/ocr:ro`.
 - `vision-service-tmp` to `/tmp/edufusion/vision-service`.
 
+### Cloud server Franken OCR deployment
+
+`vision-service` Docker builds enable the `franken-ocr` feature and therefore need both source-time Franken dependencies and runtime OCR model files. The current Cargo manifests use local path dependencies, so a cloud server checkout must keep the related repositories beside `edu-fusion`:
+
+```text
+/opt/edufusion-src/
+├── edu-fusion/
+├── franken_ocr/
+└── asupersync/
+```
+
+This layout satisfies the paths used by the manifests:
+
+```toml
+# edu-fusion/crates/ocr-runtime/Cargo.toml
+franken_ocr = { path = "../../../franken_ocr", optional = true, default-features = false }
+
+# edu-fusion/Cargo.toml
+[patch.crates-io]
+asupersync = { path = "../asupersync" }
+```
+
+Provision models outside the source checkout and mount them read-only into the container. A typical Linux server location is:
+
+```bash
+sudo mkdir -p /var/lib/edufusion/models/ocr
+```
+
+Place the OCR manifest and model artifacts there. With the example config, the host directory should provide the files expected under `/models/ocr`, including `manifest.json` and the `.focrq` file referenced by that manifest. Production startup does not download Franken OCR models automatically.
+
+Then configure the service environment:
+
+```bash
+cd /opt/edufusion-src/edu-fusion/services/vision-service
+cp .env.example .env
+```
+
+Set the model directory in `.env`:
+
+```env
+EDUFUSION_OCR_MODEL_DIR=/var/lib/edufusion/models/ocr
+```
+
+Only set COS secrets if `[cos].enabled = true` in the mounted TOML config:
+
+```env
+EDUFUSION_COS_SECRET_ID=...
+EDUFUSION_COS_SECRET_KEY=...
+```
+
+Build and run from the service directory:
+
+```bash
+docker compose config
+docker compose up --build -d
+docker compose logs -f vision-service
+```
+
+After logs show the listener is ready, verify the service:
+
+```bash
+curl --noproxy '*' -sS http://127.0.0.1:3000/healthz
+curl --noproxy '*' -sS http://127.0.0.1:3000/readyz
+```
+
+The repository root `.dockerignore` excludes `target/`, `.git`, and `services/vision-service/.env` from Docker build context. Keep it in place on cloud hosts. Without the `target/` exclusion, prior local Rust builds can make the build context tens of gigabytes and may fail with Docker `no space left on device` errors.
+
+If Docker build fails with a missing `franken_ocr` or `asupersync` path, first check the sibling checkout layout above. If startup fails with a missing or invalid OCR model, check that `EDUFUSION_OCR_MODEL_DIR` points to the host model directory and that `manifest.json` matches the mounted `.focrq` artifact.
+
 ## Recommended layout
 
 ```text

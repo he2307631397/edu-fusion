@@ -174,6 +174,20 @@ use_upstream_cache_fallback = false
 }
 
 #[test]
+fn docker_example_config_enables_cos_by_default() {
+    let config = ServiceConfig::from_toml_file(std::path::Path::new(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/config/vision-service.example.toml"
+    )))
+    .expect("example config parses");
+
+    assert!(
+        config.cos.enabled,
+        "Docker image default config should enable COS so object-source region recognition does not use the disabled default router"
+    );
+}
+
+#[test]
 fn config_path_can_come_from_environment() {
     let file = temp_config("[http]\nlisten = \"127.0.0.1:3111\"\n");
 

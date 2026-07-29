@@ -247,6 +247,8 @@ The Compose baseline mounts:
 /opt/edufusion-src/
 ├── edu-fusion/
 ├── franken_ocr/
+├── frankentorch/
+├── frankensqlite/
 └── asupersync/
 ```
 
@@ -255,6 +257,14 @@ This layout satisfies the paths used by the manifests:
 ```toml
 # edu-fusion/crates/ocr-runtime/Cargo.toml
 franken_ocr = { path = "../../../franken_ocr", optional = true, default-features = false }
+
+# franken_ocr/Cargo.toml
+ft-kernel-cpu = { path = "../frankentorch/crates/ft-kernel-cpu" }
+ft-core = { path = "../frankentorch/crates/ft-core" }
+
+# franken_ocr/Cargo.toml
+fsqlite = { path = "../frankensqlite/crates/fsqlite" }
+fsqlite-types = { path = "../frankensqlite/crates/fsqlite-types" }
 
 # edu-fusion/Cargo.toml
 [patch.crates-io]
@@ -378,6 +388,8 @@ The script expects the same local sibling checkout layout documented above:
 <workspace-parent>/
 ├── edu-fusion/
 ├── franken_ocr/
+├── frankentorch/
+├── frankensqlite/
 └── asupersync/
 ```
 

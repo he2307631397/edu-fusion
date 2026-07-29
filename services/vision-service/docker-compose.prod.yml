@@ -3,12 +3,15 @@ services:
     image: ${EDUFUSION_VISION_SERVICE_IMAGE:?set EDUFUSION_VISION_SERVICE_IMAGE}
     command: ["--config", "/etc/edufusion/vision-service.toml"]
     ports:
-      - "3000:3000"
+      - "3088:3088"
     environment:
-      EDUFUSION_COS_SECRET_ID: ${EDUFUSION_COS_SECRET_ID:-}
-      EDUFUSION_COS_SECRET_KEY: ${EDUFUSION_COS_SECRET_KEY:-}
+      EDUFUSION_COS_SECRET_ID: ${EDUFUSION_COS_SECRET_ID}
+      EDUFUSION_COS_SECRET_KEY: ${EDUFUSION_COS_SECRET_KEY}
     volumes:
-      - ${EDUFUSION_VISION_CONFIG_FILE:-./config/vision-service.prod.toml}:/etc/edufusion/vision-service.toml:ro
+      - ./config/vision-service.toml:/etc/edufusion/vision-service.toml:ro
       - ${EDUFUSION_OCR_MODEL_DIR:-./models/ocr}:/models/ocr:ro
-      - ${EDUFUSION_VISION_TMP_DIR:-./data/tmp}:/tmp/edufusion/vision-service
+      - vision-service-tmp:/tmp/edufusion/vision-service
     restart: unless-stopped
+
+volumes:
+  vision-service-tmp: {}

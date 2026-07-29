@@ -2,9 +2,9 @@
 listen = "0.0.0.0:3000"
 
 [cos]
-# COS is enabled from TOML, not from a startup environment variable.
-# Set enabled = true before using batch region recognition backed by COS.
-enabled = false
+# COS is enabled by default for Docker deployment. Secrets stay in the process
+# environment: EDUFUSION_COS_SECRET_ID and EDUFUSION_COS_SECRET_KEY.
+enabled = true
 region = "ap-chengdu"
 bucket = "example-bucket-1234567890"
 input_prefix = ""
@@ -20,10 +20,9 @@ use_platform_defaults = true
 use_upstream_cache_fallback = false
 
 [region_recognition]
-# Batch region recognition reads source images from COS. Keep this false unless
-# [cos].enabled = true and EDUFUSION_COS_SECRET_ID / EDUFUSION_COS_SECRET_KEY
-# are set in the process environment.
-enabled = false
+# Batch region recognition reads source images from COS by default.
+# Disable this only for local API-shell smoke tests that do not need object input.
+enabled = true
 max_sheets_per_request = 50
 max_regions_per_sheet = 100
 max_source_image_bytes_in_memory = 10485760

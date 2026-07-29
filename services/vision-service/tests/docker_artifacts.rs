@@ -83,9 +83,10 @@ fn example_config_is_safe_and_docker_oriented() {
         std::fs::read_to_string(service_path("config/vision-service.example.toml")).unwrap();
 
     assert!(config.contains("listen = \"0.0.0.0:3000\""));
-    assert!(config.contains("enabled = false"));
-    assert!(config.contains("COS is enabled from TOML, not from a startup environment variable"));
-    assert!(config.contains("Keep this false unless"));
+    assert!(config.contains("enabled = true"));
+    assert!(config.contains("COS is enabled by default for Docker deployment"));
+    assert!(config.contains("Secrets stay in the process"));
+    assert!(config.contains("Batch region recognition reads source images from COS by default"));
     assert!(config.contains("dirs = [\"/models/ocr\"]"));
     assert!(config.contains("use_upstream_cache_fallback = false"));
     assert!(!config.contains("secret_id"));
@@ -134,12 +135,14 @@ fn root_dockerignore_excludes_large_and_sensitive_build_context_paths() {
 
 #[test]
 fn docs_cover_cloud_franken_docker_compose_deployment() {
-    let docs = std::fs::read_to_string(repo_path("docs/40-services/vision-service/README.md"))
-        .unwrap();
+    let docs =
+        std::fs::read_to_string(repo_path("docs/40-services/vision-service/README.md")).unwrap();
 
     for required in [
         "Cloud server Franken OCR deployment",
         "franken_ocr",
+        "frankentorch",
+        "frankensqlite",
         "asupersync",
         "/opt/edufusion/vision-service",
         "EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr",
@@ -157,12 +160,13 @@ fn docs_cover_cloud_franken_docker_compose_deployment() {
 
 #[test]
 fn build_push_script_is_safe_and_documents_sibling_context() {
-    let script = std::fs::read_to_string(repo_path("scripts/docker-build-push-vision-service.sh"))
-        .unwrap();
+    let script =
+        std::fs::read_to_string(repo_path("scripts/docker-build-push-vision-service.sh")).unwrap();
 
     for required in [
         "Usage:",
         "--push",
+        "--no-franken-ocr",
         "docker build",
         "docker push",
         "franken_ocr",
@@ -172,7 +176,14 @@ fn build_push_script_is_safe_and_documents_sibling_context() {
         "WORKDIR /workspace/edu-fusion",
         "COPY edu-fusion /workspace/edu-fusion",
         "COPY franken_ocr /workspace/franken_ocr",
+        "COPY frankentorch /workspace/frankentorch",
+        "COPY frankensqlite /workspace/frankensqlite",
         "COPY asupersync /workspace/asupersync",
+        "nightly-2026-07-09",
+        "cargo build --locked --release -p vision-service --no-default-features",
+        "ca-certificates",
+        "libssl3",
+        "/etc/edufusion/region-rules.example.toml",
         "--platform",
         "linux/amd64",
         "docker buildx build",
@@ -193,12 +204,15 @@ fn prod_compose_uses_prebuilt_image_without_building_on_server() {
     for required in [
         "image: ${EDUFUSION_VISION_SERVICE_IMAGE:?set EDUFUSION_VISION_SERVICE_IMAGE}",
         "ports:",
-        "3000:3000",
-        "${EDUFUSION_VISION_CONFIG_FILE:-./config/vision-service.prod.toml}:/etc/edufusion/vision-service.toml:ro",
+        "3088:3088",
+        "./config/vision-service.toml:/etc/edufusion/vision-service.toml:ro",
         "/models/ocr:ro",
-        "${EDUFUSION_VISION_TMP_DIR:-./data/tmp}:/tmp/edufusion/vision-service",
+        "vision-service-tmp:/tmp/edufusion/vision-service",
     ] {
-        assert!(compose.contains(required), "prod compose must mention {required}");
+        assert!(
+            compose.contains(required),
+            "prod compose must mention {required}"
+        );
     }
 
     assert!(
@@ -209,8 +223,8 @@ fn prod_compose_uses_prebuilt_image_without_building_on_server() {
 
 #[test]
 fn docs_cover_local_build_push_and_server_pull_flow() {
-    let docs = std::fs::read_to_string(repo_path("docs/40-services/vision-service/README.md"))
-        .unwrap();
+    let docs =
+        std::fs::read_to_string(repo_path("docs/40-services/vision-service/README.md")).unwrap();
 
     for required in [
         "Local build and Docker Hub push",
@@ -221,6 +235,8 @@ fn docs_cover_local_build_push_and_server_pull_flow() {
         "docker compose -f docker-compose.prod.yml pull",
         "EDUFUSION_VISION_SERVICE_IMAGE=",
         "dcm4chee/edufusion",
+        "frankentorch",
+        "frankensqlite",
         "EDUFUSION_VISION_CONFIG_FILE=",
         "EDUFUSION_VISION_TMP_DIR=",
     ] {

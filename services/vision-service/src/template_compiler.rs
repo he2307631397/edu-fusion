@@ -174,7 +174,7 @@ fn compile_question_blocks(
             let start = question_no;
             question_no += count;
             let offset = gap_at(row, &["offset"])?;
-            let origin = object_at(grid, &["origin"])?;
+            let origin = omr_origin(grid)?;
             Ok(OmrFieldBlock {
                 field_type: field_type.clone(),
                 field_labels: (start..question_no)
@@ -182,9 +182,9 @@ fn compile_question_blocks(
                     .collect(),
                 bubble_values: bubble_values.clone(),
                 origin: OmrPoint {
-                    coordinate: Some(OmrCoordinate::Region),
-                    x: f32_at(origin, &["x"])? + offset.x,
-                    y: f32_at(origin, &["y"])? + offset.y,
+                    coordinate: origin.coordinate,
+                    x: origin.x + offset.x,
+                    y: origin.y + offset.y,
                 },
                 bubbles_gap: gap_at(bubble_layout, &["gap"])?,
                 labels_gap: gap_at(row, &["gap"])?,
@@ -223,10 +223,21 @@ fn region_method(region: &Value) -> FusionResult<RegionMethod> {
 fn omr_origin(grid: &Value) -> FusionResult<OmrPoint> {
     let origin = object_at(grid, &["origin"])?;
     Ok(OmrPoint {
-        coordinate: Some(OmrCoordinate::Region),
+        coordinate: Some(omr_coordinate_at(origin, &["coordinate"])?),
         x: f32_at(origin, &["x"])?,
         y: f32_at(origin, &["y"])?,
     })
+}
+
+fn omr_coordinate_at(value: &Value, path: &[&str]) -> FusionResult<OmrCoordinate> {
+    match optional_string_at(value, path)?.as_deref() {
+        Some("PAGE") => Ok(OmrCoordinate::Page),
+        Some("REGION") | None => Ok(OmrCoordinate::Region),
+        Some(coordinate) => Err(FusionError::invalid_input(format!(
+            "template_spec.regions[].field.grid.origin.{} has unsupported coordinate system: {coordinate}",
+            path.join(".")
+        ))),
+    }
 }
 
 fn gap_at(value: &Value, path: &[&str]) -> FusionResult<OmrGap> {
@@ -353,6 +364,68 @@ mod tests {
         assert_eq!(
             single_choice.field_blocks[1].field_labels,
             vec!["q6".to_string(), "q7".to_string(), "q8".to_string()]
+        );
+    }
+
+    #[test]
+    fn preserves_template_omr_origin_coordinate_system() {
+        let envelope: serde_json::Value =
+            serde_json::from_str(include_str!("../examples/template-spec.json")).unwrap();
+        let template_spec = envelope
+            .get("data")
+            .and_then(|data| data.get("spec"))
+            .cloned()
+            .unwrap();
+
+        let student_region = template_spec
+            .get("regions")
+            .and_then(Value::as_array)
+            .unwrap()
+            .iter()
+            .find(|region| {
+                region.get("regionId").and_then(Value::as_str) == Some("student_id_area")
+            })
+            .unwrap();
+
+        let layout = compile_omr_layout(&template_spec, student_region).unwrap();
+        let first_block = &layout.field_blocks[0];
+
+        assert_eq!(first_block.origin.coordinate, Some(OmrCoordinate::Page));
+        assert_eq!(first_block.origin.x, 11.0);
+        assert_eq!(first_block.origin.y, 9.0);
+        assert_eq!(first_block.bubbles_gap.y, 4.5);
+        assert_eq!(first_block.labels_gap.x, 7.0);
+    }
+
+    #[test]
+    fn rejects_unknown_omr_origin_coordinate_with_clear_path() {
+        let envelope: serde_json::Value =
+            serde_json::from_str(include_str!("../examples/template-spec.json")).unwrap();
+        let mut template_spec = envelope
+            .get("data")
+            .and_then(|data| data.get("spec"))
+            .cloned()
+            .unwrap();
+        let student_region = template_spec
+            .get_mut("regions")
+            .and_then(Value::as_array_mut)
+            .unwrap()
+            .iter_mut()
+            .find(|region| {
+                region.get("regionId").and_then(Value::as_str) == Some("student_id_area")
+            })
+            .unwrap();
+        student_region["field"]["grid"]["origin"]["coordinate"] = Value::String("SHEET".into());
+        let student_region = student_region.clone();
+
+        let error = compile_omr_layout(&template_spec, &student_region)
+            .expect_err("unknown OMR origin coordinate should be rejected");
+
+        assert!(
+            error
+                .to_string()
+                .contains("template_spec.regions[].field.grid.origin.coordinate"),
+            "{error}"
         );
     }
 }

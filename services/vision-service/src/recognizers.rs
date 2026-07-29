@@ -416,10 +416,12 @@ fn bubble_rect(
             value_index as f32 * block.bubbles_gap.y,
         ),
     };
-    let left = block.origin.x + label_index as f32 * block.labels_gap.x + value_offset_x;
-    let top = block.origin.y + label_index as f32 * block.labels_gap.y + value_offset_y;
     let width = layout.bubble_dimensions.width;
     let height = layout.bubble_dimensions.height;
+    let center_x = block.origin.x + label_index as f32 * block.labels_gap.x + value_offset_x;
+    let center_y = block.origin.y + label_index as f32 * block.labels_gap.y + value_offset_y;
+    let left = center_x - width / 2.0;
+    let top = center_y - height / 2.0;
 
     if !left.is_finite() || !top.is_finite() || !width.is_finite() || !height.is_finite() {
         return Err("OMR bubble ROI contains non-finite geometry".to_string());
@@ -672,8 +674,8 @@ mod tests {
                     field_blocks: vec![OmrFieldBlock {
                         origin: OmrPoint {
                             coordinate: None,
-                            x: 0.0,
-                            y: 0.0,
+                            x: 5.0,
+                            y: 5.0,
                         },
                         bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
                         direction: OmrDirection::Vertical,
@@ -734,8 +736,8 @@ mod tests {
                 ],
                 origin: OmrPoint {
                     coordinate: None,
-                    x: 10.0,
-                    y: 10.0,
+                    x: 15.0,
+                    y: 15.0,
                 },
                 bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
                 labels_gap: OmrGap { x: 0.0, y: 20.0 },
@@ -777,8 +779,8 @@ mod tests {
                 bubble_values: (0..=9).map(|value| value.to_string()).collect(),
                 origin: OmrPoint {
                     coordinate: None,
-                    x: 10.0,
-                    y: 0.0,
+                    x: 14.0,
+                    y: 4.0,
                 },
                 bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
                 labels_gap: OmrGap { x: 20.0, y: 0.0 },
@@ -799,6 +801,48 @@ mod tests {
         assert_eq!(output.answers, vec!["4".to_string(), "9".to_string()]);
     }
 
+    #[tokio::test]
+    async fn pixel_omr_treats_origin_as_first_bubble_center() {
+        let mut crop = white_crop(50, 120);
+        fill_rect(&mut crop, 10, 40, 8, 8, 15); // digit1 = 4, center = (14, 44)
+        let layout = OmrLayoutRule {
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 8.0,
+                height: 8.0,
+            },
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::DigitBubbles,
+                field_labels: vec!["digit1".to_string()],
+                bubble_values: (0..=9).map(|value| value.to_string()).collect(),
+                origin: OmrPoint {
+                    coordinate: None,
+                    x: 14.0,
+                    y: 4.0,
+                },
+                bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
+                labels_gap: OmrGap { x: 20.0, y: 0.0 },
+                direction: OmrDirection::Vertical,
+                method: None,
+            }],
+            output_columns: vec!["digit1".to_string()],
+            ..layout()
+        };
+
+        let report = omr_debug_report("digits", &layout, &crop).unwrap();
+        assert!(
+            report.contains("sample label=digit1 value=4 rect=[10,40,18,48]"),
+            "{report}"
+        );
+
+        let output = PixelOmrRecognizer
+            .recognize_omr("digits", &layout, &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.fields.get("digit1"), Some(&"4".to_string()));
+        assert_eq!(output.answers, vec!["4".to_string()]);
+    }
+
     #[test]
     fn omr_debug_report_includes_bubble_rect_means_and_darkest_rows() {
         let mut crop = white_crop(50, 120);
@@ -815,8 +859,8 @@ mod tests {
                 bubble_values: (0..=9).map(|value| value.to_string()).collect(),
                 origin: OmrPoint {
                     coordinate: None,
-                    x: 10.0,
-                    y: 0.0,
+                    x: 14.0,
+                    y: 4.0,
                 },
                 bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
                 labels_gap: OmrGap { x: 20.0, y: 0.0 },
@@ -860,8 +904,8 @@ mod tests {
                 ],
                 origin: OmrPoint {
                     coordinate: None,
-                    x: 10.0,
-                    y: 10.0,
+                    x: 15.0,
+                    y: 15.0,
                 },
                 bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
                 labels_gap: OmrGap { x: 0.0, y: 20.0 },
@@ -902,8 +946,8 @@ mod tests {
                 ],
                 origin: OmrPoint {
                     coordinate: None,
-                    x: 10.0,
-                    y: 10.0,
+                    x: 15.0,
+                    y: 15.0,
                 },
                 bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
                 labels_gap: OmrGap { x: 0.0, y: 20.0 },
@@ -1138,8 +1182,8 @@ mod tests {
             ],
             origin: OmrPoint {
                 coordinate: None,
-                x: 0.0,
-                y: 0.0,
+                x: 5.0,
+                y: 5.0,
             },
             bubbles_gap: OmrGap { x: 10.0, y: 0.0 },
             labels_gap: OmrGap { x: 0.0, y: 0.0 },

@@ -141,3 +141,72 @@ fn docs_cover_cloud_franken_docker_compose_deployment() {
         assert!(docs.contains(required), "docs must mention {required}");
     }
 }
+
+#[test]
+fn build_push_script_is_safe_and_documents_sibling_context() {
+    let script = std::fs::read_to_string(repo_path("scripts/docker-build-push-vision-service.sh"))
+        .unwrap();
+
+    for required in [
+        "Usage:",
+        "--push",
+        "docker build",
+        "docker push",
+        "franken_ocr",
+        "asupersync",
+        "DOCKERHUB_TOKEN",
+        "--password-stdin",
+        "WORKDIR /workspace/edu-fusion",
+        "COPY edu-fusion /workspace/edu-fusion",
+        "COPY franken_ocr /workspace/franken_ocr",
+        "COPY asupersync /workspace/asupersync",
+        "--platform",
+        "linux/amd64",
+        "docker buildx build",
+    ] {
+        assert!(script.contains(required), "script must mention {required}");
+    }
+
+    assert!(
+        !script.contains("DOCKERHUB_PASSWORD"),
+        "script must not encourage password-based Docker Hub login"
+    );
+}
+
+#[test]
+fn prod_compose_uses_prebuilt_image_without_building_on_server() {
+    let compose = std::fs::read_to_string(service_path("docker-compose.prod.yml")).unwrap();
+
+    for required in [
+        "image: ${EDUFUSION_VISION_SERVICE_IMAGE:?set EDUFUSION_VISION_SERVICE_IMAGE}",
+        "ports:",
+        "3000:3000",
+        "/models/ocr:ro",
+        "vision-service-tmp:/tmp/edufusion/vision-service",
+    ] {
+        assert!(compose.contains(required), "prod compose must mention {required}");
+    }
+
+    assert!(
+        !compose.contains("build:"),
+        "prod compose must pull a prebuilt image instead of building on the server"
+    );
+}
+
+#[test]
+fn docs_cover_local_build_push_and_server_pull_flow() {
+    let docs = std::fs::read_to_string(repo_path("docs/40-services/vision-service/README.md"))
+        .unwrap();
+
+    for required in [
+        "Local build and Docker Hub push",
+        "scripts/docker-build-push-vision-service.sh",
+        "docker login",
+        "DOCKERHUB_TOKEN",
+        "docker-compose.prod.yml",
+        "docker compose -f docker-compose.prod.yml pull",
+        "EDUFUSION_VISION_SERVICE_IMAGE=",
+    ] {
+        assert!(docs.contains(required), "docs must mention {required}");
+    }
+}

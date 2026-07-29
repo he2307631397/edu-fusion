@@ -299,6 +299,66 @@ The repository root `.dockerignore` excludes `target/`, `.git`, and `services/vi
 
 If Docker build fails with a missing `franken_ocr` or `asupersync` path, first check the sibling checkout layout above. If startup fails with a missing or invalid OCR model, check that `EDUFUSION_OCR_MODEL_DIR` points to the host model directory and that `manifest.json` matches the mounted `.focrq` artifact.
 
+### Local build and Docker Hub push
+
+When the cloud server has limited disk space, build the image on a local machine or CI runner and push it to Docker Hub. The server can then pull the prebuilt image and avoid Rust compilation on the server.
+
+Authenticate with Docker Hub outside the repository. Do not commit Docker Hub credentials, `.env`, or model files:
+
+```bash
+docker login
+```
+
+Or use a Docker Hub access token through stdin:
+
+```bash
+echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+```
+
+From the repository root, build for a typical Ubuntu x86_64 server and push to the existing Docker Hub repository:
+
+```bash
+scripts/docker-build-push-vision-service.sh --push dcm4chee/edufusion:tagname
+```
+
+The script defaults to `--platform linux/amd64`, which is the right target for most Ubuntu cloud servers. This matters when building on Apple Silicon macOS, because a native Mac build would otherwise produce an arm64 image that may not run on an amd64 Ubuntu server. Override the platform only when the server architecture is different:
+
+```bash
+scripts/docker-build-push-vision-service.sh --platform linux/arm64 --push dcm4chee/edufusion:tagname
+```
+
+The script expects the same local sibling checkout layout documented above:
+
+```text
+<workspace-parent>/
+├── edu-fusion/
+├── franken_ocr/
+└── asupersync/
+```
+
+On the server, use `docker-compose.prod.yml` so Compose pulls the image instead of building locally. Set the image and model directory in the server `.env`:
+
+```env
+EDUFUSION_VISION_SERVICE_IMAGE=dcm4chee/edufusion:tagname
+EDUFUSION_OCR_MODEL_DIR=/var/lib/edufusion/models/ocr
+```
+
+Then run:
+
+```bash
+cd services/vision-service
+docker compose -f docker-compose.prod.yml pull
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml logs -f vision-service
+```
+
+Verify:
+
+```bash
+curl --noproxy '*' -sS http://127.0.0.1:3000/healthz
+curl --noproxy '*' -sS http://127.0.0.1:3000/readyz
+```
+
 ## Recommended layout
 
 ```text

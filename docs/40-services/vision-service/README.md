@@ -274,13 +274,11 @@ sudo mkdir -p /opt/edufusion/vision-service/data/tmp
 sudo chown -R "$USER:$USER" /opt/edufusion/vision-service
 ```
 
-Copy deployment artifacts from the checkout into the deployment root:
+The repository also provides an initial module-specific deployment package under `deploy/vision-service`. Use its initializer to create the deployment root:
 
 ```bash
-cp /opt/edufusion-src/edu-fusion/services/vision-service/docker-compose.prod.yml \
-  /opt/edufusion/vision-service/docker-compose.prod.yml
-cp /opt/edufusion-src/edu-fusion/services/vision-service/config/vision-service.example.toml \
-  /opt/edufusion/vision-service/config/vision-service.prod.toml
+cd /opt/edufusion-src/edu-fusion
+deploy/vision-service/scripts/init-server-layout.sh --root /opt/edufusion/vision-service
 ```
 
 Place the OCR manifest and model artifacts in `/opt/edufusion/vision-service/data/models/ocr`. With the example config, the host directory should provide the files expected under the container path `/models/ocr`, including `manifest.json` and the `.focrq` file referenced by that manifest. Production startup does not download Franken OCR models automatically.

@@ -5,8 +5,8 @@ services:
     ports:
       - "3000:3000"
     environment:
-      EDUFUSION_COS_SECRET_ID: ${EDUFUSION_COS_SECRET_ID}
-      EDUFUSION_COS_SECRET_KEY: ${EDUFUSION_COS_SECRET_KEY}
+      EDUFUSION_COS_SECRET_ID: ${EDUFUSION_COS_SECRET_ID:-}
+      EDUFUSION_COS_SECRET_KEY: ${EDUFUSION_COS_SECRET_KEY:-}
     volumes:
       - ${EDUFUSION_VISION_CONFIG_FILE:-./config/vision-service.prod.toml}:/etc/edufusion/vision-service.toml:ro
       - ${EDUFUSION_OCR_MODEL_DIR:-./models/ocr}:/models/ocr:ro

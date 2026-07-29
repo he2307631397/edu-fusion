@@ -2,7 +2,7 @@ use answer_sheet_engine::aggregate::{aggregate_answers, AggregationBubble, Field
 use answer_sheet_engine::layout::expand_template_bubbles;
 use answer_sheet_engine::template::AnswerSheetTemplate;
 use answer_sheet_engine::template_io::load_template_json_file;
-use fusion_core::{FusionResult, ImageArtifact};
+use fusion_core::{FusionError, FusionResult, ImageArtifact, ImageSize};
 use omr_engine::answer_sheet_engine_types;
 use omr_engine::image_buffer::GrayImageBuffer;
 use omr_engine::image_io::decode_gray_image_file;
@@ -105,7 +105,7 @@ pub fn recognize_answer_sheet_files(
 ) -> FusionResult<AnswerSheetRecognitionResult> {
     let template = load_template_json_file(&request.template_path)?;
     let raw_image = decode_gray_image_file(&request.image_path)?;
-    let normalized_image = resize_nearest_gray(&raw_image, template.page)?;
+    let normalized_image = resize_nearest_gray(&raw_image, template_image_size(&template)?)?;
 
     recognize_answer_sheet(RecognizeAnswerSheetRequest {
         template,
@@ -129,7 +129,7 @@ pub fn recognize_answer_sheet_pdf(
     .validate()?;
 
     let template = load_template_json_file(&request.template_path)?;
-    let template_size = template.page;
+    let template_size = template_image_size(&template)?;
     let rendered = render_pdf_page_file(&request.pdf_path, render_options)?;
     let rendered_size = rendered.image.size();
     let normalized_image = resize_nearest_gray(&rendered.image, template_size)?;
@@ -216,7 +216,7 @@ pub fn recognize_answer_sheet(
 
     Ok(AnswerSheetRecognitionResult {
         status: map_status(output.status, needs_review),
-        template_id: request.template.template_id,
+        template_id: request.template.template.template_id,
         answers,
         source_image: request.source_image,
         normalized_image: output.normalized_image,
@@ -226,6 +226,23 @@ pub fn recognize_answer_sheet(
             .iter()
             .map(|warning| format!("{warning:?}"))
             .collect(),
+    })
+}
+
+fn template_image_size(template: &AnswerSheetTemplate) -> FusionResult<ImageSize> {
+    let page = template.document.page_size;
+    if !page.width.is_finite()
+        || !page.height.is_finite()
+        || page.width <= 0.0
+        || page.height <= 0.0
+    {
+        return Err(FusionError::template_invalid(
+            "document.pageSize width and height must be positive",
+        ));
+    }
+    Ok(ImageSize {
+        width: page.width.round() as u32,
+        height: page.height.round() as u32,
     })
 }
 
@@ -254,61 +271,151 @@ fn map_status(status: OmrStatus, needs_review: bool) -> AnswerSheetRecognitionSt
 #[cfg(test)]
 mod tests {
     use super::*;
-    use answer_sheet_engine::template::{
-        BubbleDirection, FieldBlock, FieldType, Gap, TemplateDefaults,
-    };
-    use fusion_core::{ImageSize, Point};
+    use answer_sheet_engine::template::*;
 
     fn sample_template() -> AnswerSheetTemplate {
         AnswerSheetTemplate {
-            template_id: "standard-choice-sheet-v1".to_string(),
-            version: "1.0.0".to_string(),
-            page: ImageSize {
-                width: 40,
-                height: 20,
+            schema_version: "1.1".to_string(),
+            template: TemplateMetadata {
+                template_id: "standard-choice-sheet-v1".to_string(),
+                name: "Standard Choice".to_string(),
+                version: "1.1.0".to_string(),
+                status: Some(TemplateStatus::Active),
+                owner: None,
+                created_at: None,
+                updated_at: None,
             },
-            defaults: TemplateDefaults {
-                bubble_width: 10.0,
-                bubble_height: 10.0,
-                empty_value: "".to_string(),
+            document: DocumentSpec {
+                page_count: 1,
+                page_size: PageSize {
+                    width: 40.0,
+                    height: 20.0,
+                    unit: Some(PageUnit::Pt),
+                },
+                scan: None,
             },
-            field_blocks: vec![FieldBlock {
-                block_id: "choice_block_1".to_string(),
-                field_type: FieldType::SingleChoice,
-                field_labels: vec!["q1".to_string()],
-                bubble_values: vec!["A".to_string(), "B".to_string()],
-                origin: Point { x: 5.0, y: 5.0 },
-                bubble_gap: Gap { x: 15.0, y: 0.0 },
-                label_gap: Gap { x: 0.0, y: 20.0 },
-                direction: BubbleDirection::Horizontal,
-                bubble_size: None,
+            render: None,
+            calibration: None,
+            regions: vec![RegionSpec {
+                region_id: "choice_1".to_string(),
+                page: 1,
+                region_type: RegionType::QuestionBlock,
+                geometry: GeometrySpec {
+                    x: 0.0,
+                    y: 0.0,
+                    width: 40.0,
+                    height: 20.0,
+                    coordinate: CoordinateType::Page,
+                },
+                recognition: RecognitionSpec {
+                    engine: RecognitionEngine::Omr,
+                    profile: None,
+                },
+                field: FieldSpec::Question(QuestionField {
+                    name: "choiceQuestions".to_string(),
+                    question_type: QuestionType::Choice,
+                    selection: SelectionSpec {
+                        mode: SelectionMode::Single,
+                        min: 1,
+                        max: 1,
+                    },
+                    start_no: 1,
+                    end_no: 1,
+                    options: vec![
+                        OptionSpec {
+                            code: "A".to_string(),
+                            value: "A".to_string(),
+                        },
+                        OptionSpec {
+                            code: "B".to_string(),
+                            value: "B".to_string(),
+                        },
+                    ],
+                    grid: Some(OmrGridSpec {
+                        origin: PointSpec {
+                            x: 10.0,
+                            y: 10.0,
+                            coordinate: Some(CoordinateType::Page),
+                            anchor: Some(BubbleAnchor::Center),
+                        },
+                        bubble: OmrBubbleSpec {
+                            width: 10.0,
+                            height: 10.0,
+                            shape: Some("CIRCLE".to_string()),
+                            color: Some("BLACK_GRAY".to_string()),
+                            anchor: BubbleAnchor::Center,
+                        },
+                        layout: GridLayoutSpec::CustomRow {
+                            question_layout: QuestionLayoutSpec {
+                                layout_type: QuestionLayoutType::Row,
+                                rows: vec![QuestionRowSpec {
+                                    count: 1,
+                                    offset: GapSpec { x: 0.0, y: 0.0 },
+                                    gap: GapSpec { x: 20.0, y: 0.0 },
+                                }],
+                            },
+                            bubble_layout: BubbleLayoutSpec {
+                                direction: BubbleDirection::Horizontal,
+                                count: 2,
+                                gap: GapSpec { x: 15.0, y: 0.0 },
+                            },
+                        },
+                        threshold: Some(ThresholdSpec {
+                            filled: 0.5,
+                            empty: 0.2,
+                        }),
+                    }),
+                }),
             }],
-            output_columns: vec!["q1".to_string()],
+            output_schema: None,
         }
     }
 
     fn write_temp_template_file() -> std::path::PathBuf {
         let template_json = r#"{
-          "template_id": "simple-choice-v1",
-          "version": "1.0.0",
-          "page": { "width": 40, "height": 20 },
-          "defaults": {
-            "bubble_width": 10.0,
-            "bubble_height": 10.0,
-            "empty_value": ""
+          "schemaVersion": "1.1",
+          "template": {
+            "templateId": "simple-choice-v1",
+            "name": "Simple Choice",
+            "version": "1.1.0",
+            "status": "ACTIVE"
           },
-          "field_blocks": [{
-            "block_id": "choice_block_1",
-            "field_type": "single_choice",
-            "field_labels": ["q1"],
-            "bubble_values": ["A", "B"],
-            "origin": { "x": 5.0, "y": 5.0 },
-            "bubble_gap": { "x": 15.0, "y": 0.0 },
-            "label_gap": { "x": 0.0, "y": 20.0 },
-            "direction": "horizontal",
-            "bubble_size": null
-          }],
-          "output_columns": ["q1"]
+          "document": {
+            "pageCount": 1,
+            "pageSize": { "width": 40.0, "height": 20.0, "unit": "pt" }
+          },
+          "regions": [{
+            "regionId": "choice_1",
+            "page": 1,
+            "type": "QUESTION_BLOCK",
+            "geometry": { "x": 0.0, "y": 0.0, "width": 40.0, "height": 20.0, "coordinate": "PAGE" },
+            "recognition": { "engine": "OMR" },
+            "field": {
+              "fieldType": "QUESTION",
+              "name": "choiceQuestions",
+              "questionType": "CHOICE",
+              "selection": { "mode": "SINGLE", "min": 1, "max": 1 },
+              "startNo": 1,
+              "endNo": 1,
+              "options": [
+                { "code": "A", "value": "A" },
+                { "code": "B", "value": "B" }
+              ],
+              "grid": {
+                "origin": { "x": 10.0, "y": 10.0, "coordinate": "PAGE", "anchor": "CENTER" },
+                "bubble": { "width": 10.0, "height": 10.0, "shape": "CIRCLE", "color": "BLACK_GRAY", "anchor": "CENTER" },
+                "layout": {
+                  "type": "CUSTOM_ROW",
+                  "questionLayout": {
+                    "type": "ROW",
+                    "rows": [{ "count": 1, "offset": { "x": 0.0, "y": 0.0 }, "gap": { "x": 20.0, "y": 0.0 } }]
+                  },
+                  "bubbleLayout": { "direction": "HORIZONTAL", "count": 2, "gap": { "x": 15.0, "y": 0.0 } }
+                },
+                "threshold": { "filled": 0.5, "empty": 0.2 }
+              }
+            }
+          }]
         }"#;
         let mut path = std::env::temp_dir();
         path.push(format!(

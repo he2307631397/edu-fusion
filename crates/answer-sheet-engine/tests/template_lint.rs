@@ -1,47 +1,131 @@
-use answer_sheet_engine::template::{
-    AnswerSheetTemplate, BubbleDirection, BubbleSize, FieldBlock, FieldType, Gap, TemplateDefaults,
-};
+use answer_sheet_engine::template::*;
 use answer_sheet_engine::template_lint::{lint_template, TemplateLintCode, TemplateLintSeverity};
-use fusion_core::{ImageSize, Point};
 
 fn valid_template() -> AnswerSheetTemplate {
     AnswerSheetTemplate {
-        template_id: "lint-valid-v1".to_string(),
-        version: "1.0.0".to_string(),
-        page: ImageSize {
-            width: 120,
-            height: 100,
+        schema_version: "1.1".to_string(),
+        template: TemplateMetadata {
+            template_id: "lint-valid-v1".to_string(),
+            name: "Lint Valid".to_string(),
+            version: "1.1.0".to_string(),
+            status: Some(TemplateStatus::Active),
+            owner: None,
+            created_at: None,
+            updated_at: None,
         },
-        defaults: TemplateDefaults {
-            bubble_width: 10.0,
-            bubble_height: 10.0,
-            empty_value: "".to_string(),
+        document: DocumentSpec {
+            page_count: 1,
+            page_size: PageSize {
+                width: 300.0,
+                height: 300.0,
+                unit: Some(PageUnit::Pt),
+            },
+            scan: None,
         },
-        field_blocks: vec![FieldBlock {
-            block_id: "choice_block".to_string(),
-            field_type: FieldType::SingleChoice,
-            field_labels: vec!["q1..2".to_string()],
-            bubble_values: vec![
-                "A".to_string(),
-                "B".to_string(),
-                "C".to_string(),
-                "D".to_string(),
+        render: Some(RenderSpec {
+            dpi: 300,
+            format: "PNG".to_string(),
+            grayscale: true,
+        }),
+        calibration: Some(CalibrationSpec {
+            enabled: false,
+            markers: vec![],
+            transform: None,
+        }),
+        regions: vec![choice_region()],
+        output_schema: Some(OutputSchema {
+            fields: vec![OutputFieldSpec {
+                name: "q1".to_string(),
+                field_type: Some("choice".to_string()),
+            }],
+        }),
+    }
+}
+
+fn choice_region() -> RegionSpec {
+    RegionSpec {
+        region_id: "choice_1_2".to_string(),
+        page: 1,
+        region_type: RegionType::QuestionBlock,
+        geometry: GeometrySpec {
+            x: 48.0,
+            y: 150.0,
+            width: 220.0,
+            height: 100.0,
+            coordinate: CoordinateType::Page,
+        },
+        recognition: RecognitionSpec {
+            engine: RecognitionEngine::Omr,
+            profile: None,
+        },
+        field: FieldSpec::Question(QuestionField {
+            name: "choiceQuestions".to_string(),
+            question_type: QuestionType::Choice,
+            selection: SelectionSpec {
+                mode: SelectionMode::Single,
+                min: 1,
+                max: 1,
+            },
+            start_no: 1,
+            end_no: 2,
+            options: vec![
+                OptionSpec {
+                    code: "A".to_string(),
+                    value: "A".to_string(),
+                },
+                OptionSpec {
+                    code: "B".to_string(),
+                    value: "B".to_string(),
+                },
+                OptionSpec {
+                    code: "C".to_string(),
+                    value: "C".to_string(),
+                },
+                OptionSpec {
+                    code: "D".to_string(),
+                    value: "D".to_string(),
+                },
             ],
-            origin: Point { x: 10.0, y: 10.0 },
-            bubble_gap: Gap { x: 12.0, y: 0.0 },
-            label_gap: Gap { x: 0.0, y: 20.0 },
-            direction: BubbleDirection::Horizontal,
-            bubble_size: Some(BubbleSize {
-                width: 8.0,
-                height: 8.0,
+            grid: Some(OmrGridSpec {
+                origin: PointSpec {
+                    x: 56.0,
+                    y: 166.0,
+                    coordinate: Some(CoordinateType::Page),
+                    anchor: Some(BubbleAnchor::Center),
+                },
+                bubble: OmrBubbleSpec {
+                    width: 12.0,
+                    height: 12.0,
+                    shape: Some("CIRCLE".to_string()),
+                    color: Some("BLACK_GRAY".to_string()),
+                    anchor: BubbleAnchor::Center,
+                },
+                layout: GridLayoutSpec::CustomRow {
+                    question_layout: QuestionLayoutSpec {
+                        layout_type: QuestionLayoutType::Row,
+                        rows: vec![QuestionRowSpec {
+                            count: 2,
+                            offset: GapSpec { x: 0.0, y: 0.0 },
+                            gap: GapSpec { x: 80.0, y: 0.0 },
+                        }],
+                    },
+                    bubble_layout: BubbleLayoutSpec {
+                        direction: BubbleDirection::Horizontal,
+                        count: 4,
+                        gap: GapSpec { x: 28.0, y: 0.0 },
+                    },
+                },
+                threshold: Some(ThresholdSpec {
+                    filled: 0.5,
+                    empty: 0.2,
+                }),
             }),
-        }],
-        output_columns: vec!["q1".to_string(), "q2".to_string()],
+        }),
     }
 }
 
 #[test]
-fn valid_template_has_no_lint_diagnostics() {
+fn valid_asts_1_1_template_has_no_lint_diagnostics() {
     let diagnostics = lint_template(&valid_template());
     assert!(
         diagnostics.is_empty(),
@@ -50,105 +134,74 @@ fn valid_template_has_no_lint_diagnostics() {
 }
 
 #[test]
-fn duplicate_field_labels_are_reported_with_stable_code_and_path() {
+fn omr_question_without_grid_is_reported() {
     let mut template = valid_template();
-    template.field_blocks[0].field_labels = vec!["q1".to_string(), "q1".to_string()];
+    if let FieldSpec::Question(field) = &mut template.regions[0].field {
+        field.grid = None;
+    }
 
     let diagnostics = lint_template(&template);
 
     assert!(
         diagnostics.iter().any(|diagnostic| {
-            diagnostic.code == TemplateLintCode::DuplicateFieldLabel
+            diagnostic.code == TemplateLintCode::MissingOmrGrid
                 && diagnostic.severity == TemplateLintSeverity::Error
-                && diagnostic.path == "/field_blocks/0/field_labels/1"
-                && diagnostic.message.contains("q1")
+                && diagnostic.path == "/regions/0/field/grid"
         }),
         "diagnostics: {diagnostics:?}"
     );
 }
 
 #[test]
-fn invalid_geometry_is_reported_without_panicking() {
+fn threshold_empty_above_filled_is_reported() {
     let mut template = valid_template();
-    template.field_blocks[0].bubble_size = Some(BubbleSize {
-        width: 0.0,
-        height: 8.0,
-    });
+    if let FieldSpec::Question(field) = &mut template.regions[0].field {
+        field.grid.as_mut().unwrap().threshold = Some(ThresholdSpec {
+            filled: 0.3,
+            empty: 0.7,
+        });
+    }
 
     let diagnostics = lint_template(&template);
 
     assert!(
         diagnostics.iter().any(|diagnostic| {
-            diagnostic.code == TemplateLintCode::InvalidBubbleSize
-                && diagnostic.path == "/field_blocks/0/bubble_size"
+            diagnostic.code == TemplateLintCode::InvalidThreshold
+                && diagnostic.path == "/regions/0/field/grid/threshold"
         }),
         "diagnostics: {diagnostics:?}"
     );
 }
 
 #[test]
-fn out_of_bounds_expanded_bubbles_are_reported() {
+fn bubble_region_out_of_bounds_is_reported() {
     let mut template = valid_template();
-    template.field_blocks[0].origin.x = 118.0;
+    if let FieldSpec::Question(field) = &mut template.regions[0].field {
+        field.grid.as_mut().unwrap().origin.x = 298.0;
+    }
 
     let diagnostics = lint_template(&template);
 
     assert!(
         diagnostics.iter().any(|diagnostic| {
             diagnostic.code == TemplateLintCode::BubbleRegionOutOfBounds
-                && diagnostic.path == "/field_blocks/0"
+                && diagnostic.message.contains("outside template page")
         }),
         "diagnostics: {diagnostics:?}"
     );
 }
 
 #[test]
-fn invalid_ranges_are_reported() {
+fn invalid_field_engine_pairing_is_reported() {
     let mut template = valid_template();
-    template.field_blocks[0].field_labels = vec!["q5..3".to_string()];
+    template.regions[0].recognition.engine = RecognitionEngine::Ocr;
 
     let diagnostics = lint_template(&template);
 
     assert!(
         diagnostics.iter().any(|diagnostic| {
-            diagnostic.code == TemplateLintCode::InvalidRange
-                && diagnostic.path == "/field_blocks/0/field_labels/0"
-        }),
-        "diagnostics: {diagnostics:?}"
-    );
-}
-
-#[test]
-fn output_column_ranges_match_expanded_field_labels() {
-    let mut template = valid_template();
-    template.field_blocks[0].field_labels = vec!["q1..2".to_string()];
-    template.output_columns = vec!["q1..2".to_string()];
-
-    let diagnostics = lint_template(&template);
-
-    assert!(diagnostics.is_empty(), "diagnostics: {diagnostics:?}");
-}
-
-#[test]
-fn output_column_mismatches_are_warnings() {
-    let mut template = valid_template();
-    template.output_columns = vec!["q1".to_string(), "ghost".to_string()];
-
-    let diagnostics = lint_template(&template);
-
-    assert!(
-        diagnostics.iter().any(|diagnostic| {
-            diagnostic.code == TemplateLintCode::UnusedOutputColumn
-                && diagnostic.severity == TemplateLintSeverity::Warning
-                && diagnostic.path == "/output_columns/1"
-        }),
-        "diagnostics: {diagnostics:?}"
-    );
-    assert!(
-        diagnostics.iter().any(|diagnostic| {
-            diagnostic.code == TemplateLintCode::MissingOutputColumn
-                && diagnostic.severity == TemplateLintSeverity::Warning
-                && diagnostic.path == "/output_columns"
+            diagnostic.code == TemplateLintCode::FieldEngineMismatch
+                && diagnostic.path == "/regions/0/recognition/engine"
         }),
         "diagnostics: {diagnostics:?}"
     );

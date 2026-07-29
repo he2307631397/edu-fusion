@@ -254,7 +254,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_1",
+      "field_label": "admissionNumber[0]",
       "selected": [
         "3"
       ],
@@ -514,7 +514,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_2",
+      "field_label": "admissionNumber[1]",
       "selected": [
         "1"
       ],
@@ -774,7 +774,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_3",
+      "field_label": "admissionNumber[2]",
       "selected": [
         "3"
       ],
@@ -1034,7 +1034,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_4",
+      "field_label": "admissionNumber[3]",
       "selected": [
         "7"
       ],
@@ -1294,7 +1294,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_5",
+      "field_label": "admissionNumber[4]",
       "selected": [
         "1"
       ],
@@ -1554,7 +1554,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_6",
+      "field_label": "admissionNumber[5]",
       "selected": [
         "4"
       ],
@@ -1814,7 +1814,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_7",
+      "field_label": "admissionNumber[6]",
       "selected": [
         "2"
       ],
@@ -2074,7 +2074,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_8",
+      "field_label": "admissionNumber[7]",
       "selected": [],
       "status": "needs_review"
     },
@@ -2332,979 +2332,7 @@
           }
         }
       ],
-      "field_label": "admission_digit_9",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.6831207275390625,
-      "evidence": [
-        {
-          "confidence": 0.6831207275390625,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.649658203125
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.649658203125
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 125.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.687329888343811,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.98638916015625
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.98638916015625
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 141.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.6866071820259094,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.92857360839844
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.92857360839844
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 157.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.685969352722168,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.87754821777344
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.87754821777344
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 173.0,
-            "y": 1608.0
-          }
-        }
-      ],
-      "field_label": "mq1",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.683205783367157,
-      "evidence": [
-        {
-          "confidence": 0.683205783367157,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.65646362304688
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.656463623046875
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 125.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 141.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 157.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 173.0,
-            "y": 1694.0
-          }
-        }
-      ],
-      "field_label": "mq2",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.6837159991264343,
-      "evidence": [
-        {
-          "confidence": 0.6837159991264343,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.69728088378906
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.69728088378906
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 125.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 141.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 157.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 173.0,
-            "y": 1780.0
-          }
-        }
-      ],
-      "field_label": "mq3",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.6849914789199829,
-      "evidence": [
-        {
-          "confidence": 0.6849914789199829,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.79931640625
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.79931640625
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 564.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.6860119104385376,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.88095092773438
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.880950927734375
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 580.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.6859267950057983,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.8741455078125
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.8741455078125
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 596.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.6853317022323608,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.8265380859375
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.8265380859375
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 612.0,
-            "y": 1608.0
-          }
-        }
-      ],
-      "field_label": "mq4",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.6875,
-      "evidence": [
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 564.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 580.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 596.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 612.0,
-            "y": 1694.0
-          }
-        }
-      ],
-      "field_label": "mq5",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.5954931378364563,
-      "evidence": [
-        {
-          "confidence": 0.6066751480102539,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 248.5340118408203
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 48.53401184082031
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 564.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.5954931378364563,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 247.6394500732422
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 47.63945007324219
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 580.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6840986013412476,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 254.72789001464844
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 54.72789001464844
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 596.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 612.0,
-            "y": 1780.0
-          }
-        }
-      ],
-      "field_label": "mq6",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.4207483232021332,
-      "evidence": [
-        {
-          "confidence": 0.4376276135444641,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 235.0102081298828
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 35.01020812988281
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1002.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.426530659198761,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 234.12245178222656
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 34.12245178222656
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1018.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.4221513867378235,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 233.77210998535156
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 33.77210998535156
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1034.0,
-            "y": 1608.0
-          }
-        },
-        {
-          "confidence": 0.4207483232021332,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 233.6598663330078
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 33.65986633300781
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1050.0,
-            "y": 1608.0
-          }
-        }
-      ],
-      "field_label": "mq7",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.6875,
-      "evidence": [
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1002.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1018.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1034.0,
-            "y": 1694.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1050.0,
-            "y": 1694.0
-          }
-        }
-      ],
-      "field_label": "mq8",
-      "selected": [],
-      "status": "needs_review"
-    },
-    {
-      "confidence": 0.6875,
-      "evidence": [
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1002.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1018.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1034.0,
-            "y": 1780.0
-          }
-        },
-        {
-          "confidence": 0.6875,
-          "evidence_type": "BubbleRoi",
-          "metrics": [
-            {
-              "name": "mean_gray",
-              "value": 255.0
-            },
-            {
-              "name": "threshold",
-              "value": 200.0
-            },
-            {
-              "name": "distance_from_threshold",
-              "value": 55.0
-            }
-          ],
-          "page": 1,
-          "region": {
-            "height": 21.0,
-            "width": 14.0,
-            "x": 1050.0,
-            "y": 1780.0
-          }
-        }
-      ],
-      "field_label": "mq9",
+      "field_label": "admissionNumber[8]",
       "selected": [],
       "status": "needs_review"
     },
@@ -4074,6 +3102,438 @@
       "status": "ambiguous"
     },
     {
+      "confidence": 0.6831207275390625,
+      "evidence": [
+        {
+          "confidence": 0.6831207275390625,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.649658203125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.649658203125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.687329888343811,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.98638916015625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.98638916015625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6866071820259094,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.92857360839844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.92857360839844
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.685969352722168,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.87754821777344
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.87754821777344
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1608.0
+          }
+        }
+      ],
+      "field_label": "q16",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.683205783367157,
+      "evidence": [
+        {
+          "confidence": 0.683205783367157,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.65646362304688
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.656463623046875
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1694.0
+          }
+        }
+      ],
+      "field_label": "q17",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6837159991264343,
+      "evidence": [
+        {
+          "confidence": 0.6837159991264343,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.69728088378906
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.69728088378906
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 125.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 141.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 157.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 173.0,
+            "y": 1780.0
+          }
+        }
+      ],
+      "field_label": "q18",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6849914789199829,
+      "evidence": [
+        {
+          "confidence": 0.6849914789199829,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.79931640625
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.79931640625
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6860119104385376,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.88095092773438
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.880950927734375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6859267950057983,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.8741455078125
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.8741455078125
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.6853317022323608,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.8265380859375
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.8265380859375
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1608.0
+          }
+        }
+      ],
+      "field_label": "q19",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
       "confidence": 0.2729591429233551,
       "evidence": [
         {
@@ -4182,6 +3642,546 @@
         "C"
       ],
       "status": "ambiguous"
+    },
+    {
+      "confidence": 0.6875,
+      "evidence": [
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1694.0
+          }
+        }
+      ],
+      "field_label": "q20",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.5954931378364563,
+      "evidence": [
+        {
+          "confidence": 0.6066751480102539,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 248.5340118408203
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 48.53401184082031
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 564.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.5954931378364563,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 247.6394500732422
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 47.63945007324219
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 580.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6840986013412476,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 254.72789001464844
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 54.72789001464844
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 596.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 612.0,
+            "y": 1780.0
+          }
+        }
+      ],
+      "field_label": "q21",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.4207483232021332,
+      "evidence": [
+        {
+          "confidence": 0.4376276135444641,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 235.0102081298828
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 35.01020812988281
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.426530659198761,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 234.12245178222656
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 34.12245178222656
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.4221513867378235,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 233.77210998535156
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.77210998535156
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1608.0
+          }
+        },
+        {
+          "confidence": 0.4207483232021332,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 233.6598663330078
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 33.65986633300781
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1608.0
+          }
+        }
+      ],
+      "field_label": "q22",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6875,
+      "evidence": [
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1694.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1694.0
+          }
+        }
+      ],
+      "field_label": "q23",
+      "selected": [],
+      "status": "needs_review"
+    },
+    {
+      "confidence": 0.6875,
+      "evidence": [
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1002.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1018.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1034.0,
+            "y": 1780.0
+          }
+        },
+        {
+          "confidence": 0.6875,
+          "evidence_type": "BubbleRoi",
+          "metrics": [
+            {
+              "name": "mean_gray",
+              "value": 255.0
+            },
+            {
+              "name": "threshold",
+              "value": 200.0
+            },
+            {
+              "name": "distance_from_threshold",
+              "value": 55.0
+            }
+          ],
+          "page": 1,
+          "region": {
+            "height": 21.0,
+            "width": 14.0,
+            "x": 1050.0,
+            "y": 1780.0
+          }
+        }
+      ],
+      "field_label": "q24",
+      "selected": [],
+      "status": "needs_review"
     },
     {
       "confidence": 0.4036138653755188,

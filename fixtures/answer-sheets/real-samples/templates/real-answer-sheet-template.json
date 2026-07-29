@@ -1,236 +1,580 @@
 {
-  "template_id": "real-answer-sheet-v1",
-  "version": "1.0.0",
-  "page": {
-    "width": 1654,
-    "height": 2339
+  "schemaVersion": "1.1",
+  "template": {
+    "templateId": "real-answer-sheet-v1",
+    "name": "Real Answer Sheet",
+    "version": "1.1.0",
+    "status": "ACTIVE"
   },
-  "defaults": {
-    "bubble_width": 42.0,
-    "bubble_height": 26.0,
-    "empty_value": ""
+  "document": {
+    "pageCount": 1,
+    "pageSize": {
+      "width": 1654.0,
+      "height": 2339.0,
+      "unit": "px"
+    }
   },
-  "field_blocks": [
+  "regions": [
     {
-      "block_id": "admission_number_digits",
-      "field_type": "digit_bubbles",
-      "field_labels": [
-        "admission_digit_1..9"
-      ],
-      "bubble_values": [
-        "0",
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9"
-      ],
-      "origin": {
-        "x": 1004.0,
-        "y": 557.0
-      },
-      "bubble_gap": {
+      "regionId": "admission_number_digits",
+      "page": 1,
+      "type": "STUDENT_ID",
+      "geometry": {
         "x": 0.0,
-        "y": 37.5
+        "y": 0.0,
+        "width": 1654,
+        "height": 2339,
+        "coordinate": "PAGE"
       },
-      "label_gap": {
-        "x": 54.0,
-        "y": 0.0
+      "recognition": {
+        "engine": "OMR"
       },
-      "direction": "vertical",
-      "bubble_size": {
-        "width": 42.0,
-        "height": 26.0
+      "field": {
+        "fieldType": "STUDENT_ID",
+        "name": "admissionNumber",
+        "type": "OMR_NUMBER",
+        "length": 9,
+        "grid": {
+          "origin": {
+            "x": 1025.0,
+            "y": 570.0,
+            "coordinate": "PAGE",
+            "anchor": "CENTER"
+          },
+          "bubble": {
+            "width": 42.0,
+            "height": 26.0,
+            "anchor": "CENTER"
+          },
+          "layout": {
+            "type": "MATRIX",
+            "columns": {
+              "count": 9,
+              "gap": {
+                "x": 54.0,
+                "y": 0.0
+              }
+            },
+            "rows": {
+              "count": 10,
+              "gap": {
+                "x": 0.0,
+                "y": 37.5
+              }
+            }
+          }
+        }
       }
     },
     {
-      "block_id": "single_choice_1_5_left",
-      "field_type": "single_choice",
-      "field_labels": [
-        "q1..5"
-      ],
-      "bubble_values": [
-        "A",
-        "B",
-        "C",
-        "D"
-      ],
-      "origin": {
-        "x": 125.0,
-        "y": 1055.0
-      },
-      "bubble_gap": {
-        "x": 16.0,
-        "y": 0.0
-      },
-      "label_gap": {
+      "regionId": "single_choice_1_5_left",
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "geometry": {
         "x": 0.0,
-        "y": 57.5
+        "y": 0.0,
+        "width": 1654,
+        "height": 2339,
+        "coordinate": "PAGE"
       },
-      "direction": "horizontal",
-      "bubble_size": {
-        "width": 14.0,
-        "height": 21.0
+      "recognition": {
+        "engine": "OMR"
+      },
+      "field": {
+        "fieldType": "QUESTION",
+        "name": "choiceQuestions",
+        "questionType": "CHOICE",
+        "selection": {
+          "mode": "SINGLE",
+          "min": 1,
+          "max": 1
+        },
+        "startNo": 1,
+        "endNo": 5,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "grid": {
+          "origin": {
+            "x": 132.0,
+            "y": 1065.5,
+            "coordinate": "PAGE",
+            "anchor": "CENTER"
+          },
+          "bubble": {
+            "width": 14.0,
+            "height": 21.0,
+            "anchor": "CENTER"
+          },
+          "layout": {
+            "type": "CUSTOM_ROW",
+            "questionLayout": {
+              "type": "ROW",
+              "rows": [
+                {
+                  "count": 5,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  },
+                  "gap": {
+                    "x": 0.0,
+                    "y": 57.5
+                  }
+                }
+              ]
+            },
+            "bubbleLayout": {
+              "direction": "HORIZONTAL",
+              "count": 4,
+              "gap": {
+                "x": 16.0,
+                "y": 0.0
+              }
+            }
+          }
+        }
       }
     },
     {
-      "block_id": "single_choice_6_10_middle",
-      "field_type": "single_choice",
-      "field_labels": [
-        "q6..10"
-      ],
-      "bubble_values": [
-        "A",
-        "B",
-        "C",
-        "D"
-      ],
-      "origin": {
-        "x": 564.0,
-        "y": 1055.0
-      },
-      "bubble_gap": {
-        "x": 16.0,
-        "y": 0.0
-      },
-      "label_gap": {
+      "regionId": "single_choice_6_10_middle",
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "geometry": {
         "x": 0.0,
-        "y": 57.5
+        "y": 0.0,
+        "width": 1654,
+        "height": 2339,
+        "coordinate": "PAGE"
       },
-      "direction": "horizontal",
-      "bubble_size": {
-        "width": 14.0,
-        "height": 21.0
+      "recognition": {
+        "engine": "OMR"
+      },
+      "field": {
+        "fieldType": "QUESTION",
+        "name": "choiceQuestions",
+        "questionType": "CHOICE",
+        "selection": {
+          "mode": "SINGLE",
+          "min": 1,
+          "max": 1
+        },
+        "startNo": 6,
+        "endNo": 10,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "grid": {
+          "origin": {
+            "x": 571.0,
+            "y": 1065.5,
+            "coordinate": "PAGE",
+            "anchor": "CENTER"
+          },
+          "bubble": {
+            "width": 14.0,
+            "height": 21.0,
+            "anchor": "CENTER"
+          },
+          "layout": {
+            "type": "CUSTOM_ROW",
+            "questionLayout": {
+              "type": "ROW",
+              "rows": [
+                {
+                  "count": 5,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  },
+                  "gap": {
+                    "x": 0.0,
+                    "y": 57.5
+                  }
+                }
+              ]
+            },
+            "bubbleLayout": {
+              "direction": "HORIZONTAL",
+              "count": 4,
+              "gap": {
+                "x": 16.0,
+                "y": 0.0
+              }
+            }
+          }
+        }
       }
     },
     {
-      "block_id": "single_choice_11_15_right",
-      "field_type": "single_choice",
-      "field_labels": [
-        "q11..15"
-      ],
-      "bubble_values": [
-        "A",
-        "B",
-        "C",
-        "D"
-      ],
-      "origin": {
-        "x": 1002.0,
-        "y": 1055.0
-      },
-      "bubble_gap": {
-        "x": 16.0,
-        "y": 0.0
-      },
-      "label_gap": {
+      "regionId": "single_choice_11_15_right",
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "geometry": {
         "x": 0.0,
-        "y": 57.5
+        "y": 0.0,
+        "width": 1654,
+        "height": 2339,
+        "coordinate": "PAGE"
       },
-      "direction": "horizontal",
-      "bubble_size": {
-        "width": 14.0,
-        "height": 21.0
+      "recognition": {
+        "engine": "OMR"
+      },
+      "field": {
+        "fieldType": "QUESTION",
+        "name": "choiceQuestions",
+        "questionType": "CHOICE",
+        "selection": {
+          "mode": "SINGLE",
+          "min": 1,
+          "max": 1
+        },
+        "startNo": 11,
+        "endNo": 15,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "grid": {
+          "origin": {
+            "x": 1009.0,
+            "y": 1065.5,
+            "coordinate": "PAGE",
+            "anchor": "CENTER"
+          },
+          "bubble": {
+            "width": 14.0,
+            "height": 21.0,
+            "anchor": "CENTER"
+          },
+          "layout": {
+            "type": "CUSTOM_ROW",
+            "questionLayout": {
+              "type": "ROW",
+              "rows": [
+                {
+                  "count": 5,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  },
+                  "gap": {
+                    "x": 0.0,
+                    "y": 57.5
+                  }
+                }
+              ]
+            },
+            "bubbleLayout": {
+              "direction": "HORIZONTAL",
+              "count": 4,
+              "gap": {
+                "x": 16.0,
+                "y": 0.0
+              }
+            }
+          }
+        }
       }
     },
     {
-      "block_id": "multiple_choice_1_3_left",
-      "field_type": "multiple_choice",
-      "field_labels": [
-        "mq1..3"
-      ],
-      "bubble_values": [
-        "A",
-        "B",
-        "C",
-        "D"
-      ],
-      "origin": {
-        "x": 125.0,
-        "y": 1608.0
-      },
-      "bubble_gap": {
-        "x": 16.0,
-        "y": 0.0
-      },
-      "label_gap": {
+      "regionId": "multiple_choice_1_3_left",
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "geometry": {
         "x": 0.0,
-        "y": 86.0
+        "y": 0.0,
+        "width": 1654,
+        "height": 2339,
+        "coordinate": "PAGE"
       },
-      "direction": "horizontal",
-      "bubble_size": {
-        "width": 14.0,
-        "height": 21.0
+      "recognition": {
+        "engine": "OMR"
+      },
+      "field": {
+        "fieldType": "QUESTION",
+        "name": "choiceQuestions",
+        "questionType": "CHOICE",
+        "selection": {
+          "mode": "MULTIPLE",
+          "min": 1,
+          "max": 4
+        },
+        "startNo": 16,
+        "endNo": 18,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "grid": {
+          "origin": {
+            "x": 132.0,
+            "y": 1618.5,
+            "coordinate": "PAGE",
+            "anchor": "CENTER"
+          },
+          "bubble": {
+            "width": 14.0,
+            "height": 21.0,
+            "anchor": "CENTER"
+          },
+          "layout": {
+            "type": "CUSTOM_ROW",
+            "questionLayout": {
+              "type": "ROW",
+              "rows": [
+                {
+                  "count": 3,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  },
+                  "gap": {
+                    "x": 0.0,
+                    "y": 86.0
+                  }
+                }
+              ]
+            },
+            "bubbleLayout": {
+              "direction": "HORIZONTAL",
+              "count": 4,
+              "gap": {
+                "x": 16.0,
+                "y": 0.0
+              }
+            }
+          }
+        }
       }
     },
     {
-      "block_id": "multiple_choice_4_6_middle",
-      "field_type": "multiple_choice",
-      "field_labels": [
-        "mq4..6"
-      ],
-      "bubble_values": [
-        "A",
-        "B",
-        "C",
-        "D"
-      ],
-      "origin": {
-        "x": 564.0,
-        "y": 1608.0
-      },
-      "bubble_gap": {
-        "x": 16.0,
-        "y": 0.0
-      },
-      "label_gap": {
+      "regionId": "multiple_choice_4_6_middle",
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "geometry": {
         "x": 0.0,
-        "y": 86.0
+        "y": 0.0,
+        "width": 1654,
+        "height": 2339,
+        "coordinate": "PAGE"
       },
-      "direction": "horizontal",
-      "bubble_size": {
-        "width": 14.0,
-        "height": 21.0
+      "recognition": {
+        "engine": "OMR"
+      },
+      "field": {
+        "fieldType": "QUESTION",
+        "name": "choiceQuestions",
+        "questionType": "CHOICE",
+        "selection": {
+          "mode": "MULTIPLE",
+          "min": 1,
+          "max": 4
+        },
+        "startNo": 19,
+        "endNo": 21,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "grid": {
+          "origin": {
+            "x": 571.0,
+            "y": 1618.5,
+            "coordinate": "PAGE",
+            "anchor": "CENTER"
+          },
+          "bubble": {
+            "width": 14.0,
+            "height": 21.0,
+            "anchor": "CENTER"
+          },
+          "layout": {
+            "type": "CUSTOM_ROW",
+            "questionLayout": {
+              "type": "ROW",
+              "rows": [
+                {
+                  "count": 3,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  },
+                  "gap": {
+                    "x": 0.0,
+                    "y": 86.0
+                  }
+                }
+              ]
+            },
+            "bubbleLayout": {
+              "direction": "HORIZONTAL",
+              "count": 4,
+              "gap": {
+                "x": 16.0,
+                "y": 0.0
+              }
+            }
+          }
+        }
       }
     },
     {
-      "block_id": "multiple_choice_7_9_right",
-      "field_type": "multiple_choice",
-      "field_labels": [
-        "mq7..9"
-      ],
-      "bubble_values": [
-        "A",
-        "B",
-        "C",
-        "D"
-      ],
-      "origin": {
-        "x": 1002.0,
-        "y": 1608.0
-      },
-      "bubble_gap": {
-        "x": 16.0,
-        "y": 0.0
-      },
-      "label_gap": {
+      "regionId": "multiple_choice_7_9_right",
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "geometry": {
         "x": 0.0,
-        "y": 86.0
+        "y": 0.0,
+        "width": 1654,
+        "height": 2339,
+        "coordinate": "PAGE"
       },
-      "direction": "horizontal",
-      "bubble_size": {
-        "width": 14.0,
-        "height": 21.0
+      "recognition": {
+        "engine": "OMR"
+      },
+      "field": {
+        "fieldType": "QUESTION",
+        "name": "choiceQuestions",
+        "questionType": "CHOICE",
+        "selection": {
+          "mode": "MULTIPLE",
+          "min": 1,
+          "max": 4
+        },
+        "startNo": 22,
+        "endNo": 24,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "grid": {
+          "origin": {
+            "x": 1009.0,
+            "y": 1618.5,
+            "coordinate": "PAGE",
+            "anchor": "CENTER"
+          },
+          "bubble": {
+            "width": 14.0,
+            "height": 21.0,
+            "anchor": "CENTER"
+          },
+          "layout": {
+            "type": "CUSTOM_ROW",
+            "questionLayout": {
+              "type": "ROW",
+              "rows": [
+                {
+                  "count": 3,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  },
+                  "gap": {
+                    "x": 0.0,
+                    "y": 86.0
+                  }
+                }
+              ]
+            },
+            "bubbleLayout": {
+              "direction": "HORIZONTAL",
+              "count": 4,
+              "gap": {
+                "x": 16.0,
+                "y": 0.0
+              }
+            }
+          }
+        }
       }
     }
-  ],
-  "output_columns": [
-    "admission_digit_1..9",
-    "q1..15",
-    "mq1..9"
   ]
 }

@@ -20,26 +20,35 @@ pub enum AnswerSheetStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::template::TemplateDefaults;
-    use fusion_core::ImageSize;
+    use crate::template::*;
 
     #[test]
     fn template_keeps_identifier() {
         let template = AnswerSheetTemplate {
-            template_id: "standard-answer-sheet-v1".to_string(),
-            version: "1.0.0".to_string(),
-            page: ImageSize {
-                width: 300,
-                height: 300,
+            schema_version: "1.1".to_string(),
+            template: TemplateMetadata {
+                template_id: "standard-answer-sheet-v1".to_string(),
+                name: "Standard".to_string(),
+                version: "1.1.0".to_string(),
+                status: Some(TemplateStatus::Active),
+                owner: None,
+                created_at: None,
+                updated_at: None,
             },
-            defaults: TemplateDefaults {
-                bubble_width: 10.0,
-                bubble_height: 10.0,
-                empty_value: "".to_string(),
+            document: DocumentSpec {
+                page_count: 1,
+                page_size: PageSize {
+                    width: 300.0,
+                    height: 300.0,
+                    unit: Some(PageUnit::Pt),
+                },
+                scan: None,
             },
-            field_blocks: vec![],
-            output_columns: vec![],
+            render: None,
+            calibration: None,
+            regions: vec![],
+            output_schema: None,
         };
-        assert_eq!(template.template_id, "standard-answer-sheet-v1");
+        assert_eq!(template.template.template_id, "standard-answer-sheet-v1");
     }
 }

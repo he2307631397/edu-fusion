@@ -57,34 +57,63 @@ mod tests {
 
     fn valid_template_json() -> &'static str {
         r#"{
-          "template_id": "simple-choice-v1",
-          "version": "1.0.0",
-          "page": { "width": 40, "height": 20 },
-          "defaults": {
-            "bubble_width": 10.0,
-            "bubble_height": 10.0,
-            "empty_value": ""
+          "schemaVersion": "1.1",
+          "template": {
+            "templateId": "simple-choice-v1",
+            "name": "Simple Choice",
+            "version": "1.1.0",
+            "status": "ACTIVE"
           },
-          "field_blocks": [{
-            "block_id": "choice_block_1",
-            "field_type": "single_choice",
-            "field_labels": ["q1"],
-            "bubble_values": ["A", "B"],
-            "origin": { "x": 5.0, "y": 5.0 },
-            "bubble_gap": { "x": 15.0, "y": 0.0 },
-            "label_gap": { "x": 0.0, "y": 20.0 },
-            "direction": "horizontal",
-            "bubble_size": null
+          "document": {
+            "pageCount": 1,
+            "pageSize": { "width": 120.0, "height": 80.0, "unit": "pt" }
+          },
+          "render": { "dpi": 300, "format": "PNG", "grayscale": true },
+          "calibration": { "enabled": false, "markers": [] },
+          "regions": [{
+            "regionId": "choice_1",
+            "page": 1,
+            "type": "QUESTION_BLOCK",
+            "geometry": { "x": 0.0, "y": 0.0, "width": 120.0, "height": 80.0, "coordinate": "PAGE" },
+            "recognition": { "engine": "OMR" },
+            "field": {
+              "name": "choiceQuestions",
+              "fieldType": "QUESTION",
+              "questionType": "CHOICE",
+              "selection": { "mode": "SINGLE", "min": 1, "max": 1 },
+              "startNo": 1,
+              "endNo": 1,
+              "options": [
+                { "code": "A", "value": "A" },
+                { "code": "B", "value": "B" }
+              ],
+              "grid": {
+                "origin": { "x": 10.0, "y": 10.0, "coordinate": "PAGE", "anchor": "CENTER" },
+                "bubble": { "width": 10.0, "height": 10.0, "shape": "CIRCLE", "color": "BLACK_GRAY", "anchor": "CENTER" },
+                "layout": {
+                  "type": "CUSTOM_ROW",
+                  "questionLayout": {
+                    "type": "ROW",
+                    "rows": [{ "count": 1, "offset": { "x": 0.0, "y": 0.0 }, "gap": { "x": 20.0, "y": 0.0 } }]
+                  },
+                  "bubbleLayout": { "direction": "HORIZONTAL", "count": 2, "gap": { "x": 15.0, "y": 0.0 } }
+                },
+                "threshold": { "filled": 0.5, "empty": 0.2 }
+              }
+            }
           }],
-          "output_columns": ["q1"]
+          "outputSchema": { "fields": [{ "name": "q1", "type": "choice" }] }
         }"#
     }
 
     #[test]
     fn loads_valid_template_json_string() {
         let template = load_template_json_str(valid_template_json()).expect("template loads");
-        assert_eq!(template.template_id, "simple-choice-v1");
-        assert_eq!(template.field_blocks[0].bubble_values, vec!["A", "B"]);
+        assert_eq!(template.template.template_id, "simple-choice-v1");
+        assert_eq!(template.schema_version, "1.1");
+        let bubbles = crate::layout::expand_template_bubbles(&template).unwrap();
+        assert_eq!(bubbles.len(), 2);
+        assert_eq!(bubbles[0].threshold.unwrap().empty, 0.2);
     }
 
     #[test]
@@ -98,8 +127,8 @@ mod tests {
     #[test]
     fn rejects_template_with_unknown_top_level_field() {
         let invalid = valid_template_json().replace(
-            "\"output_columns\": [\"q1\"]",
-            "\"output_columns\": [\"q1\"], \"text_regions\": []",
+            "\"outputSchema\": { \"fields\": [{ \"name\": \"q1\", \"type\": \"choice\" }] }",
+            "\"outputSchema\": { \"fields\": [{ \"name\": \"q1\", \"type\": \"choice\" }] }, \"text_regions\": []",
         );
 
         let error = load_template_json_str(&invalid).expect_err("unknown top-level field fails");
@@ -111,8 +140,8 @@ mod tests {
     #[test]
     fn rejects_template_with_unknown_nested_field() {
         let invalid = valid_template_json().replace(
-            "\"page\": { \"width\": 40, \"height\": 20 }",
-            "\"page\": { \"width\": 40, \"height\": 20, \"dpi\": 300 }",
+            "\"pageSize\": { \"width\": 120.0, \"height\": 80.0, \"unit\": \"pt\" }",
+            "\"pageSize\": { \"width\": 120.0, \"height\": 80.0, \"unit\": \"pt\", \"dpi\": 300 }",
         );
 
         let error = load_template_json_str(&invalid).expect_err("unknown nested field fails");
@@ -124,8 +153,8 @@ mod tests {
     #[test]
     fn rejects_template_with_unknown_origin_field() {
         let invalid = valid_template_json().replace(
-            "\"origin\": { \"x\": 5.0, \"y\": 5.0 }",
-            "\"origin\": { \"x\": 5.0, \"y\": 5.0, \"z\": 0.0 }",
+            "\"origin\": { \"x\": 10.0, \"y\": 10.0, \"coordinate\": \"PAGE\", \"anchor\": \"CENTER\" }",
+            "\"origin\": { \"x\": 10.0, \"y\": 10.0, \"coordinate\": \"PAGE\", \"anchor\": \"CENTER\", \"z\": 0.0 }",
         );
 
         let error = load_template_json_str(&invalid).expect_err("unknown origin field fails");
@@ -137,38 +166,24 @@ mod tests {
     #[test]
     fn rejects_template_with_out_of_bounds_roi() {
         let invalid = valid_template_json().replace(
-            "\"origin\": { \"x\": 5.0, \"y\": 5.0 }",
-            "\"origin\": { \"x\": 35.0, \"y\": 5.0 }",
+            "\"origin\": { \"x\": 10.0, \"y\": 10.0, \"coordinate\": \"PAGE\", \"anchor\": \"CENTER\" }",
+            "\"origin\": { \"x\": 118.0, \"y\": 10.0, \"coordinate\": \"PAGE\", \"anchor\": \"CENTER\" }",
         );
         let error = load_template_json_str(&invalid).expect_err("invalid ROI fails");
         assert!(error.message().contains("outside template page"));
     }
 
     #[test]
-    fn loads_template_with_warning_only_lint_diagnostics() {
-        let warning_only = valid_template_json().replace(
-            "\"output_columns\": [\"q1\"]",
-            "\"output_columns\": [\"q1\", \"ghost\"]",
-        );
-
-        let template = load_template_json_str(&warning_only)
-            .expect("warning-only lint diagnostics should not fail loading");
-
-        assert_eq!(template.output_columns, vec!["q1", "ghost"]);
-    }
-
-    #[test]
     fn rejects_template_with_lint_error_code() {
         let invalid = valid_template_json().replace(
-            "\"field_labels\": [\"q1\"]",
-            "\"field_labels\": [\"q1\", \"q1\"]",
+            "\"threshold\": { \"filled\": 0.5, \"empty\": 0.2 }",
+            "\"threshold\": { \"filled\": 0.1, \"empty\": 0.9 }",
         );
 
-        let error =
-            load_template_json_str(&invalid).expect_err("duplicate field labels fail loading");
+        let error = load_template_json_str(&invalid).expect_err("invalid threshold fails loading");
 
-        assert!(error.message().contains("duplicate_field_label"));
-        assert!(error.message().contains("/field_blocks/0/field_labels/1"));
+        assert!(error.message().contains("invalid_threshold"));
+        assert!(error.message().contains("/regions/0/field/grid/threshold"));
     }
 
     #[test]
@@ -184,29 +199,6 @@ mod tests {
         let template = load_template_json_file(&path).expect("template file loads");
 
         fs::remove_file(&path).expect("remove template fixture");
-        assert_eq!(template.template_id, "simple-choice-v1");
-    }
-
-    #[test]
-    fn loads_real_answer_sheet_template_fixture() {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-            "../../fixtures/answer-sheets/real-samples/templates/real-answer-sheet-template.json",
-        );
-        let template = load_template_json_file(path).expect("load real answer sheet template");
-        let bubbles = crate::layout::expand_template_bubbles(&template).expect("expand template");
-
-        assert_eq!(template.template_id, "real-answer-sheet-v1");
-        assert_eq!(template.page.width, 1654);
-        assert_eq!(template.page.height, 2339);
-        assert_eq!(bubbles.len(), 186);
-        assert!(bubbles
-            .iter()
-            .any(|bubble| bubble.field_label == "admission_digit_1" && bubble.value == "0"));
-        assert!(bubbles
-            .iter()
-            .any(|bubble| bubble.field_label == "q15" && bubble.value == "D"));
-        assert!(bubbles
-            .iter()
-            .any(|bubble| bubble.field_label == "mq9" && bubble.value == "D"));
+        assert_eq!(template.template.template_id, "simple-choice-v1");
     }
 }

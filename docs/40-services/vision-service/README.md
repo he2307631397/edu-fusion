@@ -56,7 +56,7 @@ cargo run --release -p vision-service --locked -- \
   --config services/vision-service/config/vision-service.toml
 ```
 
-If the local dev TOML enables COS and you keep local COS secrets in `services/vision-service/.env`, opt in to release `.env` loading explicitly:
+If the local dev TOML enables COS and you keep local COS secrets in `services/vision-service/.env`, opt in to release `.env` loading explicitly. `EDUFUSION_VISION_LOAD_DOTENV=1` only controls local release dotenv loading; it does not enable COS. COS is still enabled by `[cos].enabled = true` in the TOML:
 
 ```bash
 EDUFUSION_VISION_LOAD_DOTENV=1 \

@@ -25,52 +25,10 @@ fn docker_artifacts_exist() {
 }
 
 #[test]
-fn root_deploy_module_contains_initial_vision_service_layout() {
-    for path in [
-        "deploy/vision-service/README.md",
-        "deploy/vision-service/docker-compose.prod.yml",
-        "deploy/vision-service/.env.example",
-        "deploy/vision-service/config/vision-service.prod.toml",
-        "deploy/vision-service/data/models/ocr/.gitkeep",
-        "deploy/vision-service/data/tmp/.gitkeep",
-        "deploy/vision-service/scripts/init-server-layout.sh",
-    ] {
-        assert!(repo_path(path).exists(), "missing {path}");
-    }
-}
+fn root_deploy_directory_is_ignored_for_local_server_state() {
+    let gitignore = std::fs::read_to_string(repo_path(".gitignore")).unwrap();
 
-#[test]
-fn root_deploy_module_documents_safe_docker_hub_server_flow() {
-    let readme = std::fs::read_to_string(repo_path("deploy/vision-service/README.md")).unwrap();
-    let env = std::fs::read_to_string(repo_path("deploy/vision-service/.env.example")).unwrap();
-    let script = std::fs::read_to_string(repo_path(
-        "deploy/vision-service/scripts/init-server-layout.sh",
-    ))
-    .unwrap();
-
-    for required in [
-        "/opt/edufusion/vision-service",
-        "dcm4chee/edufusion:tagname",
-        "EDUFUSION_VISION_CONFIG_FILE=/opt/edufusion/vision-service/config/vision-service.prod.toml",
-        "EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr",
-        "EDUFUSION_VISION_TMP_DIR=/opt/edufusion/vision-service/data/tmp",
-        "~/.cache/franken_ocr/models",
-        "COS is enabled in `config/vision-service.prod.toml`, not by a startup command environment variable",
-        "[region_recognition]",
-        "docker compose -f docker-compose.prod.yml pull",
-    ] {
-        assert!(readme.contains(required), "deploy README must mention {required}");
-    }
-
-    assert!(env.contains("EDUFUSION_VISION_SERVICE_IMAGE=dcm4chee/edufusion:tagname"));
-    assert!(env.contains("COS is enabled by [cos].enabled in config/vision-service.prod.toml"));
-    assert!(script.contains("install -m 0600"));
-    assert!(script.contains("does not write secrets"));
-    let docker_token_prefix = format!("{}{}", "dckr", "_pat_");
-    assert!(!readme.contains(&docker_token_prefix));
-    assert!(!env.contains(&docker_token_prefix));
-    assert!(!script.contains(&docker_token_prefix));
-    assert!(!env.contains("AKID"));
+    assert!(gitignore.lines().any(|line| line.trim() == "deploy/"));
 }
 
 #[test]

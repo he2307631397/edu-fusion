@@ -32,4 +32,7 @@ target
 !.env.sample
 !.env.template
 
+# Local deployment layouts can contain copied compose files, secrets, models, and runtime data.
+deploy/
+
 .idea

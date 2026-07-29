@@ -8,6 +8,7 @@ use fusion_core::Region;
 use ocr_runtime::{NoopOcrBackend, OcrBackend, OcrRuntime, OcrTextStatus};
 use omr_engine::GrayImageBuffer;
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -110,18 +111,151 @@ impl RegionOcrRecognizer for FrankenRegionOcrRecognizer {
 impl RegionOmrRecognizer for PixelOmrRecognizer {
     async fn recognize_omr(
         &self,
-        _region_id: &str,
+        region_id: &str,
         layout: &OmrLayoutRule,
         crop: &GrayImageBuffer,
     ) -> Result<OmrRecognitionOutput, String> {
         let samples = expand_bubble_samples(layout, crop)?;
         let (fields, answers, confidence) = recognize_fields(layout, &samples);
+        emit_omr_debug_report(region_id, layout, crop, &samples, &fields);
         Ok(OmrRecognitionOutput {
             answers,
             fields,
             confidence,
         })
     }
+}
+
+fn emit_omr_debug_report(
+    region_id: &str,
+    layout: &OmrLayoutRule,
+    crop: &GrayImageBuffer,
+    samples: &[BubbleSample],
+    fields: &BTreeMap<String, String>,
+) {
+    let enabled = std::env::var("VISION_OMR_DEBUG")
+        .map(|value| matches!(value.as_str(), "1" | "true" | "TRUE" | "yes" | "YES"))
+        .unwrap_or(false);
+    let debug_dir = std::env::var_os("VISION_OMR_DEBUG_DIR").map(PathBuf::from);
+    if !enabled && debug_dir.is_none() {
+        return;
+    }
+
+    let report = match omr_debug_report_from_samples(region_id, layout, crop, samples, fields) {
+        Ok(report) => report,
+        Err(error) => format!("OMR_DEBUG region={region_id} error={error}\n"),
+    };
+
+    if enabled {
+        eprintln!("{report}");
+    }
+    if let Some(dir) = debug_dir {
+        if let Err(error) = write_omr_debug_files(&dir, region_id, crop, &report) {
+            eprintln!("OMR_DEBUG region={region_id} write_failed={error}");
+        }
+    }
+}
+
+fn write_omr_debug_files(
+    dir: &std::path::Path,
+    region_id: &str,
+    crop: &GrayImageBuffer,
+    report: &str,
+) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
+    let safe_region_id = safe_debug_file_stem(region_id);
+    std::fs::write(dir.join(format!("{safe_region_id}-omr-debug.txt")), report)
+        .map_err(|error| error.to_string())?;
+    let png =
+        crate::region_image::encode_gray_png_bytes(crop).map_err(|error| error.to_string())?;
+    std::fs::write(dir.join(format!("{safe_region_id}-crop.png")), png)
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+fn safe_debug_file_stem(value: &str) -> String {
+    value
+        .chars()
+        .map(|ch| {
+            if ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_') {
+                ch
+            } else {
+                '_'
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+fn omr_debug_report(
+    region_id: &str,
+    layout: &OmrLayoutRule,
+    crop: &GrayImageBuffer,
+) -> Result<String, String> {
+    let samples = expand_bubble_samples(layout, crop)?;
+    let (fields, _answers, _confidence) = recognize_fields(layout, &samples);
+    omr_debug_report_from_samples(region_id, layout, crop, &samples, &fields)
+}
+
+fn omr_debug_report_from_samples(
+    region_id: &str,
+    layout: &OmrLayoutRule,
+    crop: &GrayImageBuffer,
+    samples: &[BubbleSample],
+    fields: &BTreeMap<String, String>,
+) -> Result<String, String> {
+    let size = crop.size();
+    let mut report = String::new();
+    report.push_str(&format!(
+        "OMR_DEBUG region={region_id} crop={}x{} bubble={}x{}\n",
+        size.width, size.height, layout.bubble_dimensions.width, layout.bubble_dimensions.height
+    ));
+
+    for (index, block) in layout.field_blocks.iter().enumerate() {
+        report.push_str(&format!(
+            "block index={index} fieldType={:?} origin=({:.2},{:.2}) coordinate={:?} bubblesGap=({:.2},{:.2}) labelsGap=({:.2},{:.2}) direction={:?}\n",
+            block.field_type,
+            block.origin.x,
+            block.origin.y,
+            block.origin.coordinate,
+            block.bubbles_gap.x,
+            block.bubbles_gap.y,
+            block.labels_gap.x,
+            block.labels_gap.y,
+            block.direction
+        ));
+
+        let labels = expand_field_labels(&block.field_labels)
+            .map_err(|error| format!("invalid OMR fieldLabels: {}", error.message()))?;
+        for (label_index, label) in labels.iter().enumerate() {
+            let mut darkest: Option<(&str, f32)> = None;
+            for (value_index, value) in block.bubble_values.iter().enumerate() {
+                let rect = bubble_rect(layout, block, label_index, value_index, crop)?;
+                let mean = samples
+                    .iter()
+                    .find(|sample| sample.field_label == *label && sample.value == *value)
+                    .map(|sample| sample.mean)
+                    .ok_or_else(|| format!("missing sample for {label}={value}"))?;
+                if darkest
+                    .map(|(_, darkest_mean)| mean < darkest_mean)
+                    .unwrap_or(true)
+                {
+                    darkest = Some((value.as_str(), mean));
+                }
+                report.push_str(&format!(
+                    "sample label={label} value={value} rect=[{},{},{},{}] mean={mean:.2}\n",
+                    rect.left, rect.top, rect.right, rect.bottom
+                ));
+            }
+            let (darkest_value, darkest_mean) = darkest.unwrap_or(("", 0.0));
+            let recognized = fields.get(label).map(String::as_str).unwrap_or("");
+            report.push_str(&format!(
+                "field label={label} darkest={darkest_value} darkestMean={darkest_mean:.2} recognized={recognized}\n"
+            ));
+        }
+    }
+
+    Ok(report)
 }
 
 #[async_trait]
@@ -663,6 +797,45 @@ mod tests {
         assert_eq!(output.fields.get("digit1"), Some(&"4".to_string()));
         assert_eq!(output.fields.get("digit2"), Some(&"9".to_string()));
         assert_eq!(output.answers, vec!["4".to_string(), "9".to_string()]);
+    }
+
+    #[test]
+    fn omr_debug_report_includes_bubble_rect_means_and_darkest_rows() {
+        let mut crop = white_crop(50, 120);
+        fill_rect(&mut crop, 10, 40, 8, 8, 15); // digit1 = 4
+        fill_rect(&mut crop, 30, 90, 8, 8, 15); // digit2 = 9
+        let layout = OmrLayoutRule {
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 8.0,
+                height: 8.0,
+            },
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::DigitBubbles,
+                field_labels: vec!["digit1..2".to_string()],
+                bubble_values: (0..=9).map(|value| value.to_string()).collect(),
+                origin: OmrPoint {
+                    coordinate: None,
+                    x: 10.0,
+                    y: 0.0,
+                },
+                bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
+                labels_gap: OmrGap { x: 20.0, y: 0.0 },
+                direction: OmrDirection::Vertical,
+                method: None,
+            }],
+            output_columns: vec!["digit1".to_string(), "digit2".to_string()],
+            ..layout()
+        };
+
+        let report = omr_debug_report("digits", &layout, &crop).unwrap();
+
+        assert!(report.contains("region=digits crop=50x120"), "{report}");
+        assert!(
+            report.contains("sample label=digit1 value=4 rect=[10,40,18,48]"),
+            "{report}"
+        );
+        assert!(report.contains("field label=digit1 darkest=4"), "{report}");
+        assert!(report.contains("field label=digit2 darkest=9"), "{report}");
     }
 
     #[tokio::test]

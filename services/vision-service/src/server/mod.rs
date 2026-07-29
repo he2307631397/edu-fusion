@@ -348,8 +348,8 @@ fn configured_region_ocr_recognizer(
     String,
 > {
     if config.region_recognition.enabled {
-        return Err(
-            "vision-service was built without franken-ocr; rebuild with --features franken-ocr for region OCR".to_string(),
+        tracing::warn!(
+            "region recognition enabled without Franken OCR; OMR regions will work and OCR regions will fail with an explicit unavailable-backend error"
         );
     }
     Ok((

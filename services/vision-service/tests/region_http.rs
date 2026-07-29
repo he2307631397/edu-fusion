@@ -7,11 +7,13 @@ use async_trait::async_trait;
 use axum::body::Body;
 use axum::http::{header, Request, StatusCode};
 use image::{ImageBuffer, Luma};
-use omr_engine::pdf_render::PdfRenderOptions;
+use omr_engine::{pdf_render::PdfRenderOptions, GrayImageBuffer};
 use serde_json::Value;
 use tokio::sync::Barrier;
 use tower::ServiceExt;
 use vision_service::config::ServiceConfig;
+#[cfg(not(feature = "franken-ocr"))]
+use vision_service::recognizers::RuntimeOcrRecognizer;
 use vision_service::region_api::{
     RegionBatchLimits, RegionBatchRequest, RegionBatchSheet, RegionMethod, RegionRect, RegionRule,
 };
@@ -561,17 +563,34 @@ fn production_router_rejects_enabled_region_recognition_without_cos() {
 
 #[test]
 #[cfg(not(feature = "franken-ocr"))]
-fn production_router_rejects_enabled_region_recognition_without_franken_ocr_feature() {
+fn production_router_allows_enabled_region_recognition_without_franken_ocr_feature() {
+    let _secret_id = EnvVarGuard::set("EDUFUSION_COS_SECRET_ID", "test-secret-id");
+    let _secret_key = EnvVarGuard::set("EDUFUSION_COS_SECRET_KEY", "test-secret-key");
     let mut config = ServiceConfig::default();
     config.region_recognition.enabled = true;
     config.cos.enabled = true;
+    config.cos.region = Some("ap-guangzhou".to_string());
+    config.cos.bucket = Some("test-bucket".to_string());
 
-    let error = match build_router_from_config(config) {
-        Ok(_) => panic!("expected region recognition without franken-ocr to be rejected"),
-        Err(error) => error,
-    };
+    build_router_from_config(config)
+        .expect("region recognition should start with OCR unavailable in no-franken builds");
+}
 
-    assert!(error.contains("--features franken-ocr"));
+#[tokio::test]
+#[cfg(not(feature = "franken-ocr"))]
+async fn no_franken_ocr_recognizer_returns_explicit_unavailable_error() {
+    let mut crop = GrayImageBuffer::filled(3, 2, 255).unwrap();
+    crop.set(1, 0, 0).unwrap();
+
+    let error = RuntimeOcrRecognizer::default()
+        .recognize_ocr("answer-1", Some("default"), &crop)
+        .await
+        .expect_err("OCR should fail explicitly when no OCR backend is compiled in");
+
+    assert_eq!(
+        error,
+        "OCR backend is unavailable because vision-service was built without franken-ocr"
+    );
 }
 
 #[tokio::test]

@@ -333,10 +333,20 @@ where
                     confidence: result.confidence.value(),
                 })
             }
-            OcrTextStatus::BackendUnavailable => Err("OCR runtime backend is not configured; provide Franken OCR model configuration or enable a production OCR backend".to_string()),
+            OcrTextStatus::BackendUnavailable => Err(unavailable_ocr_backend_error().to_string()),
             OcrTextStatus::Failed => Err(format!("OCR runtime failed for region {region_id}")),
         }
     }
+}
+
+#[cfg(not(feature = "franken-ocr"))]
+fn unavailable_ocr_backend_error() -> &'static str {
+    "OCR backend is unavailable because vision-service was built without franken-ocr"
+}
+
+#[cfg(feature = "franken-ocr")]
+fn unavailable_ocr_backend_error() -> &'static str {
+    "OCR runtime backend is not configured; provide Franken OCR model configuration or enable a production OCR backend"
 }
 
 fn is_blank_ocr_crop(crop: &GrayImageBuffer) -> bool {

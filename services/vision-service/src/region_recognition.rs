@@ -789,7 +789,11 @@ fn archive_key(
 
 #[cfg(test)]
 mod tests {
-    use super::OmrRecognitionOutput;
+    use super::{normalize_omr_layout_to_crop_pixels, OmrRecognitionOutput};
+    use crate::region_api::{
+        OmrBubbleDimensions, OmrCoordinate, OmrDirection, OmrFieldBlock, OmrFieldType, OmrGap,
+        OmrLayoutRule, OmrPageDimensions, OmrPoint, RegionRect,
+    };
     use std::collections::BTreeMap;
 
     #[test]
@@ -808,5 +812,75 @@ mod tests {
             .as_f64()
             .expect("confidence serializes as number");
         assert!((confidence - 0.91).abs() < 0.000_001);
+    }
+
+    #[test]
+    fn normalizes_page_omr_origin_by_scaling_then_subtracting_crop_offset() {
+        let normalized = normalize_omr_layout_to_crop_pixels(
+            &layout_with_origin(OmrCoordinate::Page, 30.0, 50.0),
+            RegionRect {
+                x: 20.0,
+                y: 35.0,
+                width: 200.0,
+                height: 100.0,
+            },
+            144,
+        );
+        let block = &normalized.field_blocks[0];
+
+        assert_eq!(block.origin.coordinate, Some(OmrCoordinate::Region));
+        assert_eq!(block.origin.x, 40.0);
+        assert_eq!(block.origin.y, 65.0);
+        assert_eq!(block.bubbles_gap.x, 20.0);
+        assert_eq!(normalized.bubble_dimensions.width, 16.0);
+    }
+
+    #[test]
+    fn normalizes_region_omr_origin_without_subtracting_crop_offset() {
+        let normalized = normalize_omr_layout_to_crop_pixels(
+            &layout_with_origin(OmrCoordinate::Region, 30.0, 50.0),
+            RegionRect {
+                x: 20.0,
+                y: 35.0,
+                width: 200.0,
+                height: 100.0,
+            },
+            144,
+        );
+        let block = &normalized.field_blocks[0];
+
+        assert_eq!(block.origin.coordinate, Some(OmrCoordinate::Region));
+        assert_eq!(block.origin.x, 60.0);
+        assert_eq!(block.origin.y, 100.0);
+        assert_eq!(block.labels_gap.y, 40.0);
+        assert_eq!(normalized.bubble_dimensions.height, 12.0);
+    }
+
+    fn layout_with_origin(coordinate: OmrCoordinate, x: f32, y: f32) -> OmrLayoutRule {
+        OmrLayoutRule {
+            page_dimensions: Some(OmrPageDimensions {
+                width: 595.0,
+                height: 842.0,
+            }),
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 8.0,
+                height: 6.0,
+            },
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::SingleChoice,
+                field_labels: vec!["q1".to_string()],
+                bubble_values: vec!["A".to_string(), "B".to_string()],
+                origin: OmrPoint {
+                    coordinate: Some(coordinate),
+                    x,
+                    y,
+                },
+                bubbles_gap: OmrGap { x: 10.0, y: 0.0 },
+                labels_gap: OmrGap { x: 0.0, y: 20.0 },
+                direction: OmrDirection::Horizontal,
+                method: None,
+            }],
+            output_columns: vec!["q1".to_string()],
+        }
     }
 }

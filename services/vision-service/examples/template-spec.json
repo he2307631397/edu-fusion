@@ -1,391 +1,382 @@
 {
-  "msg": "操作成功",
-  "code": 200,
-  "data": {
-    "spec": {
-      "schemaVersion": "1.1",
-      "template": {
-        "createdAt": null,
-        "name": "A4标准PDF答题卡模板",
-        "owner": "default",
-        "status": "DRAFT",
-        "templateId": "ASTS-A4-001",
-        "updatedAt": null,
-        "version": "1.1"
+  "render": {
+    "dpi": 300,
+    "format": "PNG",
+    "grayscale": true
+  },
+  "regions": [
+    {
+      "page": 1,
+      "type": "NAME",
+      "field": null,
+      "geometry": {
+        "x": 34.76,
+        "y": 99.75,
+        "width": 525.75,
+        "height": 34.99,
+        "coordinate": "PAGE"
       },
-      "document": {
-        "pageCount": 2,
-        "pageSize": {
-          "height": 842.0,
-          "unit": "pt",
-          "width": 595.0
+      "regionId": "name_area",
+      "recognition": {
+        "ocr": {
+          "language": "zh",
+          "direction": "HORIZONTAL",
+          "removeNoise": true,
+          "confidenceThreshold": 0.8
         },
-        "scan": {
-          "color": "GRAY",
-          "dpi": 300
-        }
-      },
-      "calibration": {
-        "enabled": false,
-        "markers": [],
-        "transform": {
-          "type": "OFFSET_ROTATION_SCALE"
-        }
-      },
-      "regions": [
-        {
-          "regionId": "name_area",
-          "page": 1,
-          "type": "NAME",
-          "geometry": {
-            "x": 46.34375,
-            "y": 133.0,
-            "width": 701.0,
-            "height": 46.65625,
-            "coordinate": "PAGE"
-          },
-          "recognition": {
-            "engine": "OCR",
-            "profile": "HANDWRITING"
-          },
-          "field": {
-            "fieldType": "FILL_BLANK",
-            "name": "studentName",
-            "questionNo": 0,
-            "answerAreas": [
-              {
-                "x": 46.34375,
-                "y": 133.0,
-                "width": 701.0,
-                "height": 46.65625,
-                "coordinate": "PAGE"
-              }
-            ],
-            "recognition": {
-              "engine": "OCR",
-              "profile": "HANDWRITING"
-            }
-          }
-        },
-        {
-          "regionId": "student_id_area",
-          "page": 1,
-          "type": "STUDENT_ID",
-          "geometry": {
-            "x": 483.390625,
-            "y": 179.65625,
-            "width": 263.953125,
-            "height": 242.296875,
-            "coordinate": "PAGE"
-          },
-          "recognition": {
-            "engine": "OMR"
-          },
-          "field": {
-            "fieldType": "STUDENT_ID",
-            "name": "studentId",
-            "type": "OMR_NUMBER",
-            "length": 10,
-            "grid": {
-              "origin": {
-                "x": 490.890625,
-                "y": 184.15625,
-                "coordinate": "PAGE",
-                "anchor": "CENTER"
-              },
-              "bubble": {
-                "width": 15.0,
-                "height": 9.0,
-                "shape": "SQUARE",
-                "color": "BLACK_GRAY",
-                "anchor": "CENTER"
-              },
-              "layout": {
-                "type": "MATRIX",
-                "columns": {
-                  "count": 10,
-                  "gap": {
-                    "x": 15.0,
-                    "y": 0.0
-                  }
-                },
-                "rows": {
-                  "count": 10,
-                  "gap": {
-                    "x": 0.0,
-                    "y": 9.0
-                  }
-                }
-              },
-              "threshold": {
-                "empty": 0.2,
-                "filled": 0.5
-              }
-            }
-          }
-        },
-        {
-          "regionId": "single_choice",
-          "page": 1,
-          "type": "QUESTION_BLOCK",
-          "geometry": {
-            "x": 45.34375,
-            "y": 436.28125,
-            "width": 703.0,
-            "height": 102.96875,
-            "coordinate": "PAGE"
-          },
-          "recognition": {
-            "engine": "OMR"
-          },
-          "field": {
-            "fieldType": "QUESTION",
-            "name": "choiceQuestions",
-            "questionType": "CHOICE",
-            "selection": {
-              "mode": "SINGLE",
-              "min": 1,
-              "max": 1
-            },
-            "startNo": 1,
-            "endNo": 8,
-            "options": [
-              {
-                "code": "A",
-                "value": "A"
-              },
-              {
-                "code": "B",
-                "value": "B"
-              },
-              {
-                "code": "C",
-                "value": "C"
-              },
-              {
-                "code": "D",
-                "value": "D"
-              }
-            ],
-            "grid": {
-              "origin": {
-                "x": 55.5,
-                "y": 154.5,
-                "coordinate": "PAGE",
-                "anchor": "CENTER"
-              },
-              "bubble": {
-                "width": 15.0,
-                "height": 9.0,
-                "shape": "SQUARE",
-                "color": "BLACK_GRAY",
-                "anchor": "CENTER"
-              },
-              "layout": {
-                "type": "CUSTOM_ROW",
-                "questionLayout": {
-                  "type": "ROW",
-                  "rows": [
-                    {
-                      "count": 5,
-                      "offset": {
-                        "x": 0.0,
-                        "y": 0.0
-                      },
-                      "gap": {
-                        "x": 56.0,
-                        "y": 0.0
-                      }
-                    },
-                    {
-                      "count": 3,
-                      "offset": {
-                        "x": 0.0,
-                        "y": 50.0
-                      },
-                      "gap": {
-                        "x": 56.0,
-                        "y": 0.0
-                      }
-                    }
-                  ]
-                },
-                "bubbleLayout": {
-                  "direction": "HORIZONTAL",
-                  "count": 4,
-                  "gap": {
-                    "x": 5.0,
-                    "y": 0.0
-                  }
-                }
-              },
-              "threshold": {
-                "empty": 0.2,
-                "filled": 0.5
-              }
-            }
-          }
-        },
-        {
-          "regionId": "multiple_choice",
-          "page": 1,
-          "type": "QUESTION_BLOCK",
-          "geometry": {
-            "x": 45.34375,
-            "y": 553.25,
-            "width": 703.0,
-            "height": 74.984375,
-            "coordinate": "PAGE"
-          },
-          "recognition": {
-            "engine": "OMR"
-          },
-          "field": {
-            "fieldType": "QUESTION",
-            "name": "choiceQuestions",
-            "questionType": "CHOICE",
-            "selection": {
-              "mode": "MULTIPLE",
-              "min": 1,
-              "max": 4
-            },
-            "startNo": 9,
-            "endNo": 11,
-            "options": [
-              {
-                "code": "A",
-                "value": "A"
-              },
-              {
-                "code": "B",
-                "value": "B"
-              },
-              {
-                "code": "C",
-                "value": "C"
-              },
-              {
-                "code": "D",
-                "value": "D"
-              }
-            ],
-            "grid": {
-              "origin": {
-                "x": 55.5,
-                "y": 154.5,
-                "coordinate": "PAGE",
-                "anchor": "CENTER"
-              },
-              "bubble": {
-                "width": 15.0,
-                "height": 9.0,
-                "shape": "SQUARE",
-                "color": "BLACK_GRAY",
-                "anchor": "CENTER"
-              },
-              "layout": {
-                "type": "CUSTOM_ROW",
-                "questionLayout": {
-                  "type": "ROW",
-                  "rows": [
-                    {
-                      "count": 3,
-                      "offset": {
-                        "x": 0.0,
-                        "y": 0.0
-                      },
-                      "gap": {
-                        "x": 56.0,
-                        "y": 0.0
-                      }
-                    }
-                  ]
-                },
-                "bubbleLayout": {
-                  "direction": "HORIZONTAL",
-                  "count": 4,
-                  "gap": {
-                    "x": 5.0,
-                    "y": 0.0
-                  }
-                }
-              },
-              "threshold": {
-                "empty": 0.2,
-                "filled": 0.5
-              }
-            }
-          }
-        },
-        {
-          "regionId": "subjective_1",
-          "page": 1,
-          "type": "SUBJECTIVE",
-          "geometry": {
-            "x": 45.34375,
-            "y": 642.234375,
-            "width": 703.0,
-            "height": 112.3125,
-            "coordinate": "PAGE"
-          },
-          "recognition": {
-            "engine": "OCR",
-            "profile": "HANDWRITING"
-          },
-          "field": {
-            "fieldType": "SUBJECTIVE",
-            "name": "subjective_1",
-            "questionNo": 3,
-            "answerArea": {
-              "x": 45.34375,
-              "y": 642.234375,
-              "width": 703.0,
-              "height": 112.3125,
-              "coordinate": "PAGE"
-            }
-          }
-        }
-      ],
-      "outputSchema": {
-        "fields": [
-          {
-            "name": "studentId",
-            "type": "STRING"
-          },
-          {
-            "name": "studentName",
-            "type": "STRING"
-          },
-          {
-            "name": "choiceQuestions",
-            "type": "MAP"
-          },
-          {
-            "name": "scores",
-            "type": "MAP"
-          }
-        ]
+        "engine": "OCR",
+        "profile": "HANDWRITING"
       }
     },
-    "template": {
-      "coordinateUnit": "pt",
-      "createBy": "18583723086",
-      "createTime": null,
-      "delFlag": 0,
-      "examId": 17,
-      "id": 3,
-      "pageCount": 2,
-      "pageHeight": 842.0,
-      "pageWidth": 595.0,
-      "paperSize": "A4",
-      "remark": "标准PDF答题卡模板，坐标单位pt，涂点黑灰色",
-      "schemaVersion": "1.1",
-      "specJson": "{\"schemaVersion\":\"1.1\",\"template\":{\"createdAt\":null,\"name\":\"A4标准PDF答题卡模板\",\"owner\":\"default\",\"status\":\"DRAFT\",\"templateId\":\"ASTS-A4-001\",\"updatedAt\":null,\"version\":\"1.1\"},\"document\":{\"pageCount\":2,\"pageSize\":{\"height\":842.0,\"unit\":\"pt\",\"width\":595.0},\"scan\":{\"color\":\"GRAY\",\"dpi\":300}},\"calibration\":{\"enabled\":false,\"markers\":[],\"transform\":{\"type\":\"OFFSET_ROTATION_SCALE\"}},\"regions\":[{\"regionId\":\"name_area\",\"page\":1,\"type\":\"NAME\",\"geometry\":{\"x\":46.34375,\"y\":133.0,\"width\":701.0,\"height\":46.65625,\"coordinate\":\"PAGE\"},\"recognition\":{\"engine\":\"OCR\",\"profile\":\"HANDWRITING\"},\"field\":{\"fieldType\":\"FILL_BLANK\",\"name\":\"studentName\",\"questionNo\":0,\"answerAreas\":[{\"x\":46.34375,\"y\":133.0,\"width\":701.0,\"height\":46.65625,\"coordinate\":\"PAGE\"}],\"recognition\":{\"engine\":\"OCR\",\"profile\":\"HANDWRITING\"}}},{\"regionId\":\"student_id_area\",\"page\":1,\"type\":\"STUDENT_ID\",\"geometry\":{\"x\":483.390625,\"y\":179.65625,\"width\":263.953125,\"height\":242.296875,\"coordinate\":\"PAGE\"},\"recognition\":{\"engine\":\"OMR\"},\"field\":{\"fieldType\":\"STUDENT_ID\",\"name\":\"studentId\",\"type\":\"OMR_NUMBER\",\"length\":10,\"grid\":{\"origin\":{\"x\":490.890625,\"y\":184.15625,\"coordinate\":\"PAGE\",\"anchor\":\"CENTER\"},\"bubble\":{\"width\":15.0,\"height\":9.0,\"shape\":\"SQUARE\",\"color\":\"BLACK_GRAY\",\"anchor\":\"CENTER\"},\"layout\":{\"type\":\"MATRIX\",\"columns\":{\"count\":10,\"gap\":{\"x\":15.0,\"y\":0.0}},\"rows\":{\"count\":10,\"gap\":{\"x\":0.0,\"y\":9.0}}},\"threshold\":{\"empty\":0.2,\"filled\":0.5}}}},{\"regionId\":\"single_choice\",\"page\":1,\"type\":\"QUESTION_BLOCK\",\"geometry\":{\"x\":45.34375,\"y\":436.28125,\"width\":703.0,\"height\":102.96875,\"coordinate\":\"PAGE\"},\"recognition\":{\"engine\":\"OMR\"},\"field\":{\"fieldType\":\"QUESTION\",\"name\":\"choiceQuestions\",\"questionType\":\"CHOICE\",\"selection\":{\"mode\":\"SINGLE\",\"min\":1,\"max\":1},\"startNo\":1,\"endNo\":8,\"options\":[{\"code\":\"A\",\"value\":\"A\"},{\"code\":\"B\",\"value\":\"B\"},{\"code\":\"C\",\"value\":\"C\"},{\"code\":\"D\",\"value\":\"D\"}],\"grid\":{\"origin\":{\"x\":55.5,\"y\":154.5,\"coordinate\":\"PAGE\",\"anchor\":\"CENTER\"},\"bubble\":{\"width\":15.0,\"height\":9.0,\"shape\":\"SQUARE\",\"color\":\"BLACK_GRAY\",\"anchor\":\"CENTER\"},\"layout\":{\"type\":\"CUSTOM_ROW\",\"questionLayout\":{\"type\":\"ROW\",\"rows\":[{\"count\":5,\"offset\":{\"x\":0.0,\"y\":0.0},\"gap\":{\"x\":56.0,\"y\":0.0}},{\"count\":3,\"offset\":{\"x\":0.0,\"y\":50.0},\"gap\":{\"x\":56.0,\"y\":0.0}}]},\"bubbleLayout\":{\"direction\":\"HORIZONTAL\",\"count\":4,\"gap\":{\"x\":5.0,\"y\":0.0}}},\"threshold\":{\"empty\":0.2,\"filled\":0.5}}}},{\"regionId\":\"multiple_choice\",\"page\":1,\"type\":\"QUESTION_BLOCK\",\"geometry\":{\"x\":45.34375,\"y\":553.25,\"width\":703.0,\"height\":74.984375,\"coordinate\":\"PAGE\"},\"recognition\":{\"engine\":\"OMR\"},\"field\":{\"fieldType\":\"QUESTION\",\"name\":\"choiceQuestions\",\"questionType\":\"CHOICE\",\"selection\":{\"mode\":\"MULTIPLE\",\"min\":1,\"max\":4},\"startNo\":9,\"endNo\":11,\"options\":[{\"code\":\"A\",\"value\":\"A\"},{\"code\":\"B\",\"value\":\"B\"},{\"code\":\"C\",\"value\":\"C\"},{\"code\":\"D\",\"value\":\"D\"}],\"grid\":{\"origin\":{\"x\":55.5,\"y\":154.5,\"coordinate\":\"PAGE\",\"anchor\":\"CENTER\"},\"bubble\":{\"width\":15.0,\"height\":9.0,\"shape\":\"SQUARE\",\"color\":\"BLACK_GRAY\",\"anchor\":\"CENTER\"},\"layout\":{\"type\":\"CUSTOM_ROW\",\"questionLayout\":{\"type\":\"ROW\",\"rows\":[{\"count\":3,\"offset\":{\"x\":0.0,\"y\":0.0},\"gap\":{\"x\":56.0,\"y\":0.0}}]},\"bubbleLayout\":{\"direction\":\"HORIZONTAL\",\"count\":4,\"gap\":{\"x\":5.0,\"y\":0.0}}},\"threshold\":{\"empty\":0.2,\"filled\":0.5}}}},{\"regionId\":\"subjective_1\",\"page\":1,\"type\":\"SUBJECTIVE\",\"geometry\":{\"x\":45.34375,\"y\":642.234375,\"width\":703.0,\"height\":112.3125,\"coordinate\":\"PAGE\"},\"recognition\":{\"engine\":\"OCR\",\"profile\":\"HANDWRITING\"},\"field\":{\"fieldType\":\"SUBJECTIVE\",\"name\":\"subjective_1\",\"questionNo\":3,\"answerArea\":{\"x\":45.34375,\"y\":642.234375,\"width\":703.0,\"height\":112.3125,\"coordinate\":\"PAGE\"}}}],\"outputSchema\":{\"fields\":[{\"name\":\"studentId\",\"type\":\"STRING\"},{\"name\":\"studentName\",\"type\":\"STRING\"},{\"name\":\"choiceQuestions\",\"type\":\"MAP\"},{\"name\":\"scores\",\"type\":\"MAP\"}]}}",
-      "status": 0,
-      "templateCode": "ASTS-A4-001",
-      "templateName": "A4标准PDF答题卡模板",
-      "updateBy": "",
-      "updateTime": null
+    {
+      "page": 1,
+      "type": "STUDENT_ID",
+      "field": {
+        "grid": {
+          "bubble": {
+            "color": "BLACK_GRAY",
+            "shape": "SQUARE",
+            "width": 15,
+            "anchor": "CENTER",
+            "height": 9
+          },
+          "layout": {
+            "rows": {
+              "gap": {
+                "x": 0,
+                "y": 4.5
+              },
+              "count": 10
+            },
+            "type": "MATRIX",
+            "columns": {
+              "gap": {
+                "x": 7,
+                "y": 0
+              },
+              "count": 8
+            },
+            "bubbleLayout": null,
+            "questionLayout": null
+          },
+          "origin": {
+            "x": 396.28,
+            "y": 184.35,
+            "anchor": "CENTER",
+            "coordinate": "PAGE"
+          },
+          "threshold": {
+            "empty": 0.2,
+            "filled": 0.5
+          }
+        },
+        "name": "studentId",
+        "type": "OMR_NUMBER",
+        "endNo": null,
+        "length": 8,
+        "options": [],
+        "startNo": null,
+        "fieldType": "STUDENT_ID",
+        "selection": null,
+        "answerArea": null,
+        "questionNo": null,
+        "answerAreas": [],
+        "recognition": null,
+        "questionType": null
+      },
+      "geometry": {
+        "x": 384.54,
+        "y": 134.74,
+        "width": 175.97,
+        "height": 181.72,
+        "coordinate": "PAGE"
+      },
+      "regionId": "student_id_area",
+      "recognition": {
+        "ocr": null,
+        "engine": "OMR",
+        "profile": null
+      }
+    },
+    {
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "field": {
+        "grid": {
+          "bubble": {
+            "color": "BLACK_GRAY",
+            "shape": "SQUARE",
+            "width": 15.0,
+            "anchor": "CENTER",
+            "height": 9.0
+          },
+          "layout": {
+            "rows": null,
+            "type": "CUSTOM_ROW",
+            "columns": null,
+            "bubbleLayout": {
+              "gap": {
+                "x": 19.8,
+                "y": 0.0
+              },
+              "count": 4,
+              "direction": "HORIZONTAL"
+            },
+            "questionLayout": {
+              "rows": [
+                {
+                  "gap": {
+                    "x": 100.32,
+                    "y": 0.0
+                  },
+                  "count": 5,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                },
+                {
+                  "gap": {
+                    "x": 100.32,
+                    "y": 0.0
+                  },
+                  "count": 3,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 21.12
+                  }
+                }
+              ],
+              "type": "ROW"
+            }
+          },
+          "origin": {
+            "anchor": "CENTER",
+            "coordinate": "PAGE",
+            "x": 72.29,
+            "y": 362.37
+          },
+          "threshold": {
+            "empty": 0.2,
+            "filled": 0.5
+          }
+        },
+        "name": "单选题",
+        "type": null,
+        "endNo": 8,
+        "length": null,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "startNo": 1,
+        "fieldType": "QUESTION",
+        "selection": {
+          "max": 1,
+          "min": 1,
+          "mode": "SINGLE"
+        },
+        "answerArea": null,
+        "questionNo": null,
+        "answerAreas": [],
+        "recognition": null,
+        "questionType": "CHOICE"
+      },
+      "geometry": {
+        "coordinate": "PAGE",
+        "x": 34.01,
+        "y": 327.21,
+        "width": 527.52,
+        "height": 98.4
+      },
+      "regionId": "single_choice",
+      "recognition": {
+        "ocr": null,
+        "engine": "OMR",
+        "profile": null
+      }
+    },
+    {
+      "page": 1,
+      "type": "QUESTION_BLOCK",
+      "field": {
+        "grid": {
+          "bubble": {
+            "color": "BLACK_GRAY",
+            "shape": "SQUARE",
+            "width": 15.0,
+            "anchor": "CENTER",
+            "height": 9.0
+          },
+          "layout": {
+            "rows": null,
+            "type": "CUSTOM_ROW",
+            "columns": null,
+            "bubbleLayout": {
+              "gap": {
+                "x": 19.8,
+                "y": 0.0
+              },
+              "count": 4,
+              "direction": "HORIZONTAL"
+            },
+            "questionLayout": {
+              "rows": [
+                {
+                  "gap": {
+                    "x": 100.32,
+                    "y": 0.0
+                  },
+                  "count": 3,
+                  "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                  }
+                }
+              ],
+              "type": "ROW"
+            }
+          },
+          "origin": {
+            "anchor": "CENTER",
+            "coordinate": "PAGE",
+            "x": 72.77,
+            "y": 448.17
+          },
+          "threshold": {
+            "empty": 0.2,
+            "filled": 0.5
+          }
+        },
+        "name": "多选题",
+        "type": null,
+        "endNo": 11,
+        "length": null,
+        "options": [
+          {
+            "code": "A",
+            "value": "A"
+          },
+          {
+            "code": "B",
+            "value": "B"
+          },
+          {
+            "code": "C",
+            "value": "C"
+          },
+          {
+            "code": "D",
+            "value": "D"
+          }
+        ],
+        "startNo": 9,
+        "fieldType": "QUESTION",
+        "selection": {
+          "max": 4,
+          "min": 2,
+          "mode": "MULTIPLE"
+        },
+        "answerArea": null,
+        "questionNo": null,
+        "answerAreas": [],
+        "recognition": null,
+        "questionType": "CHOICE"
+      },
+      "geometry": {
+        "coordinate": "PAGE",
+        "x": 34.01,
+        "y": 435.93,
+        "width": 527.52,
+        "height": 56.64
+      },
+      "regionId": "multiple_choice",
+      "recognition": {
+        "ocr": null,
+        "engine": "OMR",
+        "profile": null
+      }
+    },
+    {
+      "page": 1,
+      "type": "SUBJECTIVE",
+      "field": null,
+      "geometry": {
+        "x": 34.01,
+        "y": 481.68,
+        "width": 527.25,
+        "height": 84.23,
+        "coordinate": "PAGE"
+      },
+      "regionId": "subjective_1",
+      "recognition": {
+        "ocr": {
+          "language": "zh",
+          "direction": "HORIZONTAL",
+          "removeNoise": true,
+          "confidenceThreshold": 0.8
+        },
+        "engine": "OCR",
+        "profile": "HANDWRITING"
+      }
     }
-  }
+  ],
+  "document": {
+    "scan": {
+      "dpi": 300,
+      "color": "GRAY"
+    },
+    "pageSize": {
+      "unit": "pt",
+      "width": 595,
+      "height": 842
+    },
+    "pageCount": 2
+  },
+  "template": {
+    "name": "A4标准PDF答题卡模板",
+    "owner": "default",
+    "status": "DRAFT",
+    "version": "1.0",
+    "createdAt": null,
+    "updatedAt": null,
+    "templateId": "ASTS-A4-001"
+  },
+  "calibration": {
+    "enabled": false,
+    "markers": [],
+    "transform": {
+      "scale": true,
+      "offset": true,
+      "rotation": true,
+      "perspective": false
+    }
+  },
+  "outputSchema": {
+    "scores": {
+      "type": "MAP"
+    },
+    "answers": {
+      "type": "MAP"
+    },
+    "student": {
+      "id": "studentId",
+      "name": "studentName"
+    }
+  },
+  "schemaVersion": "1.0"
 }

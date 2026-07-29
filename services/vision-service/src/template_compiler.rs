@@ -319,15 +319,19 @@ mod tests {
     use super::*;
     use crate::template_api::{TemplateRecognitionRequest, TemplateRecognitionSheet};
 
-    #[test]
-    fn compiles_current_template_spec_into_region_batch_request() {
-        let envelope: serde_json::Value =
+    fn example_template_spec() -> Value {
+        let envelope: Value =
             serde_json::from_str(include_str!("../examples/template-spec.json")).unwrap();
-        let template_spec = envelope
+        envelope
             .get("data")
             .and_then(|data| data.get("spec"))
             .cloned()
-            .unwrap();
+            .unwrap_or(envelope)
+    }
+
+    #[test]
+    fn compiles_current_template_spec_into_region_batch_request() {
+        let template_spec = example_template_spec();
         let request = TemplateRecognitionRequest {
             request_id: "req-template-asts-a4-001".to_string(),
             template_id: "ASTS-A4-001".to_string(),
@@ -347,6 +351,9 @@ mod tests {
         assert_eq!(compiled.sheets[0].regions.len(), 5);
         assert_eq!(compiled.sheets[0].regions[1].region_type, "student_id_area");
         assert_eq!(compiled.sheets[0].regions[1].region.x, 384.54);
+        assert_eq!(compiled.sheets[0].regions[2].region.x, 34.01);
+        assert_eq!(compiled.sheets[0].regions[2].region.y, 327.21);
+        assert_eq!(compiled.sheets[0].regions[2].region.height, 98.4);
         assert_eq!(single_choice.bubble_dimensions.width, 15.0);
         assert_eq!(single_choice.bubble_dimensions.height, 9.0);
         assert_eq!(
@@ -359,8 +366,11 @@ mod tests {
                 "q5".to_string(),
             ]
         );
-        assert_eq!(single_choice.field_blocks[0].bubbles_gap.x, 28.0);
-        assert_eq!(single_choice.field_blocks[0].labels_gap.x, 5.0);
+        assert_eq!(single_choice.field_blocks[0].bubbles_gap.x, 19.8);
+        assert_eq!(single_choice.field_blocks[0].labels_gap.x, 100.32);
+        assert_eq!(single_choice.field_blocks[0].origin.x, 72.29);
+        assert_eq!(single_choice.field_blocks[0].origin.y, 362.37);
+        assert_eq!(single_choice.field_blocks[1].origin.y, 383.49);
         assert_eq!(
             single_choice.field_blocks[1].field_labels,
             vec!["q6".to_string(), "q7".to_string(), "q8".to_string()]
@@ -369,13 +379,7 @@ mod tests {
 
     #[test]
     fn preserves_template_omr_origin_coordinate_system() {
-        let envelope: serde_json::Value =
-            serde_json::from_str(include_str!("../examples/template-spec.json")).unwrap();
-        let template_spec = envelope
-            .get("data")
-            .and_then(|data| data.get("spec"))
-            .cloned()
-            .unwrap();
+        let template_spec = example_template_spec();
 
         let student_region = template_spec
             .get("regions")
@@ -391,21 +395,15 @@ mod tests {
         let first_block = &layout.field_blocks[0];
 
         assert_eq!(first_block.origin.coordinate, Some(OmrCoordinate::Page));
-        assert_eq!(first_block.origin.x, 11.0);
-        assert_eq!(first_block.origin.y, 9.0);
+        assert_eq!(first_block.origin.x, 396.28);
+        assert_eq!(first_block.origin.y, 184.35);
         assert_eq!(first_block.bubbles_gap.y, 4.5);
         assert_eq!(first_block.labels_gap.x, 7.0);
     }
 
     #[test]
     fn rejects_unknown_omr_origin_coordinate_with_clear_path() {
-        let envelope: serde_json::Value =
-            serde_json::from_str(include_str!("../examples/template-spec.json")).unwrap();
-        let mut template_spec = envelope
-            .get("data")
-            .and_then(|data| data.get("spec"))
-            .cloned()
-            .unwrap();
+        let mut template_spec = example_template_spec();
         let student_region = template_spec
             .get_mut("regions")
             .and_then(Value::as_array_mut)

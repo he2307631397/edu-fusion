@@ -475,6 +475,7 @@ fn mean_gray(crop: &GrayImageBuffer, rect: PixelRect) -> Result<f32, String> {
 const GLOBAL_THRESHOLD_WHITE: f32 = 200.0;
 const MIN_LOCAL_GAP: f32 = 30.0;
 const MIN_GLOBAL_JUMP: f32 = 25.0;
+const MAX_ALL_MARKED_MEAN: f32 = GLOBAL_THRESHOLD_WHITE - MIN_LOCAL_GAP;
 
 fn recognize_fields(
     layout: &OmrLayoutRule,
@@ -512,8 +513,20 @@ fn recognize_fields(
             .unwrap_or(darkest);
         let contrast = lightest - darkest;
         let confidence = (contrast / 255.0).clamp(0.0, 1.0);
+        let field_type = &field_samples[0].field_type;
         let value = if contrast < MIN_LOCAL_GAP {
-            String::new()
+            if field_type.allows_multiple()
+                && field_samples
+                    .iter()
+                    .all(|sample| sample.mean < global.min(MAX_ALL_MARKED_MEAN))
+            {
+                field_samples
+                    .iter()
+                    .map(|sample| sample.value.as_str())
+                    .collect::<String>()
+            } else {
+                String::new()
+            }
         } else {
             let threshold = local_threshold(&means, global);
             let mut marked: Vec<&BubbleSample> = field_samples
@@ -522,7 +535,6 @@ fn recognize_fields(
                 .filter(|sample| sample.mean < threshold)
                 .collect();
 
-            let field_type = &field_samples[0].field_type;
             if field_type.allows_multiple() {
                 marked
                     .iter()
@@ -921,6 +933,84 @@ mod tests {
             .unwrap();
         assert_eq!(output.fields.get("q1"), Some(&"BD".to_string()));
         assert_eq!(output.answers, vec!["BD".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_recognizes_all_selected_multiple_choice_values() {
+        let mut crop = white_crop(120, 30);
+        fill_rect(&mut crop, 10, 10, 10, 10, 20); // A
+        fill_rect(&mut crop, 40, 10, 10, 10, 20); // B
+        fill_rect(&mut crop, 70, 10, 10, 10, 20); // C
+        fill_rect(&mut crop, 100, 10, 10, 10, 20); // D
+
+        let layout = OmrLayoutRule {
+            bubble_dimensions: OmrBubbleDimensions {
+                width: 10.0,
+                height: 10.0,
+            },
+            field_blocks: vec![OmrFieldBlock {
+                field_type: OmrFieldType::MultipleChoice,
+                field_labels: vec!["q1".to_string()],
+                bubble_values: vec![
+                    "A".to_string(),
+                    "B".to_string(),
+                    "C".to_string(),
+                    "D".to_string(),
+                ],
+                origin: OmrPoint {
+                    coordinate: None,
+                    x: 15.0,
+                    y: 15.0,
+                },
+                bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
+                labels_gap: OmrGap { x: 0.0, y: 20.0 },
+                direction: OmrDirection::Horizontal,
+                method: None,
+            }],
+            ..layout()
+        };
+
+        let output = PixelOmrRecognizer
+            .recognize_omr("multi_all", &layout, &crop)
+            .await
+            .unwrap();
+        assert_eq!(output.fields.get("q1"), Some(&"ABCD".to_string()));
+        assert_eq!(output.answers, vec!["ABCD".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_keeps_low_contrast_gray_multiple_choice_blank() {
+        let crop = GrayImageBuffer::new(
+            ImageSize {
+                width: 120,
+                height: 30,
+            },
+            vec![180; 120 * 30],
+        )
+        .unwrap();
+        let output = PixelOmrRecognizer
+            .recognize_omr(
+                "multi_gray_blank",
+                &OmrLayoutRule {
+                    field_blocks: vec![OmrFieldBlock {
+                        field_type: OmrFieldType::MultipleChoice,
+                        origin: OmrPoint {
+                            coordinate: None,
+                            x: 15.0,
+                            y: 15.0,
+                        },
+                        bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
+                        ..field_block()
+                    }],
+                    ..layout()
+                },
+                &crop,
+            )
+            .await
+            .unwrap();
+
+        assert_eq!(output.fields.get("q1"), Some(&String::new()));
+        assert_eq!(output.answers, vec![String::new()]);
     }
 
     #[tokio::test]

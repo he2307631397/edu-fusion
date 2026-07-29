@@ -574,8 +574,10 @@ mod tests {
                 "q5".to_string(),
             ]
         );
-        assert_eq!(layout.field_blocks[0].bubbles_gap.x, 28.0);
-        assert_eq!(layout.field_blocks[0].labels_gap.x, 5.0);
+        assert_eq!(layout.field_blocks[0].bubbles_gap.x, 19.96);
+        assert_eq!(layout.field_blocks[0].labels_gap.x, 101.0);
+        assert_eq!(layout.field_blocks[0].origin.x, 72.92);
+        assert_eq!(layout.field_blocks[0].origin.y, 385.11);
         assert_eq!(layout.field_blocks[0].method, Some(RegionMethod::Omr));
 
         let first_region = &request.sheets[0].regions[0].region;
@@ -584,9 +586,33 @@ mod tests {
 
         let student_id_region = &request.sheets[0].regions[1].region;
         assert_eq!(student_id_region.x, 384.54);
-        assert_eq!(student_id_region.y, 180.97);
+        assert_eq!(student_id_region.y, 154.74);
+        assert_eq!(student_id_region.height, 181.72);
 
         let single_choice_region = &request.sheets[0].regions[2].region;
-        assert_eq!(single_choice_region.height, 9.0);
+        assert_eq!(single_choice_region.x, 34.01);
+        assert_eq!(single_choice_region.y, 367.21);
+        assert_eq!(single_choice_region.width, 527.52);
+        assert_eq!(single_choice_region.height, 59.4);
+
+        let multiple_choice_rule = request
+            .recognition_rules
+            .as_ref()
+            .and_then(|rules| rules.get("multiple_choice"))
+            .expect("example includes multiple_choice rule");
+        let multiple_choice_layout = multiple_choice_rule
+            .layout
+            .as_ref()
+            .expect("multiple_choice is an OMR rule");
+        assert_eq!(multiple_choice_layout.field_blocks[0].origin.x, 72.65);
+        assert_eq!(multiple_choice_layout.field_blocks[0].origin.y, 468.08);
+        assert_eq!(multiple_choice_layout.field_blocks[0].bubbles_gap.x, 19.83);
+        assert_eq!(multiple_choice_layout.field_blocks[0].labels_gap.x, 100.47);
+
+        let multiple_choice_region = &request.sheets[0].regions[3].region;
+        assert_eq!(multiple_choice_region.x, 34.01);
+        assert_eq!(multiple_choice_region.y, 445.93);
+        assert_eq!(multiple_choice_region.width, 527.76);
+        assert_eq!(multiple_choice_region.height, 36.72);
     }
 }

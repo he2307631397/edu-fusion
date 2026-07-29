@@ -44,16 +44,16 @@
               "9"
             ],
             "origin": {
-              "coordinate": "region",
-              "x": 11.0,
-              "y": 9.0
+              "coordinate": "page",
+              "x": 392.22,
+              "y": 199.86
             },
             "bubblesGap": {
               "x": 0.0,
-              "y": 4.5
+              "y": 14.4
             },
             "labelsGap": {
-              "x": 7.0,
+              "x": 20.64,
               "y": 0.0
             },
             "direction": "vertical"
@@ -100,16 +100,16 @@
               "D"
             ],
             "origin": {
-              "coordinate": "region",
-              "x": 10.0,
-              "y": 5.0
+              "coordinate": "page",
+              "x": 72.92,
+              "y": 385.11
             },
             "bubblesGap": {
-              "x": 28.0,
+              "x": 19.96,
               "y": 0.0
             },
             "labelsGap": {
-              "x": 5.0,
+              "x": 101.0,
               "y": 0.0
             },
             "direction": "horizontal"
@@ -129,16 +129,16 @@
               "D"
             ],
             "origin": {
-              "coordinate": "region",
-              "x": 10.0,
-              "y": 5.0
+              "coordinate": "page",
+              "x": 72.92,
+              "y": 406.11
             },
             "bubblesGap": {
-              "x": 28.0,
+              "x": 19.96,
               "y": 0.0
             },
             "labelsGap": {
-              "x": 5.0,
+              "x": 101.0,
               "y": 0.0
             },
             "direction": "horizontal"
@@ -183,16 +183,16 @@
               "D"
             ],
             "origin": {
-              "coordinate": "region",
-              "x": 10.0,
-              "y": 5.0
+              "coordinate": "page",
+              "x": 72.65,
+              "y": 468.08
             },
             "bubblesGap": {
-              "x": 28.0,
+              "x": 19.83,
               "y": 0.0
             },
             "labelsGap": {
-              "x": 5.0,
+              "x": 100.47,
               "y": 0.0
             },
             "direction": "horizontal"
@@ -214,7 +214,7 @@
     {
       "sheet_id": "sheet-001",
       "business_id": "f_1a91bb03886a4065b05c8bd3257cb167",
-      "oss_key": "private/exam/exam_scan/exam-http-invalid/raw/2026/07/24/f_1a91bb03886a4065b05c8bd3257cb167.pdf",
+      "oss_key": "private/exam/exam_scan/exam-http-invalid/raw/2026/07/29/f_e6039f605d8448db96e23c1ab1a0a7d1.pdf",
       "regions": [
         {
           "region_id": "name_area",
@@ -233,9 +233,9 @@
           "method": "omr",
           "region": {
             "x": 384.54,
-            "y": 180.97,
+            "y": 154.74,
             "width": 175.97,
-            "height": 9.0
+            "height": 181.72
           }
         },
         {
@@ -243,10 +243,10 @@
           "region_type": "single_choice",
           "method": "omr",
           "region": {
-            "x": 384.54,
-            "y": 194.47,
-            "width": 175.97,
-            "height": 9.0
+            "x": 34.01,
+            "y": 367.21,
+            "width": 527.52,
+            "height": 59.4
           }
         },
         {
@@ -254,72 +254,10 @@
           "region_type": "multiple_choice",
           "method": "omr",
           "region": {
-            "x": 384.54,
-            "y": 207.97,
-            "width": 175.97,
-            "height": 9.0
-          }
-        },
-        {
-          "region_id": "subjective_1",
-          "region_type": "subjective_1",
-          "method": "ocr",
-          "region": {
-            "x": 384.54,
-            "y": 221.47,
-            "width": 175.97,
-            "height": 9.0
-          }
-        }
-      ]
-    },
-    {
-      "sheet_id": "sheet-002",
-      "business_id": "f_b980d253647a44abb37430c28d99d663",
-      "oss_key": "private/exam/exam_scan/exam-http-invalid/raw/2026/07/24/f_b980d253647a44abb37430c28d99d663.pdf",
-      "regions": [
-        {
-          "region_id": "name_area",
-          "region_type": "name_area",
-          "method": "ocr",
-          "region": {
-            "x": 34.76,
-            "y": 99.75,
-            "width": 525.75,
-            "height": 34.99
-          }
-        },
-        {
-          "region_id": "student_id_area",
-          "region_type": "student_id_area",
-          "method": "omr",
-          "region": {
-            "x": 384.54,
-            "y": 180.97,
-            "width": 175.97,
-            "height": 9.0
-          }
-        },
-        {
-          "region_id": "single_choice",
-          "region_type": "single_choice",
-          "method": "omr",
-          "region": {
-            "x": 384.54,
-            "y": 194.47,
-            "width": 175.97,
-            "height": 9.0
-          }
-        },
-        {
-          "region_id": "multiple_choice",
-          "region_type": "multiple_choice",
-          "method": "omr",
-          "region": {
-            "x": 384.54,
-            "y": 207.97,
-            "width": 175.97,
-            "height": 9.0
+            "x": 34.01,
+            "y": 445.93,
+            "width": 527.76,
+            "height": 36.72
           }
         },
         {

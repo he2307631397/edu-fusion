@@ -12,7 +12,7 @@ timeout_secs = 30
 use_https = true
 
 [models.ocr]
-dirs = ["/Volumes/wdata/edufusion-model-cache-manager/.cache/franken_ocr/models"]
+dirs = ["/Volumes/wdata/edufusion-model-cache/.cache/franken_ocr/models"]
 download_enabled = true
 require_sha256 = false
 use_platform_defaults = false

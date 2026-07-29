@@ -2,6 +2,8 @@
 listen = "0.0.0.0:3000"
 
 [cos]
+# COS is enabled from TOML, not from a startup environment variable.
+# Set enabled = true before using batch region recognition backed by COS.
 enabled = false
 region = "ap-chengdu"
 bucket = "example-bucket-1234567890"
@@ -18,7 +20,10 @@ use_platform_defaults = true
 use_upstream_cache_fallback = false
 
 [region_recognition]
-enabled = true
+# Batch region recognition reads source images from COS. Keep this false unless
+# [cos].enabled = true and EDUFUSION_COS_SECRET_ID / EDUFUSION_COS_SECRET_KEY
+# are set in the process environment.
+enabled = false
 max_sheets_per_request = 50
 max_regions_per_sheet = 100
 max_source_image_bytes_in_memory = 10485760

@@ -55,12 +55,15 @@ fn root_deploy_module_documents_safe_docker_hub_server_flow() {
         "EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr",
         "EDUFUSION_VISION_TMP_DIR=/opt/edufusion/vision-service/data/tmp",
         "~/.cache/franken_ocr/models",
+        "COS is enabled in `config/vision-service.prod.toml`, not by a startup command environment variable",
+        "[region_recognition]",
         "docker compose -f docker-compose.prod.yml pull",
     ] {
         assert!(readme.contains(required), "deploy README must mention {required}");
     }
 
     assert!(env.contains("EDUFUSION_VISION_SERVICE_IMAGE=dcm4chee/edufusion:tagname"));
+    assert!(env.contains("COS is enabled by [cos].enabled in config/vision-service.prod.toml"));
     assert!(script.contains("install -m 0600"));
     assert!(script.contains("does not write secrets"));
     let docker_token_prefix = format!("{}{}", "dckr", "_pat_");
@@ -123,6 +126,8 @@ fn example_config_is_safe_and_docker_oriented() {
 
     assert!(config.contains("listen = \"0.0.0.0:3000\""));
     assert!(config.contains("enabled = false"));
+    assert!(config.contains("COS is enabled from TOML, not from a startup environment variable"));
+    assert!(config.contains("Keep this false unless"));
     assert!(config.contains("dirs = [\"/models/ocr\"]"));
     assert!(config.contains("use_upstream_cache_fallback = false"));
     assert!(!config.contains("secret_id"));
@@ -138,6 +143,7 @@ fn env_example_names_secrets_without_assigning_them() {
 
     assert!(env.contains("EDUFUSION_COS_SECRET_ID"));
     assert!(env.contains("EDUFUSION_COS_SECRET_KEY"));
+    assert!(env.contains("COS is enabled by [cos].enabled in the mounted TOML config, not by .env"));
     assert!(!env.contains(&secret_id_assignment));
     assert!(!env.contains(&secret_key_assignment));
     assert!(env.contains("EDUFUSION_OCR_MODEL_DIR=./models/ocr"));
@@ -180,6 +186,8 @@ fn docs_cover_cloud_franken_docker_compose_deployment() {
         "/opt/edufusion/vision-service",
         "EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr",
         "~/.cache/franken_ocr/models",
+        "COS is not enabled by a startup command variable",
+        "If `[region_recognition].enabled = true`, `[cos].enabled` must also be true",
         "docker compose -f docker-compose.prod.yml config",
         "docker compose -f docker-compose.prod.yml up -d",
         "curl --noproxy '*' -sS http://127.0.0.1:3000/healthz",

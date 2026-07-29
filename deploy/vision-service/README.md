@@ -63,6 +63,37 @@ EDUFUSION_OCR_MODEL_DIR=/opt/edufusion/vision-service/data/models/ocr
 EDUFUSION_VISION_TMP_DIR=/opt/edufusion/vision-service/data/tmp
 ```
 
+COS is enabled in `config/vision-service.prod.toml`, not by a startup command environment variable. Keep the default startup-safe setting when COS is not ready:
+
+```toml
+[cos]
+enabled = false
+
+[region_recognition]
+enabled = false
+```
+
+To enable COS-backed batch region recognition, edit `config/vision-service.prod.toml` before starting:
+
+```toml
+[cos]
+enabled = true
+region = "ap-chengdu"
+bucket = "your-bucket-1234567890"
+
+[region_recognition]
+enabled = true
+```
+
+Then set COS secrets in `.env`:
+
+```env
+EDUFUSION_COS_SECRET_ID=...
+EDUFUSION_COS_SECRET_KEY=...
+```
+
+The Compose startup command is the same either way. Compose reads `.env` automatically from the deployment root.
+
 Put `manifest.json` and the referenced `.focrq` model files in:
 
 ```text

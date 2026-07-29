@@ -95,6 +95,7 @@ The service config is strict TOML. Unknown fields fail startup.
 listen = "0.0.0.0:3000"
 
 [cos]
+# COS is enabled from TOML, not from a startup environment variable.
 enabled = false
 region = "ap-guangzhou"
 bucket = "edufusion-prod-1234567890"
@@ -111,7 +112,8 @@ use_platform_defaults = true
 use_upstream_cache_fallback = false
 
 [region_recognition]
-enabled = true
+# Keep false unless [cos].enabled = true and COS secrets are set in the environment.
+enabled = false
 max_sheets_per_request = 50
 max_regions_per_sheet = 100
 max_source_image_bytes_in_memory = 10485760
@@ -133,7 +135,14 @@ Set the following process environment variable names with operator-managed secre
 - `EDUFUSION_COS_SECRET_ID`
 - `EDUFUSION_COS_SECRET_KEY`
 
-When `[cos].enabled = true`, startup validates that both environment variables are present and non-empty before binding the HTTP server. Region, bucket, prefix, temp directory, timeout, HTTPS, and optional domain remain non-secret TOML settings.
+COS is not enabled by a startup command variable. The switch is `[cos].enabled` in the mounted TOML config. When `[cos].enabled = true`, startup validates that both environment variables are present and non-empty before binding the HTTP server. Region, bucket, prefix, temp directory, timeout, HTTPS, and optional domain remain non-secret TOML settings.
+
+Batch region recognition reads source sheets from COS. If `[region_recognition].enabled = true`, `[cos].enabled` must also be true. For a deployment with COS, edit `config/vision-service.prod.toml` first, then start with the same Compose command. Compose reads `/opt/edufusion/vision-service/.env` automatically from the deployment root:
+
+```bash
+cd /opt/edufusion/vision-service
+docker compose -f docker-compose.prod.yml up -d
+```
 
 The service-local `vision_service::cos` adapter supports object existence checks, object downloads, and crop archive uploads for deployment integration. Public request and response bodies never contain COS credentials.
 

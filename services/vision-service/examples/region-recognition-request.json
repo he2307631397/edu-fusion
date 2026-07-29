@@ -6,7 +6,7 @@
       "method": "ocr",
       "ocr_profile": "HANDWRITING"
     },
-    "id_area": {
+    "student_id_area": {
       "method": "omr",
       "layout": {
         "pageDimensions": {
@@ -14,24 +14,22 @@
           "height": 842.0
         },
         "bubbleDimensions": {
-          "width": 46.88,
-          "height": 28.13
+          "width": 15.0,
+          "height": 9.0
         },
         "fieldBlocks": [
           {
             "method": "omr",
-            "fieldType": "single_choice",
+            "fieldType": "digit_bubbles",
             "fieldLabels": [
-              "q1",
-              "q2",
-              "q3",
-              "q4",
-              "q5",
-              "q6",
-              "q7",
-              "q8",
-              "q9",
-              "q10"
+              "studentId[0]",
+              "studentId[1]",
+              "studentId[2]",
+              "studentId[3]",
+              "studentId[4]",
+              "studentId[5]",
+              "studentId[6]",
+              "studentId[7]"
             ],
             "bubbleValues": [
               "0",
@@ -46,35 +44,34 @@
               "9"
             ],
             "origin": {
-              "x": 10.0,
-              "y": 10.0
+              "coordinate": "region",
+              "x": 11.0,
+              "y": 9.0
             },
             "bubblesGap": {
               "x": 0.0,
-              "y": 0.0
+              "y": 4.5
             },
             "labelsGap": {
-              "x": 62.5,
+              "x": 7.0,
               "y": 0.0
             },
-            "direction": "horizontal"
+            "direction": "vertical"
           }
         ],
         "outputColumns": [
-          "q1",
-          "q2",
-          "q3",
-          "q4",
-          "q5",
-          "q6",
-          "q7",
-          "q8",
-          "q9",
-          "q10"
+          "studentId[0]",
+          "studentId[1]",
+          "studentId[2]",
+          "studentId[3]",
+          "studentId[4]",
+          "studentId[5]",
+          "studentId[6]",
+          "studentId[7]"
         ]
       }
     },
-    "single_choice_omr": {
+    "single_choice": {
       "method": "omr",
       "layout": {
         "pageDimensions": {
@@ -82,8 +79,8 @@
           "height": 842.0
         },
         "bubbleDimensions": {
-          "width": 46.88,
-          "height": 28.13
+          "width": 15.0,
+          "height": 9.0
         },
         "fieldBlocks": [
           {
@@ -103,15 +100,16 @@
               "D"
             ],
             "origin": {
+              "coordinate": "region",
               "x": 10.0,
-              "y": 10.0
+              "y": 5.0
             },
             "bubblesGap": {
-              "x": 15.63,
+              "x": 28.0,
               "y": 0.0
             },
             "labelsGap": {
-              "x": 175.0,
+              "x": 5.0,
               "y": 0.0
             },
             "direction": "horizontal"
@@ -131,15 +129,16 @@
               "D"
             ],
             "origin": {
+              "coordinate": "region",
               "x": 10.0,
-              "y": 60.0
+              "y": 5.0
             },
             "bubblesGap": {
-              "x": 15.63,
+              "x": 28.0,
               "y": 0.0
             },
             "labelsGap": {
-              "x": 175.0,
+              "x": 5.0,
               "y": 0.0
             },
             "direction": "horizontal"
@@ -157,7 +156,7 @@
         ]
       }
     },
-    "multiple_choice_omr": {
+    "multiple_choice": {
       "method": "omr",
       "layout": {
         "pageDimensions": {
@@ -165,8 +164,8 @@
           "height": 842.0
         },
         "bubbleDimensions": {
-          "width": 46.88,
-          "height": 28.13
+          "width": 15.0,
+          "height": 9.0
         },
         "fieldBlocks": [
           {
@@ -184,15 +183,16 @@
               "D"
             ],
             "origin": {
+              "coordinate": "region",
               "x": 10.0,
-              "y": 10.0
+              "y": 5.0
             },
             "bubblesGap": {
-              "x": 15.63,
+              "x": 28.0,
               "y": 0.0
             },
             "labelsGap": {
-              "x": 175.0,
+              "x": 5.0,
               "y": 0.0
             },
             "direction": "horizontal"
@@ -205,7 +205,7 @@
         ]
       }
     },
-    "subjective_box": {
+    "subjective_1": {
       "method": "ocr",
       "ocr_profile": "HANDWRITING"
     }
@@ -217,7 +217,7 @@
       "oss_key": "private/exam/exam_scan/exam-http-invalid/raw/2026/07/24/f_1a91bb03886a4065b05c8bd3257cb167.pdf",
       "regions": [
         {
-          "region_id": "region-61-name_area",
+          "region_id": "name_area",
           "region_type": "name_area",
           "method": "ocr",
           "region": {
@@ -228,47 +228,47 @@
           }
         },
         {
-          "region_id": "region-62-student_id_area",
-          "region_type": "id_area",
+          "region_id": "student_id_area",
+          "region_type": "student_id_area",
           "method": "omr",
           "region": {
-            "x": 362.54,
-            "y": 134.74,
-            "width": 197.96,
-            "height": 181.72
+            "x": 384.54,
+            "y": 180.97,
+            "width": 175.97,
+            "height": 9.0
           }
         },
         {
-          "region_id": "region-63-single_choice",
-          "region_type": "single_choice_omr",
+          "region_id": "single_choice",
+          "region_type": "single_choice",
           "method": "omr",
           "region": {
-            "x": 34.01,
-            "y": 327.21,
-            "width": 527.25,
-            "height": 77.23
+            "x": 384.54,
+            "y": 194.47,
+            "width": 175.97,
+            "height": 9.0
           }
         },
         {
-          "region_id": "region-64-multiple_choice",
-          "region_type": "multiple_choice_omr",
+          "region_id": "multiple_choice",
+          "region_type": "multiple_choice",
           "method": "omr",
           "region": {
-            "x": 34.01,
-            "y": 414.94,
-            "width": 527.25,
-            "height": 56.24
+            "x": 384.54,
+            "y": 207.97,
+            "width": 175.97,
+            "height": 9.0
           }
         },
         {
-          "region_id": "region-65-subjective_1",
-          "region_type": "subjective_box",
+          "region_id": "subjective_1",
+          "region_type": "subjective_1",
           "method": "ocr",
           "region": {
-            "x": 34.01,
-            "y": 481.68,
-            "width": 527.25,
-            "height": 84.23
+            "x": 384.54,
+            "y": 221.47,
+            "width": 175.97,
+            "height": 9.0
           }
         }
       ]
@@ -279,7 +279,7 @@
       "oss_key": "private/exam/exam_scan/exam-http-invalid/raw/2026/07/24/f_b980d253647a44abb37430c28d99d663.pdf",
       "regions": [
         {
-          "region_id": "region-61-name_area",
+          "region_id": "name_area",
           "region_type": "name_area",
           "method": "ocr",
           "region": {
@@ -290,47 +290,47 @@
           }
         },
         {
-          "region_id": "region-62-student_id_area",
-          "region_type": "id_area",
+          "region_id": "student_id_area",
+          "region_type": "student_id_area",
           "method": "omr",
           "region": {
-            "x": 362.54,
-            "y": 134.74,
-            "width": 197.96,
-            "height": 181.72
+            "x": 384.54,
+            "y": 180.97,
+            "width": 175.97,
+            "height": 9.0
           }
         },
         {
-          "region_id": "region-63-single_choice",
-          "region_type": "single_choice_omr",
+          "region_id": "single_choice",
+          "region_type": "single_choice",
           "method": "omr",
           "region": {
-            "x": 34.01,
-            "y": 327.21,
-            "width": 527.25,
-            "height": 77.23
+            "x": 384.54,
+            "y": 194.47,
+            "width": 175.97,
+            "height": 9.0
           }
         },
         {
-          "region_id": "region-64-multiple_choice",
-          "region_type": "multiple_choice_omr",
+          "region_id": "multiple_choice",
+          "region_type": "multiple_choice",
           "method": "omr",
           "region": {
-            "x": 34.01,
-            "y": 414.94,
-            "width": 527.25,
-            "height": 56.24
+            "x": 384.54,
+            "y": 207.97,
+            "width": 175.97,
+            "height": 9.0
           }
         },
         {
-          "region_id": "region-65-subjective_1",
-          "region_type": "subjective_box",
+          "region_id": "subjective_1",
+          "region_type": "subjective_1",
           "method": "ocr",
           "region": {
-            "x": 34.01,
-            "y": 481.68,
-            "width": 527.25,
-            "height": 84.23
+            "x": 384.54,
+            "y": 221.47,
+            "width": 175.97,
+            "height": 9.0
           }
         }
       ]

@@ -13,6 +13,8 @@ use crate::server::reqsp::{
     HealthResponse, OcrReadinessResponse, ReadinessResponse, RecognizeAnswerSheetHttpRequest,
 };
 use crate::server::{AppState, ReadinessStatus};
+use crate::template_api::RegionRecognitionHttpRequest;
+use crate::template_compiler::compile_template_recognition_request;
 
 pub async fn healthz() -> Json<HealthResponse> {
     Json(HealthResponse {
@@ -66,7 +68,7 @@ pub async fn recognize_answer_sheet(
 
 pub async fn recognize_answer_sheet_regions<S, OCR, OMR>(
     State(state): State<AppState<S, OCR, OMR>>,
-    request: Result<Json<crate::region_api::RegionBatchRequest>, JsonRejection>,
+    request: Result<Json<RegionRecognitionHttpRequest>, JsonRejection>,
 ) -> Result<Json<RegionBatchResponse>, HttpError>
 where
     S: RegionObjectStore,
@@ -76,6 +78,16 @@ where
     let Json(request) = request.map_err(|rejection| HttpError::BadRequest {
         message: format!("invalid JSON request body: {}", rejection.body_text()),
     })?;
+    let request = match request {
+        RegionRecognitionHttpRequest::TemplateFirst(request) => {
+            compile_template_recognition_request(request).map_err(|error| {
+                HttpError::BadRequest {
+                    message: error.message().to_string(),
+                }
+            })?
+        }
+        RegionRecognitionHttpRequest::Legacy(request) => request,
+    };
 
     let response = state
         .region_service

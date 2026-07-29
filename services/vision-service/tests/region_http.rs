@@ -113,6 +113,73 @@ async fn recognize_regions_route_returns_batch_response_from_injected_service() 
 }
 
 #[tokio::test]
+async fn recognize_regions_route_accepts_template_spec_request() {
+    let store = FakeRegionStore::with_image(
+        "sheets/sheet-template.png",
+        gray_png(4, 2, &[1, 2, 3, 4, 5, 6, 7, 8]),
+    );
+    let service = RegionRecognitionService::new(
+        store,
+        RegionRuleRegistry::empty(),
+        FakeOcr,
+        FakeOmr,
+        RegionRecognitionOptions {
+            archive_prefix: "archive".to_string(),
+            limits: RegionBatchLimits::default(),
+            allow_request_rules: true,
+            prefer_request_rules: true,
+            pdf_render: PdfRenderOptions {
+                page_number: 1,
+                dpi: 72,
+            },
+            ..RegionRecognitionOptions::default()
+        },
+    );
+    let request = serde_json::json!({
+        "request_id": "req-template-http-001",
+        "template_id": "template-http-v1",
+        "template_spec": {
+            "template": { "templateId": "template-http-v1" },
+            "document": {
+                "pageSize": { "width": 595.0, "height": 842.0, "unit": "pt" }
+            },
+            "calibration": {
+                "transform": { "offset": true, "scale": true, "rotation": false }
+            },
+            "regions": [{
+                "regionId": "answer_text",
+                "type": "NAME",
+                "page": 1,
+                "geometry": { "coordinate": "PAGE", "x": 0.0, "y": 0.0, "width": 2.0, "height": 1.0 },
+                "recognition": { "engine": "OCR", "profile": "HANDWRITING" },
+                "field": null
+            }]
+        },
+        "sheets": [{
+            "sheet_id": "sheet-001",
+            "business_id": "biz-001",
+            "oss_key": "sheets/sheet-template.png"
+        }]
+    });
+
+    let response = build_router_with_region_recognition(service)
+        .oneshot(json_post(RECOGNIZE_ANSWER_SHEET_REGIONS_PATH, request))
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::OK);
+    let json = response_json(response).await;
+    assert_eq!(json["request_id"], "req-template-http-001");
+    assert_eq!(json["template_id"], "template-http-v1");
+    assert_eq!(json["sheets"][0]["regions"][0]["region_id"], "answer_text");
+    assert_eq!(json["sheets"][0]["regions"][0]["rule_source"], "request");
+    assert_eq!(
+        json["sheets"][0]["regions"][0]["ocr"]["text"],
+        "ocr:answer_text:2x1"
+    );
+}
+
+#[tokio::test]
 async fn recognize_regions_route_converts_pt_region_to_pixels_using_pdf_dpi() {
     let store = FakeRegionStore::with_image(
         "sheets/sheet-pt.png",

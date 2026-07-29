@@ -10,3 +10,5 @@ pub mod region_image;
 pub mod region_recognition;
 pub mod region_rules;
 pub mod server;
+pub mod template_api;
+pub mod template_compiler;

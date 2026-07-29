@@ -556,13 +556,14 @@ mod tests {
         let objective_rule = request
             .recognition_rules
             .as_ref()
-            .and_then(|rules| rules.get("single_choice_omr"))
-            .expect("example includes single_choice_omr rule");
+            .and_then(|rules| rules.get("single_choice"))
+            .expect("example includes single_choice rule");
         let layout = objective_rule
             .layout
             .as_ref()
             .expect("objective_bubble is an OMR rule");
-        assert_eq!(layout.bubble_dimensions.width, 46.88);
+        assert_eq!(layout.bubble_dimensions.width, 15.0);
+        assert_eq!(layout.bubble_dimensions.height, 9.0);
         assert_eq!(
             layout.field_blocks[0].field_labels,
             vec![
@@ -573,13 +574,19 @@ mod tests {
                 "q5".to_string(),
             ]
         );
+        assert_eq!(layout.field_blocks[0].bubbles_gap.x, 28.0);
+        assert_eq!(layout.field_blocks[0].labels_gap.x, 5.0);
         assert_eq!(layout.field_blocks[0].method, Some(RegionMethod::Omr));
 
         let first_region = &request.sheets[0].regions[0].region;
         assert_eq!(first_region.x, 34.76);
         assert_eq!(first_region.y, 99.75);
 
+        let student_id_region = &request.sheets[0].regions[1].region;
+        assert_eq!(student_id_region.x, 384.54);
+        assert_eq!(student_id_region.y, 180.97);
+
         let single_choice_region = &request.sheets[0].regions[2].region;
-        assert_eq!(single_choice_region.height, 77.23);
+        assert_eq!(single_choice_region.height, 9.0);
     }
 }

@@ -231,11 +231,11 @@ fn omr_debug_report_from_samples(
             let mut darkest: Option<(&str, f32)> = None;
             for (value_index, value) in block.bubble_values.iter().enumerate() {
                 let rect = bubble_rect(layout, block, label_index, value_index, crop)?;
-                let sample = samples
+                let mean = samples
                     .iter()
                     .find(|sample| sample.field_label == *label && sample.value == *value)
+                    .map(|sample| sample.mean)
                     .ok_or_else(|| format!("missing sample for {label}={value}"))?;
-                let mean = sample.mean;
                 if darkest
                     .map(|(_, darkest_mean)| mean < darkest_mean)
                     .unwrap_or(true)
@@ -243,14 +243,8 @@ fn omr_debug_report_from_samples(
                     darkest = Some((value.as_str(), mean));
                 }
                 report.push_str(&format!(
-                    "sample label={label} value={value} rect=[{},{},{},{}] mean={mean:.2} centerMean={:.2} darkRatio={:.3} darkScore={:.2}\n",
-                    rect.left,
-                    rect.top,
-                    rect.right,
-                    rect.bottom,
-                    sample.center_mean,
-                    sample.dark_ratio,
-                    sample.dark_score
+                    "sample label={label} value={value} rect=[{},{},{},{}] mean={mean:.2}\n",
+                    rect.left, rect.top, rect.right, rect.bottom
                 ));
             }
             let (darkest_value, darkest_mean) = darkest.unwrap_or(("", 0.0));
@@ -371,9 +365,6 @@ struct BubbleSample {
     field_type: crate::region_api::OmrFieldType,
     value: String,
     mean: f32,
-    center_mean: f32,
-    dark_ratio: f32,
-    dark_score: f32,
 }
 
 #[derive(Clone, Copy)]
@@ -405,15 +396,12 @@ fn expand_bubble_samples(
         for (label_index, label) in labels.iter().enumerate() {
             for (value_index, value) in block.bubble_values.iter().enumerate() {
                 let rect = bubble_rect(layout, block, label_index, value_index, crop)?;
-                let measurement = measure_bubble(crop, rect)?;
+                let mean = mean_gray(crop, rect)?;
                 samples.push(BubbleSample {
                     field_label: label.clone(),
                     field_type: block.field_type.clone(),
                     value: value.clone(),
-                    mean: measurement.mean,
-                    center_mean: measurement.center_mean,
-                    dark_ratio: measurement.dark_ratio,
-                    dark_score: measurement.dark_score,
+                    mean,
                 });
             }
         }
@@ -423,72 +411,6 @@ fn expand_bubble_samples(
         return Err("OMR layout did not produce any bubble samples".to_string());
     }
     Ok(samples)
-}
-
-#[derive(Debug, Clone, Copy)]
-struct BubbleMeasurement {
-    mean: f32,
-    center_mean: f32,
-    dark_ratio: f32,
-    dark_score: f32,
-}
-
-fn measure_bubble(crop: &GrayImageBuffer, rect: PixelRect) -> Result<BubbleMeasurement, String> {
-    let mean = mean_gray(crop, rect)?;
-    let center_rect = center_rect(rect);
-    let center_mean = mean_gray(crop, center_rect)?;
-    let dark_cutoff = adaptive_dark_cutoff(mean);
-    let dark_ratio = dark_pixel_ratio(crop, rect, dark_cutoff)?;
-    let dark_score = (255.0 - mean).max(0.0) * 0.35
-        + (255.0 - center_mean).max(0.0) * 0.45
-        + dark_ratio * 255.0 * 0.20;
-    Ok(BubbleMeasurement {
-        mean,
-        center_mean,
-        dark_ratio,
-        dark_score,
-    })
-}
-
-fn center_rect(rect: PixelRect) -> PixelRect {
-    let width = rect.right - rect.left;
-    let height = rect.bottom - rect.top;
-    let inset_x = ((width as f32) * 0.25).floor() as u32;
-    let inset_y = ((height as f32) * 0.25).floor() as u32;
-    let left = rect.left + inset_x;
-    let top = rect.top + inset_y;
-    let right = rect.right.saturating_sub(inset_x).max(left + 1);
-    let bottom = rect.bottom.saturating_sub(inset_y).max(top + 1);
-    PixelRect {
-        left,
-        top,
-        right,
-        bottom,
-    }
-}
-
-fn adaptive_dark_cutoff(mean: f32) -> u8 {
-    (mean - 20.0).clamp(80.0, 220.0) as u8
-}
-
-fn dark_pixel_ratio(crop: &GrayImageBuffer, rect: PixelRect, cutoff: u8) -> Result<f32, String> {
-    let mut dark = 0u64;
-    let mut count = 0u64;
-    for y in rect.top..rect.bottom {
-        for x in rect.left..rect.right {
-            let pixel = crop
-                .get(x, y)
-                .ok_or_else(|| "OMR bubble ROI exceeded crop bounds".to_string())?;
-            if pixel <= cutoff {
-                dark += 1;
-            }
-            count += 1;
-        }
-    }
-    if count == 0 {
-        return Err("OMR bubble ROI is empty".to_string());
-    }
-    Ok(dark as f32 / count as f32)
 }
 
 fn bubble_rect(
@@ -564,10 +486,6 @@ const GLOBAL_THRESHOLD_WHITE: f32 = 200.0;
 const MIN_LOCAL_GAP: f32 = 30.0;
 const MIN_GLOBAL_JUMP: f32 = 25.0;
 const MAX_ALL_MARKED_MEAN: f32 = GLOBAL_THRESHOLD_WHITE - MIN_LOCAL_GAP;
-const MIN_SINGLE_SCORE_MARGIN: f32 = 22.0;
-const MIN_SINGLE_ABSOLUTE_SCORE: f32 = 45.0;
-const MIN_MULTIPLE_ABSOLUTE_SCORE: f32 = 42.0;
-const MIN_MULTIPLE_SCORE_MARGIN_FROM_BACKGROUND: f32 = 20.0;
 
 fn recognize_fields(
     layout: &OmrLayoutRule,
@@ -604,15 +522,44 @@ fn recognize_fields(
             .max_by(|left, right| left.total_cmp(right))
             .unwrap_or(darkest);
         let contrast = lightest - darkest;
+        let confidence = (contrast / 255.0).clamp(0.0, 1.0);
         let field_type = &field_samples[0].field_type;
-        let recognition = if field_type.allows_multiple() {
-            recognize_multiple_choice_field(field_samples, contrast, global)
+        let value = if contrast < MIN_LOCAL_GAP {
+            if field_type.allows_multiple()
+                && field_samples
+                    .iter()
+                    .all(|sample| sample.mean < global.min(MAX_ALL_MARKED_MEAN))
+            {
+                field_samples
+                    .iter()
+                    .map(|sample| sample.value.as_str())
+                    .collect::<String>()
+            } else {
+                String::new()
+            }
         } else {
-            recognize_single_choice_field(field_samples, contrast, global)
+            let threshold = local_threshold(&means, global);
+            let mut marked: Vec<&BubbleSample> = field_samples
+                .iter()
+                .copied()
+                .filter(|sample| sample.mean < threshold)
+                .collect();
+
+            if field_type.allows_multiple() {
+                marked
+                    .iter()
+                    .map(|sample| sample.value.as_str())
+                    .collect::<String>()
+            } else if marked.is_empty() {
+                String::new()
+            } else {
+                marked.sort_by(|left, right| left.mean.total_cmp(&right.mean));
+                marked[0].value.clone()
+            }
         };
 
-        confidences.push(recognition.confidence);
-        fields.insert(label.clone(), recognition.value);
+        confidences.push(confidence);
+        fields.insert(label.clone(), value);
     }
 
     let answers = answers_in_output_order(layout, &fields, &traversal_order);
@@ -623,127 +570,6 @@ fn recognize_fields(
     };
 
     (fields, answers, confidence)
-}
-
-struct FieldRecognition {
-    value: String,
-    confidence: f32,
-}
-
-fn recognize_single_choice_field(
-    field_samples: &[&BubbleSample],
-    contrast: f32,
-    global: f32,
-) -> FieldRecognition {
-    let means: Vec<f32> = field_samples.iter().map(|sample| sample.mean).collect();
-    if contrast >= MIN_LOCAL_GAP {
-        let threshold = local_threshold(&means, global);
-        let mut marked: Vec<&BubbleSample> = field_samples
-            .iter()
-            .copied()
-            .filter(|sample| sample.mean < threshold)
-            .collect();
-        if !marked.is_empty() {
-            marked.sort_by(|left, right| left.mean.total_cmp(&right.mean));
-            return FieldRecognition {
-                value: marked[0].value.clone(),
-                confidence: (contrast / 255.0).clamp(0.0, 1.0),
-            };
-        }
-    }
-
-    let mut ranked = field_samples.to_vec();
-    ranked.sort_by(|left, right| right.dark_score.total_cmp(&left.dark_score));
-    let Some(best) = ranked.first() else {
-        return blank_field();
-    };
-    let second_score = ranked.get(1).map(|sample| sample.dark_score).unwrap_or(0.0);
-    let margin = best.dark_score - second_score;
-    if best.dark_score >= MIN_SINGLE_ABSOLUTE_SCORE && margin >= MIN_SINGLE_SCORE_MARGIN {
-        FieldRecognition {
-            value: best.value.clone(),
-            confidence: ((margin + best.dark_score * 0.25) / 255.0).clamp(0.05, 1.0),
-        }
-    } else {
-        blank_field()
-    }
-}
-
-fn recognize_multiple_choice_field(
-    field_samples: &[&BubbleSample],
-    contrast: f32,
-    global: f32,
-) -> FieldRecognition {
-    if contrast < MIN_LOCAL_GAP
-        && field_samples
-            .iter()
-            .all(|sample| sample.mean < global.min(MAX_ALL_MARKED_MEAN))
-    {
-        return FieldRecognition {
-            value: field_samples
-                .iter()
-                .map(|sample| sample.value.as_str())
-                .collect::<String>(),
-            confidence: (contrast / 255.0).clamp(0.05, 1.0),
-        };
-    }
-
-    if contrast >= MIN_LOCAL_GAP {
-        let means: Vec<f32> = field_samples.iter().map(|sample| sample.mean).collect();
-        let threshold = local_threshold(&means, global);
-        let marked: Vec<&BubbleSample> = field_samples
-            .iter()
-            .copied()
-            .filter(|sample| sample.mean < threshold)
-            .collect();
-        if !marked.is_empty() {
-            return FieldRecognition {
-                value: marked
-                    .iter()
-                    .map(|sample| sample.value.as_str())
-                    .collect::<String>(),
-                confidence: (contrast / 255.0).clamp(0.0, 1.0),
-            };
-        }
-    }
-
-    let background_score = field_samples
-        .iter()
-        .map(|sample| sample.dark_score)
-        .min_by(|left, right| left.total_cmp(right))
-        .unwrap_or(0.0);
-    let marked: Vec<&BubbleSample> = field_samples
-        .iter()
-        .copied()
-        .filter(|sample| {
-            sample.dark_score >= MIN_MULTIPLE_ABSOLUTE_SCORE
-                && sample.dark_score - background_score >= MIN_MULTIPLE_SCORE_MARGIN_FROM_BACKGROUND
-        })
-        .collect();
-
-    if marked.is_empty() {
-        blank_field()
-    } else {
-        let average_margin = marked
-            .iter()
-            .map(|sample| sample.dark_score - background_score)
-            .sum::<f32>()
-            / marked.len() as f32;
-        FieldRecognition {
-            value: marked
-                .iter()
-                .map(|sample| sample.value.as_str())
-                .collect::<String>(),
-            confidence: (average_margin / 255.0).clamp(0.05, 1.0),
-        }
-    }
-}
-
-fn blank_field() -> FieldRecognition {
-    FieldRecognition {
-        value: String::new(),
-        confidence: 0.0,
-    }
 }
 
 fn answers_in_output_order(
@@ -909,21 +735,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn pixel_omr_selects_weak_center_single_choice_mark() {
-        let mut crop = white_crop(40, 10);
-        fill_rect(&mut crop, 13, 3, 4, 4, 90); // B, full ROI mean is only weakly darker
-
-        let output = PixelOmrRecognizer
-            .recognize_omr("weak_choice", &layout(), &crop)
-            .await
-            .unwrap();
-
-        assert_eq!(output.fields.get("q1"), Some(&"B".to_string()));
-        assert_eq!(output.answers, vec!["B".to_string()]);
-        assert!(output.confidence > 0.0);
-    }
-
-    #[tokio::test]
     async fn pixel_omr_recognizes_multi_question_horizontal_grid() {
         let mut crop = white_crop(140, 60);
         fill_rect(&mut crop, 10, 10, 10, 10, 20); // q1 A
@@ -1013,44 +824,6 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn pixel_omr_selects_weak_center_digit_bubble() {
-        let mut crop = white_crop(50, 120);
-        fill_rect(&mut crop, 12, 42, 3, 3, 90); // digit1 = 4, weak full ROI contrast
-
-        let layout = OmrLayoutRule {
-            bubble_dimensions: OmrBubbleDimensions {
-                width: 8.0,
-                height: 8.0,
-            },
-            field_blocks: vec![OmrFieldBlock {
-                field_type: OmrFieldType::DigitBubbles,
-                field_labels: vec!["digit1".to_string()],
-                bubble_values: (0..=9).map(|value| value.to_string()).collect(),
-                origin: OmrPoint {
-                    coordinate: None,
-                    x: 14.0,
-                    y: 4.0,
-                },
-                bubbles_gap: OmrGap { x: 0.0, y: 10.0 },
-                labels_gap: OmrGap { x: 20.0, y: 0.0 },
-                direction: OmrDirection::Vertical,
-                method: None,
-            }],
-            output_columns: vec!["digit1".to_string()],
-            ..layout()
-        };
-
-        let output = PixelOmrRecognizer
-            .recognize_omr("weak_digit", &layout, &crop)
-            .await
-            .unwrap();
-
-        assert_eq!(output.fields.get("digit1"), Some(&"4".to_string()));
-        assert_eq!(output.answers, vec!["4".to_string()]);
-        assert!(output.confidence > 0.0);
-    }
-
-    #[tokio::test]
     async fn pixel_omr_treats_origin_as_first_bubble_center() {
         let mut crop = white_crop(50, 120);
         fill_rect(&mut crop, 10, 40, 8, 8, 15); // digit1 = 4, center = (14, 44)
@@ -1127,9 +900,6 @@ mod tests {
             report.contains("sample label=digit1 value=4 rect=[10,40,18,48]"),
             "{report}"
         );
-        assert!(report.contains("centerMean="), "{report}");
-        assert!(report.contains("darkRatio="), "{report}");
-        assert!(report.contains("darkScore="), "{report}");
         assert!(report.contains("field label=digit1 darkest=4"), "{report}");
         assert!(report.contains("field label=digit2 darkest=9"), "{report}");
     }
@@ -1173,49 +943,6 @@ mod tests {
             .unwrap();
         assert_eq!(output.fields.get("q1"), Some(&"BD".to_string()));
         assert_eq!(output.answers, vec!["BD".to_string()]);
-    }
-
-    #[tokio::test]
-    async fn pixel_omr_selects_weak_center_multiple_choice_marks() {
-        let mut crop = white_crop(120, 30);
-        fill_rect(&mut crop, 43, 13, 4, 4, 90); // B, weak full ROI contrast
-        fill_rect(&mut crop, 103, 13, 4, 4, 90); // D, weak full ROI contrast
-
-        let layout = OmrLayoutRule {
-            bubble_dimensions: OmrBubbleDimensions {
-                width: 10.0,
-                height: 10.0,
-            },
-            field_blocks: vec![OmrFieldBlock {
-                field_type: OmrFieldType::MultipleChoice,
-                field_labels: vec!["q1".to_string()],
-                bubble_values: vec![
-                    "A".to_string(),
-                    "B".to_string(),
-                    "C".to_string(),
-                    "D".to_string(),
-                ],
-                origin: OmrPoint {
-                    coordinate: None,
-                    x: 15.0,
-                    y: 15.0,
-                },
-                bubbles_gap: OmrGap { x: 30.0, y: 0.0 },
-                labels_gap: OmrGap { x: 0.0, y: 20.0 },
-                direction: OmrDirection::Horizontal,
-                method: None,
-            }],
-            ..layout()
-        };
-
-        let output = PixelOmrRecognizer
-            .recognize_omr("weak_multi", &layout, &crop)
-            .await
-            .unwrap();
-
-        assert_eq!(output.fields.get("q1"), Some(&"BD".to_string()));
-        assert_eq!(output.answers, vec!["BD".to_string()]);
-        assert!(output.confidence > 0.0);
     }
 
     #[tokio::test]

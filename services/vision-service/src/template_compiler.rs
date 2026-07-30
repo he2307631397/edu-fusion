@@ -329,6 +329,10 @@ mod tests {
             .unwrap_or(envelope)
     }
 
+    fn tuned_region_request() -> RegionBatchRequest {
+        serde_json::from_str(include_str!("../examples/region-recognition-request.json")).unwrap()
+    }
+
     #[test]
     fn compiles_current_template_spec_into_region_batch_request() {
         let template_spec = example_template_spec();
@@ -344,16 +348,15 @@ mod tests {
         };
 
         let compiled = compile_template_recognition_request(request).unwrap();
+        let tuned_request = tuned_region_request();
+        let tuned_sheet = tuned_request.sheets.first().unwrap();
         let rules = compiled.recognition_rules.as_ref().unwrap();
         let single_choice = rules.get("single_choice").unwrap().layout.as_ref().unwrap();
 
         assert_eq!(compiled.template_id, "ASTS-A4-001");
         assert_eq!(compiled.sheets[0].regions.len(), 5);
         assert_eq!(compiled.sheets[0].regions[1].region_type, "student_id_area");
-        assert_eq!(compiled.sheets[0].regions[1].region.x, 384.54);
-        assert_eq!(compiled.sheets[0].regions[2].region.x, 34.01);
-        assert_eq!(compiled.sheets[0].regions[2].region.y, 327.21);
-        assert_eq!(compiled.sheets[0].regions[2].region.height, 98.4);
+        assert_eq!(compiled.sheets[0].regions, tuned_sheet.regions);
         assert_eq!(single_choice.bubble_dimensions.width, 15.0);
         assert_eq!(single_choice.bubble_dimensions.height, 9.0);
         assert_eq!(
@@ -366,15 +369,41 @@ mod tests {
                 "q5".to_string(),
             ]
         );
-        assert_eq!(single_choice.field_blocks[0].bubbles_gap.x, 19.8);
-        assert_eq!(single_choice.field_blocks[0].labels_gap.x, 100.32);
-        assert_eq!(single_choice.field_blocks[0].origin.x, 72.29);
-        assert_eq!(single_choice.field_blocks[0].origin.y, 362.37);
-        assert_eq!(single_choice.field_blocks[1].origin.y, 383.49);
+        assert_eq!(single_choice.field_blocks[0].bubbles_gap.x, 19.96);
+        assert_eq!(single_choice.field_blocks[0].labels_gap.x, 101.0);
+        assert_eq!(single_choice.field_blocks[0].origin.x, 72.92);
+        assert_eq!(single_choice.field_blocks[0].origin.y, 385.11);
+        assert_eq!(single_choice.field_blocks[1].origin.y, 406.11);
         assert_eq!(
             single_choice.field_blocks[1].field_labels,
             vec!["q6".to_string(), "q7".to_string(), "q8".to_string()]
         );
+    }
+
+    #[test]
+    fn template_spec_matches_tuned_region_recognition_request_parameters() {
+        let template_spec = example_template_spec();
+        let tuned_request = tuned_region_request();
+        let tuned_sheet = tuned_request.sheets.first().unwrap();
+        let compiled = compile_template_recognition_request(TemplateRecognitionRequest {
+            request_id: tuned_request.request_id.clone(),
+            template_id: tuned_request.template_id.clone(),
+            template_spec,
+            sheets: vec![TemplateRecognitionSheet {
+                sheet_id: tuned_sheet.sheet_id.clone(),
+                business_id: tuned_sheet.business_id.clone(),
+                oss_key: tuned_sheet.oss_key.clone(),
+            }],
+        })
+        .unwrap();
+
+        assert_eq!(compiled.template_id, tuned_request.template_id);
+        assert_eq!(compiled.sheets.len(), 1);
+        assert_eq!(compiled.sheets[0].sheet_id, tuned_sheet.sheet_id);
+        assert_eq!(compiled.sheets[0].business_id, tuned_sheet.business_id);
+        assert_eq!(compiled.sheets[0].oss_key, tuned_sheet.oss_key);
+        assert_eq!(compiled.sheets[0].regions, tuned_sheet.regions);
+        assert_eq!(compiled.recognition_rules, tuned_request.recognition_rules);
     }
 
     #[test]
@@ -395,10 +424,10 @@ mod tests {
         let first_block = &layout.field_blocks[0];
 
         assert_eq!(first_block.origin.coordinate, Some(OmrCoordinate::Page));
-        assert_eq!(first_block.origin.x, 396.28);
-        assert_eq!(first_block.origin.y, 184.35);
-        assert_eq!(first_block.bubbles_gap.y, 4.5);
-        assert_eq!(first_block.labels_gap.x, 7.0);
+        assert_eq!(first_block.origin.x, 392.22);
+        assert_eq!(first_block.origin.y, 199.86);
+        assert_eq!(first_block.bubbles_gap.y, 14.4);
+        assert_eq!(first_block.labels_gap.x, 20.64);
     }
 
     #[test]

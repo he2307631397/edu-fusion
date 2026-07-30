@@ -36,23 +36,23 @@
           "bubble": {
             "color": "BLACK_GRAY",
             "shape": "SQUARE",
-            "width": 15,
+            "width": 15.0,
             "anchor": "CENTER",
-            "height": 9
+            "height": 9.0
           },
           "layout": {
             "rows": {
               "gap": {
-                "x": 0,
-                "y": 4.5
+                "x": 0.0,
+                "y": 14.4
               },
               "count": 10
             },
             "type": "MATRIX",
             "columns": {
               "gap": {
-                "x": 7,
-                "y": 0
+                "x": 20.64,
+                "y": 0.0
               },
               "count": 8
             },
@@ -60,8 +60,8 @@
             "questionLayout": null
           },
           "origin": {
-            "x": 396.28,
-            "y": 184.35,
+            "x": 392.22,
+            "y": 199.86,
             "anchor": "CENTER",
             "coordinate": "PAGE"
           },
@@ -86,7 +86,7 @@
       },
       "geometry": {
         "x": 384.54,
-        "y": 134.74,
+        "y": 154.74,
         "width": 175.97,
         "height": 181.72,
         "coordinate": "PAGE"
@@ -116,7 +116,7 @@
             "columns": null,
             "bubbleLayout": {
               "gap": {
-                "x": 19.8,
+                "x": 19.96,
                 "y": 0.0
               },
               "count": 4,
@@ -126,7 +126,7 @@
               "rows": [
                 {
                   "gap": {
-                    "x": 100.32,
+                    "x": 101.0,
                     "y": 0.0
                   },
                   "count": 5,
@@ -137,13 +137,13 @@
                 },
                 {
                   "gap": {
-                    "x": 100.32,
+                    "x": 101.0,
                     "y": 0.0
                   },
                   "count": 3,
                   "offset": {
                     "x": 0.0,
-                    "y": 21.12
+                    "y": 21.0
                   }
                 }
               ],
@@ -153,8 +153,8 @@
           "origin": {
             "anchor": "CENTER",
             "coordinate": "PAGE",
-            "x": 72.29,
-            "y": 362.37
+            "x": 72.92,
+            "y": 385.11
           },
           "threshold": {
             "empty": 0.2,
@@ -199,9 +199,9 @@
       "geometry": {
         "coordinate": "PAGE",
         "x": 34.01,
-        "y": 327.21,
+        "y": 367.21,
         "width": 527.52,
-        "height": 98.4
+        "height": 59.4
       },
       "regionId": "single_choice",
       "recognition": {
@@ -228,7 +228,7 @@
             "columns": null,
             "bubbleLayout": {
               "gap": {
-                "x": 19.8,
+                "x": 19.83,
                 "y": 0.0
               },
               "count": 4,
@@ -238,7 +238,7 @@
               "rows": [
                 {
                   "gap": {
-                    "x": 100.32,
+                    "x": 100.47,
                     "y": 0.0
                   },
                   "count": 3,
@@ -254,8 +254,8 @@
           "origin": {
             "anchor": "CENTER",
             "coordinate": "PAGE",
-            "x": 72.77,
-            "y": 448.17
+            "x": 72.65,
+            "y": 468.08
           },
           "threshold": {
             "empty": 0.2,
@@ -300,9 +300,9 @@
       "geometry": {
         "coordinate": "PAGE",
         "x": 34.01,
-        "y": 435.93,
-        "width": 527.52,
-        "height": 56.64
+        "y": 445.93,
+        "width": 527.76,
+        "height": 36.72
       },
       "regionId": "multiple_choice",
       "recognition": {
@@ -316,10 +316,10 @@
       "type": "SUBJECTIVE",
       "field": null,
       "geometry": {
-        "x": 34.01,
-        "y": 481.68,
-        "width": 527.25,
-        "height": 84.23,
+        "x": 384.54,
+        "y": 221.47,
+        "width": 175.97,
+        "height": 9.0,
         "coordinate": "PAGE"
       },
       "regionId": "subjective_1",

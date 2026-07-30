@@ -6,7 +6,8 @@
 # Debug builds automatically try to load services/vision-service/.env.
 # Keep real .env files uncommitted. Do not put COS secrets in this file.
 
-@vision_service_base_url = http://127.0.0.1:3000
+#@vision_service_base_url = http://127.0.0.1:3000
+@vision_service_base_url = https://teach-629.nat100.top/
 
 ### Health check
 GET {{vision_service_base_url}}/healthz
@@ -67,4 +68,3 @@ Content-Type: application/json
 Accept: application/json
 
 {
-

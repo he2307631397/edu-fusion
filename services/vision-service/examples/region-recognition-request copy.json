@@ -1,0 +1,277 @@
+{
+  "request_id": "req-region-asts-a4-001",
+  "template_id": "ASTS-A4-001",
+  "recognition_rules": {
+    "name_area": {
+      "method": "ocr",
+      "ocr_profile": "HANDWRITING"
+    },
+    "student_id_area": {
+      "method": "omr",
+      "layout": {
+        "pageDimensions": {
+          "width": 595.0,
+          "height": 842.0
+        },
+        "bubbleDimensions": {
+          "width": 15.0,
+          "height": 9.0
+        },
+        "fieldBlocks": [
+          {
+            "method": "omr",
+            "fieldType": "digit_bubbles",
+            "fieldLabels": [
+              "studentId[0]",
+              "studentId[1]",
+              "studentId[2]",
+              "studentId[3]",
+              "studentId[4]",
+              "studentId[5]",
+              "studentId[6]",
+              "studentId[7]"
+            ],
+            "bubbleValues": [
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9"
+            ],
+            "origin": {
+              "coordinate": "page",
+              "x": 392.22,
+              "y": 199.86
+            },
+            "bubblesGap": {
+              "x": 0.0,
+              "y": 14.4
+            },
+            "labelsGap": {
+              "x": 20.64,
+              "y": 0.0
+            },
+            "direction": "vertical"
+          }
+        ],
+        "outputColumns": [
+          "studentId[0]",
+          "studentId[1]",
+          "studentId[2]",
+          "studentId[3]",
+          "studentId[4]",
+          "studentId[5]",
+          "studentId[6]",
+          "studentId[7]"
+        ]
+      }
+    },
+    "single_choice": {
+      "method": "omr",
+      "layout": {
+        "pageDimensions": {
+          "width": 595.0,
+          "height": 842.0
+        },
+        "bubbleDimensions": {
+          "width": 15.0,
+          "height": 9.0
+        },
+        "fieldBlocks": [
+          {
+            "method": "omr",
+            "fieldType": "single_choice",
+            "fieldLabels": [
+              "q1",
+              "q2",
+              "q3",
+              "q4",
+              "q5"
+            ],
+            "bubbleValues": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "origin": {
+              "coordinate": "page",
+              "x": 72.92,
+              "y": 385.11
+            },
+            "bubblesGap": {
+              "x": 19.96,
+              "y": 0.0
+            },
+            "labelsGap": {
+              "x": 101.0,
+              "y": 0.0
+            },
+            "direction": "horizontal"
+          },
+          {
+            "method": "omr",
+            "fieldType": "single_choice",
+            "fieldLabels": [
+              "q6",
+              "q7",
+              "q8"
+            ],
+            "bubbleValues": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "origin": {
+              "coordinate": "page",
+              "x": 72.92,
+              "y": 406.11
+            },
+            "bubblesGap": {
+              "x": 19.96,
+              "y": 0.0
+            },
+            "labelsGap": {
+              "x": 101.0,
+              "y": 0.0
+            },
+            "direction": "horizontal"
+          }
+        ],
+        "outputColumns": [
+          "q1",
+          "q2",
+          "q3",
+          "q4",
+          "q5",
+          "q6",
+          "q7",
+          "q8"
+        ]
+      }
+    },
+    "multiple_choice": {
+      "method": "omr",
+      "layout": {
+        "pageDimensions": {
+          "width": 595.0,
+          "height": 842.0
+        },
+        "bubbleDimensions": {
+          "width": 15.0,
+          "height": 9.0
+        },
+        "fieldBlocks": [
+          {
+            "method": "omr",
+            "fieldType": "multiple_choice",
+            "fieldLabels": [
+              "q9",
+              "q10",
+              "q11"
+            ],
+            "bubbleValues": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            "origin": {
+              "coordinate": "page",
+              "x": 72.65,
+              "y": 468.08
+            },
+            "bubblesGap": {
+              "x": 19.83,
+              "y": 0.0
+            },
+            "labelsGap": {
+              "x": 100.47,
+              "y": 0.0
+            },
+            "direction": "horizontal"
+          }
+        ],
+        "outputColumns": [
+          "q9",
+          "q10",
+          "q11"
+        ]
+      }
+    },
+    "subjective_1": {
+      "method": "ocr",
+      "ocr_profile": "HANDWRITING"
+    }
+  },
+  "sheets": [
+    {
+      "sheet_id": "sheet-001",
+      "business_id": "f_1a91bb03886a4065b05c8bd3257cb167",
+      "oss_key": "private/exam/exam_scan/exam-http-invalid/raw/2026/07/29/f_e6039f605d8448db96e23c1ab1a0a7d1.pdf",
+      "regions": [
+        {
+          "region_id": "name_area",
+          "region_type": "name_area",
+          "method": "ocr",
+          "region": {
+            "x": 34.76,
+            "y": 99.75,
+            "width": 525.75,
+            "height": 34.99
+          }
+        },
+        {
+          "region_id": "student_id_area",
+          "region_type": "student_id_area",
+          "method": "omr",
+          "region": {
+            "x": 384.54,
+            "y": 154.74,
+            "width": 175.97,
+            "height": 181.72
+          }
+        },
+        {
+          "region_id": "single_choice",
+          "region_type": "single_choice",
+          "method": "omr",
+          "region": {
+            "x": 34.01,
+            "y": 367.21,
+            "width": 527.52,
+            "height": 59.4
+          }
+        },
+        {
+          "region_id": "multiple_choice",
+          "region_type": "multiple_choice",
+          "method": "omr",
+          "region": {
+            "x": 34.01,
+            "y": 445.93,
+            "width": 527.76,
+            "height": 36.72
+          }
+        },
+        {
+          "region_id": "subjective_1",
+          "region_type": "subjective_1",
+          "method": "ocr",
+          "region": {
+            "x": 384.54,
+            "y": 221.47,
+            "width": 175.97,
+            "height": 9.0
+          }
+        }
+      ]
+    }
+  ]
+}

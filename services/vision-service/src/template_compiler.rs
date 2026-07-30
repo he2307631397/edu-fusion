@@ -407,6 +407,19 @@ mod tests {
     }
 
     #[test]
+    fn complete_template_recognition_request_example_compiles_to_tuned_request() {
+        let request: TemplateRecognitionRequest = serde_json::from_str(include_str!(
+            "../examples/template-recognition-request.json"
+        ))
+        .unwrap();
+        let tuned_request = tuned_region_request();
+
+        let compiled = compile_template_recognition_request(request).unwrap();
+
+        assert_eq!(compiled, tuned_request);
+    }
+
+    #[test]
     fn preserves_template_omr_origin_coordinate_system() {
         let template_spec = example_template_spec();
 

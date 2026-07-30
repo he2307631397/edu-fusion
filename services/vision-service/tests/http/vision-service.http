@@ -51,6 +51,15 @@ Accept: application/json
 
 < ../../examples/region-recognition-request.json
 
+### Recognize answer sheet regions from template-first request
+# Java/app side can use this shape directly: template_spec + concrete sheets.
+# vision-service compiles it internally to the tuned region-recognition request.
+POST {{vision_service_base_url}}/v1/answer-sheet-regions:recognize
+Content-Type: application/json
+Accept: application/json
+
+< ../../examples/template-recognition-request.json
+
 ### Malformed JSON transport error for region recognition
 # Expected: HTTP 400 with error.code=bad_request.
 POST {{vision_service_base_url}}/v1/answer-sheet-regions:recognize

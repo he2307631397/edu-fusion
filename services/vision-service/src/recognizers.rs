@@ -486,6 +486,8 @@ const GLOBAL_THRESHOLD_WHITE: f32 = 200.0;
 const MIN_LOCAL_GAP: f32 = 30.0;
 const MIN_GLOBAL_JUMP: f32 = 25.0;
 const MAX_ALL_MARKED_MEAN: f32 = GLOBAL_THRESHOLD_WHITE - MIN_LOCAL_GAP;
+const MIN_LOW_CONTRAST_CANDIDATE_GAP: f32 = 20.0;
+const MAX_LOW_CONTRAST_CANDIDATE_MEAN: f32 = 190.0;
 
 fn recognize_fields(
     layout: &OmrLayoutRule,
@@ -534,6 +536,10 @@ fn recognize_fields(
                     .iter()
                     .map(|sample| sample.value.as_str())
                     .collect::<String>()
+            } else if !field_type.allows_multiple() {
+                low_contrast_single_mark_candidate(field_samples)
+                    .map(|sample| sample.value.clone())
+                    .unwrap_or_default()
             } else {
                 String::new()
             }
@@ -570,6 +576,21 @@ fn recognize_fields(
     };
 
     (fields, answers, confidence)
+}
+
+fn low_contrast_single_mark_candidate<'a>(
+    field_samples: &'a [&'a BubbleSample],
+) -> Option<&'a BubbleSample> {
+    let mut ranked = field_samples.to_vec();
+    ranked.sort_by(|left, right| left.mean.total_cmp(&right.mean));
+    let best = ranked.first()?;
+    let second_mean = ranked.get(1).map(|sample| sample.mean).unwrap_or(255.0);
+    let gap = second_mean - best.mean;
+    if best.mean <= MAX_LOW_CONTRAST_CANDIDATE_MEAN && gap >= MIN_LOW_CONTRAST_CANDIDATE_GAP {
+        Some(best)
+    } else {
+        None
+    }
 }
 
 fn answers_in_output_order(
@@ -732,6 +753,21 @@ mod tests {
         assert_eq!(output.fields.get("q1"), Some(&String::new()));
         assert_eq!(output.answers, vec![String::new()]);
         assert_eq!(output.confidence, 0.0);
+    }
+
+    #[tokio::test]
+    async fn pixel_omr_selects_low_contrast_single_choice_when_one_candidate_is_clearly_darkest() {
+        let mut crop = white_crop(40, 10);
+        fill_rect(&mut crop, 0, 0, 10, 10, 185);
+        fill_rect(&mut crop, 10, 0, 10, 10, 213);
+
+        let output = PixelOmrRecognizer
+            .recognize_omr("choice_1", &layout(), &crop)
+            .await
+            .unwrap();
+
+        assert_eq!(output.fields.get("q1"), Some(&"A".to_string()));
+        assert_eq!(output.answers, vec!["A".to_string()]);
     }
 
     #[tokio::test]
